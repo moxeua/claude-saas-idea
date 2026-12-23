@@ -1,4 +1,6 @@
 import "server-only";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { and, eq, lt, sql } from "drizzle-orm";
 import { database } from "../db/client";
 import { emails } from "../db/schema";
@@ -29,8 +31,12 @@ async function deliver(id: string): Promise<void> {
   const db = await database();
   const [mail] = await db.update(emails).set({ attempts: sql`${emails.attempts} + 1` }).where(and(eq(emails.id, id), eq(emails.status, "queued"))).returning();
   if (!mail) return;
-  const { RESEND_API_KEY, EMAIL_FROM } = env();
+  const { RESEND_API_KEY, EMAIL_FROM, LOCAL_MAIL_DIR } = env();
   if (!RESEND_API_KEY) {
+    if (LOCAL_MAIL_DIR) {
+      await mkdir(LOCAL_MAIL_DIR, { recursive: true });
+      await writeFile(join(LOCAL_MAIL_DIR, `${Date.now()}-${mail.template}-${mail.recipient.replace(/[^\w.@+-]/g, "_")}.html`), `<!-- ${mail.subject.replaceAll("--", "")} -->\n${mail.html}`);
+    }
     await db.update(emails).set({ status: "held", error: "No email provider is connected." }).where(eq(emails.id, id));
     return;
   }

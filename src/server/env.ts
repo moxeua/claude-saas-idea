@@ -12,6 +12,8 @@ const schema = z.object({
   CRON_SECRET: optional,
   ADMIN_EMAILS: z.string().default(""),
   RESEND_API_KEY: optional,
+  /** Writes every email to this folder as a file, for development and tests. */
+  LOCAL_MAIL_DIR: optional,
   EMAIL_FROM: z.string().default("Passmuster <hello@localhost>"),
   SUPPORT_EMAIL: optional,
   LEGAL_NAME: optional,
@@ -40,6 +42,8 @@ export function env(): Env {
   const parsed = schema.safeParse(process.env);
   if (!parsed.success) throw new Error(`Environment settings are not valid: ${parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`);
   const e = parsed.data;
+  // The build runs without secrets, so it can happen anywhere. Only the running app needs them.
+  if (process.env.NEXT_PHASE === "phase-production-build") return e;
   if (e.NODE_ENV === "production" && !process.env.PASSMUSTER_LOCAL) {
     const missing = (["DATABASE_URL", "DATA_KEY", "CRON_SECRET"] as const).filter((k) => !e[k]);
     if (missing.length) throw new Error(`Set ${missing.join(", ")} before starting in production. See docs/deploy.md.`);

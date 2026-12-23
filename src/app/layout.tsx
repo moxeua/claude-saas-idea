@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { connection } from "next/server";
 import { env } from "@/server/env";
 import "./globals.css";
 
@@ -14,7 +15,9 @@ export function generateMetadata(): Metadata {
 }
 export const viewport: Viewport = { themeColor: "#e9ecea", width: "device-width", initialScale: 1 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Every script needs the nonce of its request, so no page can be made ahead of time.
+  await connection();
   return (
     <html lang="en">
       <body>

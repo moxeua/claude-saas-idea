@@ -52,7 +52,7 @@ export function DeliverForm(p: Props) {
             <Row label="Message" hint="Optional." htmlFor="message">
               <textarea id="message" name="message" className="field" rows={3} maxLength={1000} />
             </Row>
-            <Row label="Passcode" hint="Optional. The client has to enter it. Send it another way than by this email." htmlFor="passcode">
+            <Row label="Passcode" hint="Optional. The client has to enter it. The email does not contain it, so tell them another way." htmlFor="passcode">
               <input id="passcode" name="passcode" className="field max-w-64" autoComplete="off" minLength={6} maxLength={60} />
             </Row>
           </>
