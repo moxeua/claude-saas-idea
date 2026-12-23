@@ -1,0 +1,85 @@
+name: CI
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Types, lint, unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+
+  postgres:
+    name: Server tests on real Postgres
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: ci-only }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      # Hosted databases do not give out a superuser, so the tests do not use one either.
+      - run: psql postgres://postgres:ci-only@localhost:5432/postgres -c "create role hosted login createdb createrole password 'ci-only'"
+      - run: npx vitest run --project server
+        env: { TEST_DATABASE_URL: "postgres://hosted:ci-only@localhost:5432/postgres" }
+
+  browser:
+    name: Customer journeys in a browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: playwright-report, path: "playwright-report\ntest-results", retention-days: 7 }
+
+  security:
+    name: Dependencies and secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc }
+      - run: npm audit --audit-level=high
+      - run: node scripts/find-secrets.mjs
+
+  image:
+    name: Container starts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t fairest .
+      - run: |
+          docker run -d --name app -p 3000:3000 -e FAIREST_LOCAL=1 -e LOCAL_DATABASE_DIR=memory fairest
+          for i in $(seq 30); do curl -sf localhost:3000/api/health && exit 0; sleep 1; done
+          docker logs app; exit 1
