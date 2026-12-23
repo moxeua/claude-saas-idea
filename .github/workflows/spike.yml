@@ -1,0 +1,24 @@
+name: Feasibility spike
+on:
+  push:
+    paths: ["scripts/spike/visit.mjs"]
+permissions:
+  contents: read
+jobs:
+  visit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: npm init -y >/dev/null && npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+        working-directory: scripts/spike
+      - run: mkdir -p spike-out && for i in 1 2 3; do node --experimental-strip-types scripts/spike/visit.mjs ${{ matrix.shard }} 6 $i; done
+      - uses: actions/upload-artifact@v5
+        with: { name: "spike-${{ matrix.shard }}", path: spike-out, retention-days: 3 }
