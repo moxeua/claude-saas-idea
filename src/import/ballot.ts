@@ -12,7 +12,8 @@ const PLACE = new RegExp(
     "|(?:editors?|readers?|people|staff)['’]?s?['’]? (?:pick|choice)" +
     "|(?:gold|silver|bronze|platinum|first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th|favorite)(?=\\s*(?:[:.–—|-]|$))" +
   ")(?:\\s*[:.–—|-]+\\s*|\\s+|$)", "i");
-const NUMBER = /^(?:#|no\.? ?)?\d{1,2}[.):]?\s+(?=\S)/;
+/** "2. Moe's" is second place; "40 Volume Salon" is a name. */
+const NUMBER = /^(?:#\d{1,2}[.):]?|\d{1,2}[.):])\s+(?=\S)/;
 const words = (t: string) => t.toLowerCase().replace(/['’]/g, "").split(/[^a-z]+/).filter(Boolean);
 
 /** How much a line sounds like a category: 0 to 1. */
@@ -57,7 +58,7 @@ function parts(lines: Line[]): Part[] {
   const PAIR = /^(.{3,60}?)\s*(?::|\s[–—-]|\t)\s+(\S.*)$/;
   // One "Podiatrist: William Duke" could be anything. Twenty of them are a list.
   const listed = lines.filter((l) => l.text.length < 160 && !PLACE.test(l.text) && soundsLikeCategory(PAIR.exec(l.text)?.[1] ?? "") >= 0.5).length;
-  const pairs = listed >= 8 && listed > lines.length * 0.2;
+  const pairs = listed >= 8 && listed > lines.length * 0.1;
   let next = false;
   for (const { text, style } of lines) {
     if (JUNK.test(text) || !/[a-z]{2}/i.test(text)) continue;
@@ -98,6 +99,10 @@ function attempt(all: Part[], isCategory: (p: Part) => boolean) {
   marks.forEach((m, i) => { const next = all[i + 1]; if (m && next && !marks[i + 1]) after.set(base(next.style), (after.get(base(next.style)) ?? 0) + 1); });
   const total = [...after.values()].reduce((a, b) => a + b, 0);
   const entries = new Set([...after].filter(([, n]) => n >= Math.max(1, total * 0.12)).map(([s]) => s));
+  // "Runners-up" as a small heading: whatever the line after it looks like is an entry too.
+  const placed = new Map<string, number>();
+  for (const p of all) if (p.place) placed.set(base(p.style), (placed.get(base(p.style)) ?? 0) + 1);
+  for (const [style, n] of placed) if (n >= 3 && n >= marks.filter(Boolean).length * 0.3) entries.add(style);
   const result: ImportedCategory[] = [];
   let group = "";
   let current: ImportedCategory | undefined;

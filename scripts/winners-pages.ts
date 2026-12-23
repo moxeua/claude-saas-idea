@@ -22,6 +22,21 @@ https://fortlauderdalemagazine.com/the-best-of-fort-lauderdale-2026/
 https://abouttown.io/features/best-of-2026/
 https://bestof.lakeannabreeze.com/best-of-lake-anna-2026/winners`.split("\n");
 
-export const THIRD: string[] = [];
+export const THIRD = `https://www.srqmagazine.com/articles/2180/2025-Best-of-SRQ-Local-Winners-Restaurants-and-Dining
+https://messenger-news.com/2025/12/31/2025-readers-choice-winners-announced/
+https://arkadelphian.com/2025/06/27/best-of-the-best-readers-choice-2025/
+https://www.postandcourier.com/this-is-the-entire-list-for-readers-choice-beafort/article_4d5fb84c-96e4-11ef-b0c5-5f32e92e0e77.html
+https://pennypowerads.com/2025-readers-choice-winners/
+https://www.votenappies.com/2024-nappies-winners/
+https://www.timesunion.com/best/bestof2025/
+https://www.mysanantonio.com/best/yoursa2025/
+https://ravenswoodchicago.org/2026-best-of-ravenswood-award-winners/
+https://www.bestoforange.com/poll/results
+https://www.clintonnc.com/2026-readers-choice-winners
+https://theeagle.com/special-section/article_d7de416f-054f-4655-9462-5784b178ef79.html
+https://wacotrib.com/special-section/article_cb0e8fe9-4245-4adf-825e-9ffad0365111.html
+https://www.newsminer.com/readers-choice-2026-results/article_4ed79dae-5a87-4352-a7ad-4691a27f8e38.html
+https://www.phoenixmag.com/2026/07/01/best-of-the-valley-2026-readers-picks/
+https://www.mtexpress.com/wood_river_journal/best_of_the_valley/how-you-voted/article_2e0cb13e-2e3e-11ef-a94c-5f6c574b9b90.html`.split("\n");
 export const TUNING = [...FIRST, ...SECOND];
 export const UNSEEN = THIRD;
