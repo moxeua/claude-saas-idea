@@ -1,0 +1,224 @@
+# Job titles exactly as published by event organisers (no names).
+# Sources: Cybersecurity Summit 2025 title sample, Legalweek past attendees, Cyber Security Nordic 2024 visitor data.
+# Labelled by reading the title, before the engine was run on them.
+# Format: title => level => one function that must be found, or - when the title gives none
+Account Director | Manager | Executive => director => sales
+Assoc. Director Information Technology => director => it
+Associate Director => director => -
+Associate State Director => director => -
+Client Director => director => -
+Director - Communications, Public Relations and Community Outreach => director => marketing
+Director | Identity Services => director => -
+Director and Professor Cyber Programs => director => security
+Director of Agency Strategic Security => director => security
+Director of Community Relations => director => -
+Director of Cyber Coordination => director => security
+Director of Cybersecurity Governance and Risk => director => security
+Director, Forensics => director => -
+Director of GRC and IT => director => it
+Director of IT => director => it
+Director of Network Engineering => director => it
+Director of Network Services => director => it
+Director of NOC/IAM => director => security
+Director of Operations => director => operations
+Director of Product and Services Cybersecurity => director => security
+Director of Sales => director => sales
+Director of Security Compliance, Audit and Assurance => director => security
+Director of Technical and Information Services => director => it
+Director of Technology => director => it
+Director of Threat Intelligence => director => security
+Director- Product and Enterprise Security => director => security
+Director, Cybersecurity => director => security
+Director, Engineering => director => engineering
+Director, Field Marketing & Demand Generation => director => marketing
+Director, Healthcare Cybersecurity => director => security
+Director, Offensive Security => director => security
+Director, Quantum Computing Services => director => -
+Director, Specialized Sales - Security => director => sales
+Enterprise Sales Director => director => sales
+Executive Director => director => -
+IS Director => director => -
+Information Security Director => director => security
+IT Director => director => it
+IT/GIS Director => director => it
+Marketing Director => director => marketing
+Regional Director => director => -
+Senior Compliance Director => director => legal
+Senior Engineering Director, Product Security => director => engineering
+Sr Director Global Cybersecurity Strategists => director => security
+Sr. Director Clinical Security => director => security
+Sr. Director, Global Information Security => director => security
+Sr. Director, Global Solution Architect => director => -
+Director Cloud Operations => director => it
+Director, Compliance and Sustainability => director => legal
+Director, Content Marketing => director => marketing
+Director, Content Strategy => director => marketing
+Director, Corporate Development => director => general
+Director Customer Success => director => support
+Exec. Director and Associate Gen. Counsel - Litigation => director => legal
+Director of Cyber Security => director => security
+Global Head of Cybersecurity => head => security
+Head of IT => head => it
+Head of Technology => head => it
+Head of Network and Security => head => security
+Founder/President => owner => general
+Founder & CEO => c_level => general
+Founder/Owner => owner => general
+Founder => owner => general
+Founding Partner => owner => general
+Owner => owner => general
+Midwest Region President => c_level => general
+President => c_level => general
+President & CISO => c_level => security
+Vice President of Product => vp => product
+Vice President, Business Development => vp => sales
+Vice President of Marketing => vp => marketing
+Vice President Cybersecurity Program Manager => vp => security
+EVP, Business Intelligence => vp => data
+SVP and CISO => c_level => security
+SVP, Chief Information Security Officer => c_level => security
+SVP, Sales => vp => sales
+VP Chief Risk Officer, VP CISO => c_level => security
+VP Medical Device Security => vp => security
+VP of Content Development => vp => marketing
+VP of IT and IT Security => vp => it
+VP Of SA Team => vp => -
+VP Product CISO => c_level => security
+VP, Business Development => vp => sales
+VP, CISO => c_level => security
+VP, Security and Compliance => vp => security
+VP, Security Operations => vp => security
+EVP, Legal Operations and Administration => vp => legal
+EVP, Marketing & Communications => vp => marketing
+EVP of Customer Success => vp => support
+EVP of Sales and Sales Operations => vp => sales
+EVP Payments => vp => -
+Chief Information Security Officer => c_level => security
+CISO (Chief Information Security Officer) => c_level => security
+Chief Technology Officer => c_level => it
+Chief Information Officer => c_level => it
+Chief Marketing Officer => c_level => marketing
+Chief Innovation Officer => c_level => -
+Chief Information Technology Officer => c_level => it
+CEO => c_level => general
+CIO => c_level => it
+CTO => c_level => it
+Managing Director => c_level => general
+Operating Partner => owner => -
+Partner => owner => general
+Attorney and Partner => owner => legal
+Partner Business Manager => manager => -
+Area Manager => manager => -
+Business Technology Manager - SOC => manager => it
+Cybersecurity Engineering Manager => manager => security
+Enterprise Account Manager => manager => sales
+Engineering Program Manager => manager => engineering
+Events and Marketing Operations Manager => manager => marketing
+Field Marketing Manager => manager => marketing
+GRC Manager, Information Security => manager => security
+Information Security & Identity Access Management (IAM) Manager => manager => security
+Information Security Manager => manager => security
+IT Engineering Manager => manager => it
+IT Manager => manager => it
+IT Operations Manager => manager => it
+ICT Manager => manager => it
+Manager => manager => -
+Manager Information Security-Cyber Defense => manager => security
+Manager of CTI & Hunt => manager => -
+Manager, Enterprise Vulnerability Management => manager => -
+Manager, Google Cloud Security, Customer Engineering => manager => security
+Manager, Security Operations => manager => security
+Network Manager => manager => it
+Operations Manager => manager => operations
+OT Security Manager => manager => security
+Program Manager => manager => operations
+Production Manager => manager => operations
+Principal Program Manager, Office of the CIO => manager => -
+Program / Project Manager => manager => operations
+Regional Manager => manager => -
+Senior Manager => manager => -
+Senior Project Manager => manager => operations
+Sr. Manager Software Engineering => manager => engineering
+Transformation Manager => manager => operations
+Sales Manager => manager => sales
+Business Development Manager => manager => sales
+Marketing Manager => manager => marketing
+Account Manager => manager => sales
+Regional Sales Manager => manager => sales
+Analytics Senior Manager => manager => data
+Product Manager | Identity and Access Management => manager => product
+Cyber Navigator Supervisor => manager => security
+IT Supervisor => manager => it
+Client Account Lead => manager => -
+Cyber Strategy Lead => manager => security
+Technical Lead => manager => -
+Lead Security Analyst => ? => security
+Lead Security Engineer, Identity => ? => security
+Red Team Lead => manager => -
+Incident Response Team Lead => manager => -
+Service Desk Lead / Security Analyst => ? => security
+Information Technology Coordinator => staff => it
+Adjunct Professor => staff => education
+Assistant Professor => staff => education
+Apple Service and Support Specialist => staff => support
+Business Systems Analyst => staff => it
+Commercial Account Executive => staff => sales
+Corporate Account Executive => staff => sales
+Computer Science Master's Student => entry => -
+Master of Security Technologies Graduate Student => entry => -
+Cybersecurity Analyst => staff => security
+Data Breach Response Analyst => staff => data
+Enterprise Account Executive => staff => sales
+Executive - Outreach & Engagement => ? => -
+US Public Sector Business Development Executive => staff => sales
+GRC Analyst => staff => security
+Information Security Analyst => staff => security
+IT Specialist => staff => it
+IT Support Specialist => staff => it
+Maintenance Data Analyst => staff => data
+Marketing Specialist => staff => marketing
+Network Operations Specialist => staff => it
+NG-SIEM Engineer => staff => engineering
+Product Owner => staff => product
+Security Analyst => staff => security
+Security Specialist => staff => security
+SOC Analyst => staff => security
+SOC Analyst | Splunk Admin => staff => security
+Systems Architect => senior => engineering
+Principal Cybersecurity Analyst => senior => security
+Principal Security Analyst => senior => security
+Principal => ? => -
+Principal | General Counsel => ? => legal
+Senior Cybersecurity Analyst => senior => security
+Senior Information Security Analyst => senior => security
+Senior Principal Cyber Security Analyst => senior => security
+Senior Security Specialist => senior => security
+Senior Specialist => senior => -
+Senior Consultant => senior => -
+Sr. Security Analyst => senior => security
+IT Architect => senior => it
+Security Solutions Architect => senior => security
+Senior Malware & Threat Intel Analyst => senior => security
+Sr Partner | Risk Strategy & Success => owner => -
+Analyst => staff => -
+Analyst, Data Analytics & Automation CoE => staff => data
+Analyst, eDiscovery Management; Coordinator, Trial Logistics => staff => -
+Analyst, Litigation Support Technology => staff => legal
+Antitrust eDiscovery Counsel => staff => legal
+AP/AR => staff => -
+Application Analyst => staff => it
+Consultant => staff => -
+Cyber Security Consultant => staff => security
+Cyber Security Engineer => staff => security
+Executive Assistant => entry => admin
+Executive => ? => -
+J.D. Candidate => entry => -
+Journalist => staff => -
+Jr Data Analyst => entry => data
+Junior Associate Counsel => entry => legal
+Knowledge Management Attorney => staff => legal
+Associate Systems Engineer => staff => engineering
+Chief Technologist Information Security => ? => security
+Director IT Security Risk and Compliance => director => security
+Lead Enterprise Security Analyst => ? => security
+Network Security Operations Supervisor => manager => security

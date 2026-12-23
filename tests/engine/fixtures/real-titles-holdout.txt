@@ -1,0 +1,130 @@
+# Second set, collected and labelled after the reader was tuned on the first one.
+# Sources: Cybersecurity Summit 2024 participant list, NC State of Technology 2024 attendees, Legalweek past attendees.
+Associate State Director => director => -
+Sales Development Manager => manager => sales
+Co-Founder & Principal => owner => general
+VP Research & Innovation => vp => research
+911 Systems Administrator => staff => it
+STEM Specialist => staff => -
+Account Executive => staff => sales
+Criminal Intelligence Analyst => staff => -
+Network Engineer => staff => it
+Co-CEO => c_level => general
+Operations Executive => ? => operations
+STEM Coordinator => staff => -
+Principal Software Design Assurance Engineer => senior => engineering
+Senior Manager, Data Governance => manager => data
+Managing Director => c_level => general
+President => c_level => general
+Data Scientist => staff => data
+Business Development => ? => sales
+Sales Engineering Leader => manager => sales
+CEO => c_level => general
+Strategic Partner Program Manager => manager => -
+Principal Software Engineer => senior => engineering
+Technical Director => director => -
+Project Manager => manager => operations
+Senior Instructor => senior => education
+Faculty | Associate Professor => staff => education
+Registered Nurse => staff => healthcare
+Senior Sales Engineer => senior => sales
+Executive Director => director => -
+Business Development Manager => manager => sales
+Staff Solutions Engineer => senior => engineering
+Principal Solutions Architect => senior => engineering
+Brand Strategist => staff => marketing
+Director, Sales Engineering => director => sales
+Head of Marketing Operations => head => marketing
+Senior Director => director => -
+Director of Infrastructure => director => it
+Chief Technology Officer => c_level => it
+Engineering Program Manager => manager => engineering
+Technical Analyst => staff => -
+Municipal Division Director => director => -
+Sr. Web App Developer => senior => engineering
+Director of Client Solutions => director => -
+Team Lead Support Desk => manager => support
+Public Sector Sales Director => director => sales
+CEO/Founder => c_level => general
+Chief Supply Chain Officer => c_level => supply_chain
+Senior Associate => senior => -
+Technology Manager => manager => it
+Senior Account Executive => senior => sales
+Managing Director, Resilience Strategy => c_level => general
+Solutions Architect => senior => engineering
+Senior Technical Marketing Manager => manager => marketing
+Strategic Sales Engineer => staff => sales
+Director of Educational Technology Innovations & IT Finance => director => it
+Vice President => vp => -
+Sr Manager, Client Education => manager => -
+Director, Project Management => director => operations
+Association Director - Cybersecurity - Cyber Strategy => director => security
+National Channel Manager => manager => sales
+Senior Client Director => director => -
+Partner, Advisory Services => owner => -
+Technical Architect => senior => -
+Raleigh Market Director => director => -
+Managing Partner => owner => general
+Product Manager, Innovation => manager => product
+Co-Founder & COO => c_level => operations
+Director of Customer + Technical Support Operations => director => support
+Principal Client Solutions => ? => -
+Attorney and Shareholder => ? => legal
+Chief Business Officer => c_level => -
+Head of Product => head => product
+Head of Operations => head => operations
+Vice President of Membership => vp => -
+Vice President, Technical Education & Learning => vp => education
+Enterprise Sales Executive => staff => sales
+Attorney => staff => legal
+Associate => ? => -
+Director of Marketing + Business Development => director => marketing
+Government Relations Advisor => staff => -
+Marketing Assistant => entry => marketing
+Marketing Coordinator => staff => marketing
+National Program Coordinator => staff => operations
+Financial Advisor => staff => finance
+Director, Application Development => director => it
+Director, Cloud + Data Engineering => director => data
+IT Business Development Director => director => sales
+Senior Director Global Alliances => director => sales
+Senior Account Manager- Information Technology => manager => sales
+Software Engineer => staff => engineering
+Chief Revenue Officer => c_level => sales
+Sr Architect - SW Solutions => senior => engineering
+Architect & Principal Engineer => senior => engineering
+Managing Partner - CFO => c_level => finance
+Director of Next-Gen Technology => director => it
+Head of Solution Engineering, Americas => head => engineering
+Sr Data Scientist => senior => data
+Director, Global AI Business => director => data
+Quality Engineer => staff => engineering
+PR Manager => manager => marketing
+Community Engagement Manager => manager => -
+Sales Account Representative - Global Accounts => staff => sales
+Lead - MathWorks Accelerator Program (East) => ? => -
+Delivery Manager => manager => operations
+Chief Operating Officer => c_level => operations
+Shareholder => ? => -
+Project Executive => ? => operations
+Director of Security Services => director => security
+Assistant Vice President => vp => -
+VP, Global Hosting & Network Technology => vp => it
+Process Improvement Analyst => staff => operations
+Director, PMO => director => operations
+Senior Communications Consultant => senior => marketing
+director of Risk Management => director => -
+Marketing Events Coordinator => staff => marketing
+Senior Associate General Counsel => ? => legal
+Senior Attorney => senior => legal
+Senior Automated Litigation Support Manager => manager => legal
+Senior BDM, Strategy => ? => sales
+Senior BDM, Team Lead => ? => sales
+SVP Partnerships and New Business => vp => sales
+SVP, Regulatory Program Manager => vp => legal
+SVP Revenue Operations => vp => sales
+SVP, Strategic Initiatives => vp => -
+SVP, Technology => vp => it
+SW Engineer => staff => engineering
+Information Systems Security Officer (ISSO) => staff => security
+Systems Analyst => staff => it
