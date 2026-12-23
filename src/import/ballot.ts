@@ -7,8 +7,8 @@ export type Imported = { categories: ImportedCategory[]; ignored: number };
 /** "Winner:", "2nd place –", "Runner-up". An ordinal alone counts only before a colon or dash: Second Slice is a pizzeria. */
 const PLACE = new RegExp(
   "^(?:" +
-    "(?:grand |first |1st |second |2nd |third |3rd |top )?(?:place )?(?:winners?|runners?[- ]?ups?|finalists?|honou?rable mentions?|nominees?|best of the best)" +
-    "|(?:first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th) (?:place|prize|runners?[- ]?ups?)" +
+    "(?:grand |first |1st |second |2nd |third |3rd |top )?(?:place )?(?:winners?|runners?[- ]?ups?|finalists?|honou?rable mentions?|nominees?|best of the best)(?: \\(?ties?\\)?| for [^:]{3,60}(?=:))?" +
+    "|(?:first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th)[- ]?(?:place|prize|runners?[- ]?ups?)" +
     "|(?:editors?|readers?|people|staff)['’]?s?['’]? (?:pick|choice)" +
     "|(?:gold|silver|bronze|platinum|first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th|favorite)(?=\\s*(?:[:.–—|-]|$))" +
   ")(?:\\s*[:.–—|-]+\\s*|\\s+|$)", "i");
@@ -33,7 +33,14 @@ export function businessName(raw: string): string {
   return t.replace(/^[\s"“•*:–—-]+|[\s",;:*–—-]+$/g, "").trim();
 }
 
-const split = (text: string): string[] => text.split(/\s*[;/•]\s+|\s+[•|]\s+/).map(businessName).filter(Boolean);
+/** Several names on one line: "A; B", "A • B", and after "Runners-up:" also "A, B and C". */
+function split(text: string): string[] {
+  const many = /^(runners[- ]?up|finalists|winners|nominees|honou?rable mentions|[^:]{0,20}\bties?\b)[^:]*:/i.test(text);
+  const rest = text.replace(PLACE, "");
+  return (many ? rest.split(/\s*;\s*|,\s+(?!(?:inc|llc|ltd|pllc|p\.?c|pa|co|corp|md|m\.d|dds|d\.d\.s|dmd|dvm|cpa|lcpc|psy\.?d|ph\.?d|esq|jr|sr)\b)(?:and |& )?|\s+[•|]\s+/i) : rest.split(/\s*[;•]\s+|\s+[•|/]\s+/)).map(businessName).filter(Boolean);
+}
+/** Bold and capitals vary between names in one list; the kind of line does not. */
+const base = (style: string) => style.replace(/[*^]/g, "");
 const usable = (name: string) => name.length > 1 && name.length <= 80 && /[a-z]/i.test(name) && !JUNK.test(name) && name.split(" ").length <= 11;
 const tidy = (t: string) => t.replace(/^["“\s]+|["”\s:.–—-]+$/g, "").replace(/\s+/g, " ");
 /** Shouted headings read badly on a ballot. */
@@ -44,12 +51,20 @@ type Part = { text: string; style: string; place: boolean };
 
 function parts(lines: Line[]): Part[] {
   const out: Part[] = [];
+  const PAIR = /^(.{3,60}?)\s*(?::|\s[–—-]|\t)\s+(\S.*)$/;
+  // One "Podiatrist: William Duke" could be anything. Twenty of them are a list.
+  const listed = lines.filter((l) => l.text.length < 160 && !PLACE.test(l.text) && soundsLikeCategory(PAIR.exec(l.text)?.[1] ?? "") >= 0.5).length;
+  const pairs = listed >= 8 && listed > lines.length * 0.2;
+  let next = false;
   for (const { text, style } of lines) {
-    if (JUNK.test(text) || text.length < 2) continue;
-    const place = PLACE.test(text);
+    if (JUNK.test(text) || !/[a-z]{2}/i.test(text)) continue;
+    // "Winner:" on a line of its own says what the next line is.
+    if (/^\W*$/.test(text.replace(PLACE, ""))) { next = true; continue; }
+    const place = next || PLACE.test(text);
+    next = false;
     // "Best burger: Joe's Diner" and "Best burger – Joe's Diner"
-    const pair = !place && text.length < 160 ? /^(.{3,60}?)\s*(?::|\s[–—-]|\t)\s+(\S.*)$/.exec(text) : null;
-    if (pair && soundsLikeCategory(pair[1]!) >= 0.5 && soundsLikeCategory(pair[2]!) < 0.8) out.push({ text: pair[1]!, style: "pair-name", place: false }, { text: pair[2]!, style: "pair-value", place: false });
+    const pair = !place && text.length < 160 ? PAIR.exec(text) : null;
+    if (pair && (pairs || (soundsLikeCategory(pair[1]!) >= 0.5 && soundsLikeCategory(pair[2]!) < 0.8))) out.push({ text: pair[1]!, style: "pair-name", place: false }, { text: pair[2]!, style: "pair-value", place: false });
     else out.push({ text, style, place });
   }
   return out;
@@ -77,7 +92,7 @@ function attempt(all: Part[], isCategory: (p: Part) => boolean) {
   const marks = all.map((p) => isCategory(p) && p.text.length <= 70);
   // What do the lines under a category look like? The commonest look right after one.
   const after = new Map<string, number>();
-  marks.forEach((m, i) => { const next = all[i + 1]; if (m && next && !marks[i + 1]) after.set(next.style, (after.get(next.style) ?? 0) + 1); });
+  marks.forEach((m, i) => { const next = all[i + 1]; if (m && next && !marks[i + 1]) after.set(base(next.style), (after.get(base(next.style)) ?? 0) + 1); });
   const total = [...after.values()].reduce((a, b) => a + b, 0);
   const entries = new Set([...after].filter(([, n]) => n >= Math.max(1, total * 0.12)).map(([s]) => s));
   const result: ImportedCategory[] = [];
@@ -100,18 +115,20 @@ function attempt(all: Part[], isCategory: (p: Part) => boolean) {
       return;
     }
     if (p.text.length > 140) { long++; return; }
-    if (current && (entries.has(p.style) || p.place)) {
+    if (current && (entries.has(base(p.style)) || p.place)) {
       const names = split(p.text).filter(usable);
       // After ten names the list has ended and the page has moved on.
       if (names.length && current.nominees.length < 10) { for (const n of names) if (!current.nominees.some((x) => x.toLowerCase() === n.toLowerCase())) current.nominees.push(n); used++; }
       else if (PLACE.test(p.text)) used++;
-    } else if (p.text.length <= 45 && /^h[1-4]/.test(p.style)) { group = calm(tidy(p.text)); current = undefined; used++; }
+    } else if (p.text.length <= 70 && /^h[1-4]/.test(p.style)) { group = calm(tidy(p.text)); current = undefined; used++; }
   });
   const filled = result.filter((c) => c.nominees.length);
   if (filled.length < 3) return { score: 0, result: [], used: 0 };
   const names = filled.flatMap((c) => c.nominees);
   const wrong = names.filter((n) => soundsLikeCategory(n) >= 0.9).length / names.length;
   const sense = likely / result.length;
+  // Any page has headings with text under them. Without category words or "winner" beside the names, it is not a list of awards.
+  if (sense < 0.3 && all.filter((p) => p.place).length < filled.length * 0.5) return { score: 0, result: [], used: 0 };
   const fill = filled.length / result.length;
   const score = filled.length ** 0.75 * (0.15 + sense) * fill * (1 - wrong) * (all.length / (all.length + long * 0.5));
   return { score, result: filled, used };

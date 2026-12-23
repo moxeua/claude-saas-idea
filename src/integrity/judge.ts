@@ -90,7 +90,7 @@ export function judge(traces: Trace[], area: Area): Verdict[] {
     const list = nominees.get(key);
     if (list) list.push(t); else nominees.set(key, [t]);
   }
-  const crowded = new Map<string, Map<Reason, string>>();
+  const crowded = new Map<string, Map<Reason, { about: string; strong: boolean }>>();
   for (const habit of Object.keys(HABITS) as (keyof typeof HABITS)[]) {
     const marked = new Set(byTime.filter(has[habit]).map((t) => t.id));
     for (const [key, fans] of nominees) {
@@ -102,21 +102,22 @@ export function judge(traces: Trace[], area: Area): Verdict[] {
       const usual = (marked.size - k + 0.03 * 60) / (others + 60);
       const surplus = (k - n * usual) / Math.sqrt(n * usual * (1 - usual));
       if (surplus > 5 && k / n > usual * 2.2) for (const t of fans) if (marked.has(t.id)) {
-        const own = crowded.get(t.id) ?? new Map<Reason, string>();
-        own.set(habit, key.split("\u0000")[1]!);
+        const own = crowded.get(t.id) ?? new Map<Reason, { about: string; strong: boolean }>();
+        // When a third of one nominee's voters share a habit four times rarer elsewhere, it weighs half as much again.
+        own.set(habit, { about: key.split("\u0000")[1]!, strong: k / n >= 0.33 && k / n > usual * 4 });
         crowded.set(t.id, own);
       }
     }
     for (const t of byTime) if (marked.has(t.id)) {
-      const about = crowded.get(t.id)?.get(habit);
-      const points = HABITS[habit][about ? 1 : 0];
-      if (points) add(t, habit, points, about);
+      const crowd = crowded.get(t.id)?.get(habit);
+      const points = HABITS[habit][crowd ? 1 : 0] * (crowd?.strong ? 1.5 : 1);
+      if (points) add(t, habit, points, crowd?.about);
     }
   }
   /* Votes that arrive like a clock. People come in clumps; a queue being worked through does not. */
   for (const [key, fans] of nominees) for (const run of steadyRuns(fans)) for (const t of run) if (!findings.get(t.id)!.some((f) => f.reason === "steady_rhythm")) add(t, "steady_rhythm", 25, key.split("\u0000")[1]);
   /* Where several habits crowd round the same nominee, the crowd itself is the evidence. */
-  for (const [id, own] of crowded) if (own.size >= 3) findings.get(id)!.push({ reason: "crowd", points: 15, about: [...own.values()][0]! });
+  for (const [id, own] of crowded) if (own.size >= 3) findings.get(id)!.push({ reason: "crowd", points: 15, about: [...own.values()][0]!.about });
 
   return traces.map((t) => {
     const own = findings.get(t.id)!;

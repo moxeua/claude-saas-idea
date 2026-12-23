@@ -1,0 +1,113 @@
+// Feasibility test 2: made-up ballots with awkward honest voters and six kinds of cheating. A simulation, not real voters.
+import { judge } from "../src/integrity/judge";
+import type { Area, Trace } from "../src/integrity/types";
+
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+function rng(seed: number) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+type Made = Trace & { fake: string | null };
+const TOWNS: Area[] = [{ country: "US", region: "TX", zone: "America/Chicago" }, { country: "US", region: "OH", zone: "America/New_York" }, { country: "US", region: "CO", zone: "America/Denver" }, { country: "GB", region: "ENG", zone: "Europe/London" }, { country: "CA", region: "ON", zone: "America/Toronto" }];
+
+export function town(seed: number, cheat: string | null) {
+  const r = rng(seed);
+  const pick = <T,>(a: readonly T[]) => a[Math.floor(r() * a.length)]!;
+  const area = pick(TOWNS);
+  const start = Date.UTC(2026, 8, 7, 14);
+  const votes: Made[] = [];
+  let n = 0;
+  const categories = Array.from({ length: 30 + Math.floor(r() * 50) }, (_, c) => ({ id: `c${c}`, field: Array.from({ length: 3 + Math.floor(r() * 5) }, (_, i) => ({ id: `n${c}-${i}`, pull: r() ** 1.5 + 0.1 })) }));
+  const choose = (c: (typeof categories)[number]) => { let x = r() * c.field.reduce((s, f) => s + f.pull, 0); for (const f of c.field) if ((x -= f.pull) <= 0) return f.id; return c.field[0]!.id; };
+  const localHour = () => { const h = pick([7, 8, 9, 10, 11, 12, 12, 13, 14, 15, 16, 17, 18, 19, 19, 20, 20, 21, 21, 22, 23, 0]); return h; };
+  const LOOKS = Array.from({ length: 160 }, (_, i) => `look${i}`);
+  const mailDomain = () => (r() < 0.55 ? "gmail.com" : r() < 0.35 ? "yahoo.com" : r() < 0.4 ? "outlook.com" : r() < 0.4 ? "icloud.com" : r() < 0.5 ? "aol.com" : `work${Math.floor(r() * 60)}.com`);
+  const shape = () => pick(["aaaa", "aaaaa", "aaaaaa", "aaaaaaa", "aaaaaaaa", "aaaaaaaaaa", "aaaa.aaaaa", "aaaaa.aaaaaa", "aaaaa99", "aaaaaa99", "aaaaaa9", "aaaaa999", "aaaaaaa1999".replace("1999", "9999"), "a.aaaaaa"]);
+  const offset = area.zone === "America/Chicago" ? 5 : area.zone === "America/Denver" ? 6 : area.zone === "Europe/London" ? -1 : 4;
+  const when = (day: number) => start - 14 * HOUR + day * DAY + (localHour() + offset + r()) * HOUR;
+  function honest(at: number, over: Partial<Trace> & { favourite?: [string, string] } = {}): Made {
+    const id = `v${n++}`;
+    const picks: Record<string, string> = {};
+    const many = over.favourite && r() < 0.6 ? 0 : 1 + Math.floor(r() ** 2 * categories.length * 0.8);
+    for (let i = 0; i < many; i++) { const c = pick(categories); picks[c.id] = choose(c); }
+    if (over.favourite) picks[over.favourite[0]] = over.favourite[1];
+    const { favourite: _f, ...rest } = over;
+    const away = r();
+    const abroad = away < 0.012;
+    const outside = away < 0.09;
+    const work = Boolean(rest.mail);
+    return {
+      id, opened: at - 60_000 - r() * 600_000, confirmed: at, activeMs: 6000 + many * (1500 + r() * 6000),
+      mail: work ? rest.mail! : { box: `b${id}`, domain: mailDomain(), shape: shape(), throwaway: r() < 0.002 },
+      net: { address: `ip${seed}-${Math.floor(r() * 40000)}`, country: abroad ? pick(["MX", "DE", "IN", "ES"]) : area.country, region: abroad ? "X" : outside ? pick(["CA", "FL", "NY", "WA"]) : area.region, zone: abroad ? "Europe/Berlin" : outside ? pick(["America/Los_Angeles", "America/New_York"]) : area.zone, hosting: r() < 0.012 },
+      device: { id: `d${id}`, look: pick(LOOKS), zone: r() < 0.01 ? "Asia/Kolkata" : abroad ? "Europe/Berlin" : outside ? (r() < 0.5 ? area.zone : "America/New_York") : area.zone },
+      picks, fake: null, ...rest,
+    };
+  }
+  const days = 21;
+  const crowd = 300 + Math.floor(r() ** 2 * 4500);
+  for (let i = 0; i < crowd; i++) votes.push(honest(when(r() < 0.25 ? 0 : r() < 0.3 ? days - 1 : Math.floor(r() * days))));
+  // Offices, schools and care homes: many people, one address, alike computers.
+  for (let o = 0; o < 3 + r() * 5; o++) { const address = `office${seed}-${o}`; const looks = [pick(LOOKS), pick(LOOKS), pick(LOOKS)]; const domain = r() < 0.5 ? `work${o}.com` : "gmail.com"; const day = Math.floor(r() * days); for (let i = 0; i < 5 + r() * 35; i++) { const v = honest(when(day)); v.net = { address, country: area.country, region: area.region, zone: area.zone, hosting: false }; v.device.look = pick(looks); v.device.zone = area.zone; if (r() < 0.7) v.mail = { ...v.mail, domain }; votes.push(v); } }
+  // Families round one tablet.
+  for (let f = 0; f < crowd * 0.02; f++) { const at = when(Math.floor(r() * days)); const device = `family${f}`; const look = pick(LOOKS); const address = `home${f}`; for (let i = 0; i < 2 + r() * 2; i++) { const v = honest(at + i * 240_000); v.device = { id: device, look, zone: area.zone }; v.net.address = address; votes.push(v); } }
+  // Businesses that ask their customers: a big honest burst for one name.
+  const rallied: [string, string][] = [];
+  for (let b = 0; b < 2 + r() * 4; b++) { const c = pick(categories); const f = pick(c.field); rallied.push([c.id, f.id]); const at = when(Math.floor(r() * days)); const many = 40 + r() * 280; for (let i = 0; i < many; i++) votes.push(honest(at + -Math.log(1 - r()) * HOUR * 1.4, { favourite: [c.id, f.id] })); }
+  // A shop's guest network and counter tablet, honestly used.
+  { const c = pick(categories); const f = pick(c.field); const day = Math.floor(r() * days); for (let i = 0; i < 25; i++) { const v = honest(when(day + Math.floor(r() * 3)), { favourite: [c.id, f.id] }); v.net = { address: `shop${seed}`, country: area.country, region: area.region, zone: area.zone, hosting: false }; votes.push(v); } }
+
+  let target: [string, string] | null = null;
+  if (cheat) {
+    const c = pick(categories);
+    const f = c.field.reduce((a, b) => (a.pull < b.pull ? a : b));
+    target = [c.id, f.id];
+    const tally = new Map<string, number>();
+    for (const v of votes) { const p = v.picks[c.id]; if (p) tally.set(p, (tally.get(p) ?? 0) + 1); }
+    // Enough to win, with something to spare. At least a small order.
+    const amount = Math.max(40, Math.ceil((Math.max(0, ...tally.values()) - (tally.get(f.id) ?? 0)) * (1.1 + r() * 0.8)));
+    const from = when(Math.floor(r() * (days - 5)));
+    for (let i = 0; i < amount; i++) {
+      const v = honest(from, { favourite: target });
+      v.fake = cheat; v.id = `x${n++}`; v.picks = { [target[0]]: target[1] };
+      const local = { country: area.country, region: area.region, zone: area.zone, hosting: false };
+      v.device.zone = area.zone;
+      if (cheat === "script") { v.confirmed = from + i * 20_000 * (0.8 + r() * 0.4); v.activeMs = 800 + r() * 2500; v.mail = { box: v.id, domain: `own${seed}.com`, shape: "aaaaaa99", throwaway: false }; v.net = { address: `dc${Math.floor(r() * 30)}`, country: area.country, region: "VA", zone: "America/New_York", hosting: true }; v.device.look = pick(LOOKS.slice(0, 5)); v.device.zone = "UTC"; }
+      if (cheat === "throwaway") { v.confirmed = from + r() * 2 * DAY; v.activeMs = 3000 + r() * 9000; v.mail = { box: v.id, domain: pick(["mailinator.com", "guerrillamail.com", "temp-mail.org"]), shape: "aaaaaaaa", throwaway: r() < 0.97 }; v.net = { ...local, address: `m${Math.floor(r() * 60)}` }; }
+      if (cheat === "one_gmail") { v.confirmed = from + r() * DAY; v.mail = { box: `same${Math.floor(i / 40)}`, domain: "gmail.com", shape: "a.a.aaaaa", throwaway: false }; v.net = { ...local, address: `g${Math.floor(r() * 4)}` }; }
+      if (cheat === "shop_tablet") { v.confirmed = from + (i / amount) * 4 * DAY + r() * HOUR; v.activeMs = 5000 + r() * 12000; const wiped = r() < 0.5; v.device = { id: wiped ? `w${v.id}` : `tablet${seed}`, look: `tablet${seed}`, zone: area.zone }; v.net = { ...local, address: `shopnet${seed}` }; }
+      if (cheat === "click_farm") { v.confirmed = from + -Math.log(1 - r()) * 0.02 * HOUR * i ** 0.9 + r() * 3 * DAY; v.activeMs = 5000 + r() * 15000; v.mail = { box: v.id, domain: "gmail.com", shape: r() < 0.7 ? "aaaaaaaaaaa9999" : shape(), throwaway: false }; v.net = { address: `res${v.id}`, country: r() < 0.97 ? area.country : "IN", region: r() < 0.25 ? area.region : pick(["CA", "FL", "NY", "WA", "GA"]), zone: "America/New_York", hosting: r() < 0.1 }; v.device.zone = r() < 0.9 ? "Asia/Dhaka" : area.zone; v.device.look = pick(LOOKS.slice(0, 12)); }
+      if (cheat === "careful") { v.confirmed = from + r() * 5 * DAY; v.activeMs = 9000 + r() * 40000; v.mail = { box: v.id, domain: r() < 0.8 ? "gmail.com" : "outlook.com", shape: r() < 0.5 ? "aaaaaaaaa9999" : shape(), throwaway: false }; v.net = { address: `res${v.id}`, ...local, region: r() < 0.35 ? area.region : pick(["CA", "FL", "NY", "WA", "GA"]) }; v.device.zone = r() < 0.35 ? "Asia/Dhaka" : area.zone; for (let k = 0; k < r() * 4; k++) { const o = pick(categories); v.picks[o.id] = choose(o); } }
+      votes.push(v);
+    }
+  }
+  return { area, votes, target };
+}
+
+const CHEATS = ["script", "throwaway", "one_gmail", "shop_tablet", "click_farm", "careful"];
+const [honest, held, aside] = [[0], [0], [0]] as [number[], number[], number[]];
+const caught = new Map<string, { all: number; aside: number; held: number; right: number; stolen: number; contests: number }>();
+const why = new Map<string, number>();
+let slowest = 0;
+const contests = Number(process.argv[2] ?? 200);
+const first = Number(process.argv[3] ?? 1);
+for (let i = 0; i < contests; i++) {
+  const cheat = i % 7 === 6 ? null : CHEATS[i % 7]!;
+  const { area, votes, target } = town(first * 1000 + i, cheat);
+  const began = performance.now();
+  const verdicts = judge(votes, area);
+  slowest = Math.max(slowest, performance.now() - began);
+  const truth = new Map<string, number>(); const ours = new Map<string, number>(); const raw = new Map<string, number>();
+  verdicts.forEach((v, k) => {
+    const vote = votes[k]!;
+    if (!vote.fake) { honest[0]!++; if (v.status === "check") held[0]!++; if (v.status === "aside") aside[0]!++; if (v.status !== "counted") for (const f of v.findings) why.set(`${v.status} ${f.reason}`, (why.get(`${v.status} ${f.reason}`) ?? 0) + 1); }
+    else { const c = caught.get(vote.fake) ?? { all: 0, aside: 0, held: 0, right: 0, stolen: 0, contests: 0 }; c.all++; if (v.status === "aside") c.aside++; if (v.status === "check") c.held++; caught.set(vote.fake, c); }
+    if (target) { const p = vote.picks[target[0]]; if (p) { raw.set(p, (raw.get(p) ?? 0) + 1); if (!vote.fake) truth.set(p, (truth.get(p) ?? 0) + 1); if (v.status === "counted") ours.set(p, (ours.get(p) ?? 0) + 1); } }
+  });
+  if (cheat) { const top = (m: Map<string, number>) => Math.max(0, ...m.values()); const c = caught.get(cheat)!; c.contests++; const win = [...ours].find(([, x]) => x === top(ours))?.[0]; if (win && truth.get(win) === top(truth)) c.right++; if ([...raw].find(([, x]) => x === top(raw))?.[0] === target![1]) c.stolen++; }
+}
+const pc = (a: number, b: number) => `${((100 * a) / b).toFixed(1)}%`;
+console.log(`${contests} made-up contests, ${honest[0]} honest votes: set aside ${pc(aside[0]!, honest[0]!)}, sent for a check ${pc(held[0]!, honest[0]!)}`);
+console.log("cheat | votes | set aside | sent for a check | caught | would have won if nobody checked | right winner first");
+let right = 0, all = 0;
+for (const [k, c] of caught) { right += c.right; all += c.contests; console.log(`${k} | ${c.all} | ${pc(c.aside, c.all)} | ${pc(c.held, c.all)} | ${pc(c.aside + c.held, c.all)} | ${c.stolen}/${c.contests} | ${c.right}/${c.contests}`); }
+console.log(`right winner first: ${pc(right, all)}; slowest contest ${slowest.toFixed(0)} ms`);
+console.log("honest votes touched because of:", [...why].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => `${k} ${v}`).join(", "));
