@@ -10,6 +10,8 @@ const schema = z.object({
   LOCAL_DATABASE_DIR: z.string().default(".data/pg"),
   DATA_KEY: optional,
   CRON_SECRET: optional,
+  /** Set to 1 where the server runs all the time, so it does the hourly jobs itself. */
+  RUN_JOBS: optional.transform((v) => v === "1"),
   ADMIN_EMAILS: z.string().default(""),
   RESEND_API_KEY: optional,
   /** Writes every email to this folder as a file, for development and tests. */

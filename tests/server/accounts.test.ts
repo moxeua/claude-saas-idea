@@ -5,7 +5,7 @@ import { campaigns, clients, leads, memberships, sessions, users, workspaces } f
 import { acceptInvite, changePassword, createWorkspace, deleteAccount, logIn, requestReset, resetPassword, signUp, verifyEmail } from "@/server/services/accounts";
 import { changeRole, createApiKey, deleteWorkspace, inviteMember, listApiKeys, listMembers, removeMember } from "@/server/services/workspaces";
 import { limit } from "@/server/limits";
-import { campaign, check, leadsFrom, mailTo, PASSWORD, person, setWorkspace } from "./helpers";
+import { campaign, check, leadsFrom, mailTo, PASSWORD, person, setWorkspace, rowsOf } from "./helpers";
 
 const tokenIn = (body: string) => /(?:token=|invite\/)([\w-]{40,})/.exec(body)![1]!;
 
@@ -96,7 +96,7 @@ describe("separation between workspaces", () => {
     await createApiKey(a.actor, "key");
     for (const table of ["clients", "campaigns", "lists", "batches", "batch_chunks", "deliveries", "leads", "api_keys", "usage", "audit_log"]) {
       const seen = await withWorkspace(b.workspaceId, (tx) => tx.execute(sql.raw(`select count(*)::int as n from ${table} where workspace_id = '${a.workspaceId}'`)));
-      expect((seen as unknown as { rows: { n: number }[] }).rows[0]!.n, table).toBe(0);
+      expect(rowsOf<{ n: number }>(seen)[0]!.n, table).toBe(0);
     }
     expect(await withWorkspace(b.workspaceId, (tx) => tx.update(campaigns).set({ name: "taken" }).where(eq(campaigns.id, campaignA)).returning())).toHaveLength(0);
     expect(await withWorkspace(b.workspaceId, (tx) => tx.delete(leads).returning())).toHaveLength(0);

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { reportRows, ReportColumns } from "@/app/(site)/backtest/backtester";
 import { importReportAction } from "@/app/app/actions";
 import { findReportColumns } from "@/engine/refusals";
+import { many } from "@/lib/words";
 import type { ImportResult } from "@/server/services/deliveries";
 import { useAction } from "../forms";
 import { FileDrop, type Table } from "../leads/file-import";
@@ -19,7 +20,7 @@ export function ReportImport({ campaignId, open }: { campaignId: string; open: b
   const { pending, error, run } = useAction();
   const rows = table ? reportRows(table, columns) : [];
   return (
-    <details open={open || undefined} className="sheet group">
+    <details open={open || result !== null || undefined} className="sheet group">
       <summary className="flex list-none items-center gap-3 px-5 py-4 font-head text-lg font-bold hover:bg-wash sm:px-7">
         <svg viewBox="0 0 12 12" className="size-3 transition-transform group-open:rotate-90" aria-hidden="true">
           <path d="m3.500 1.500 5 4.500-5 4.500" fill="none" stroke="currentColor" strokeWidth="2" />
@@ -29,9 +30,9 @@ export function ReportImport({ campaignId, open }: { campaignId: string; open: b
       <div className="grid gap-4 px-5 pb-6 sm:px-7">
         <p className="max-w-prose text-muted">For clients who refuse leads in their own system. Each row is matched to a delivered lead by lead ID, email, or name and company.</p>
         {result && (
-          <Notice kind={result.unmatched.length ? "warning" : "done"} live title={`${result.refused} ${result.refused === 1 ? "lead" : "leads"} marked as refused${result.accepted ? `, ${result.accepted} as accepted` : ""}`}>
-            {result.already > 0 && `${result.already} were already refused. `}
-            {result.unmatched.length > 0 && `${result.unmatched.length} rows were not found among the delivered leads: ${result.unmatched.slice(0, 5).map((u) => `row ${u.row} (${u.who})`).join(", ")}${result.unmatched.length > 5 ? " and more" : ""}.`}
+          <Notice kind={result.unmatched.length ? "warning" : "done"} live title={`${many(result.refused, "lead")} marked as refused${result.accepted ? `, ${result.accepted} as accepted` : ""}`}>
+            {result.already > 0 && `${many(result.already, "lead")} ${result.already === 1 ? "was" : "were"} already refused. `}
+            {result.unmatched.length > 0 && `${many(result.unmatched.length, "row")} of the report ${result.unmatched.length === 1 ? "was" : "were"} not found among the delivered leads: ${result.unmatched.slice(0, 5).map((u) => `row ${u.row} (${u.who})`).join(", ")}${result.unmatched.length > 5 ? " and more" : ""}.`}
           </Notice>
         )}
         {!table ? (

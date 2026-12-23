@@ -15,9 +15,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test --trace off",
+    "canary": "node scripts/canary.mjs",
     "check": "npm run typecheck && npm run lint && npm run test",
-    "db:migrate": "tsx scripts/migrate.ts",
-    "seed:demo": "tsx scripts/seed-demo.ts"
+    "db:migrate": "tsx --conditions=react-server scripts/migrate.ts",
+    "seed:demo": "tsx --conditions=react-server scripts/seed-demo.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",

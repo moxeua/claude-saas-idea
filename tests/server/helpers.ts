@@ -50,3 +50,5 @@ export async function check(actor: Actor, campaignId: string, rows: Lead[], now?
 export async function mailTo(recipient: string, template?: string) {
   return (await database()).select().from(emails).where(and(eq(emails.recipient, recipient), template ? eq(emails.template, template) : undefined)).orderBy(desc(emails.createdAt));
 }
+/** The built-in database answers raw SQL with { rows }, a server with a list. */
+export const rowsOf = <T>(result: unknown): T[] => (Array.isArray(result) ? result : (result as { rows: T[] }).rows) as T[];

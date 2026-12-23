@@ -11,7 +11,8 @@ export type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 interface Handle {
   db: Database;
-  exec: (statements: string) => Promise<unknown>;
+  /** Runs plain SQL inside one transaction. The files may hold several statements. */
+  raw: <T>(run: (exec: (statements: string) => Promise<Record<string, unknown>[]>) => Promise<T>) => Promise<T>;
   close: () => Promise<void>;
 }
 
@@ -23,14 +24,14 @@ async function open(): Promise<Handle> {
     const [{ default: postgres }, { drizzle }] = await Promise.all([import("postgres"), import("drizzle-orm/postgres-js")]);
     // prepare:false keeps this working behind a transaction pooler such as PgBouncer.
     const client = postgres(DATABASE_URL, { max: 10, prepare: false, idle_timeout: 20, onnotice: () => {} });
-    return { db: drizzle(client, { schema }) as unknown as Database, exec: (s) => client.unsafe(s), close: () => client.end() };
+    return { db: drizzle(client, { schema }) as unknown as Database, raw: async (run) => (await client.begin((tx) => run((s) => tx.unsafe(s) as unknown as Promise<Record<string, unknown>[]>))) as never, close: () => client.end() };
   }
   const [{ PGlite }, { drizzle }] = await Promise.all([import("@electric-sql/pglite"), import("drizzle-orm/pglite")]);
   const memory = LOCAL_DATABASE_DIR === "memory";
   if (!memory) mkdirSync(LOCAL_DATABASE_DIR, { recursive: true });
   const client = memory ? new PGlite() : new PGlite(LOCAL_DATABASE_DIR);
   await client.waitReady;
-  const handle: Handle = { db: drizzle(client, { schema }) as unknown as Database, exec: (s) => client.exec(s), close: () => client.close() };
+  const handle: Handle = { db: drizzle(client, { schema }) as unknown as Database, raw: (run) => client.transaction((tx) => run(async (s) => ((await tx.exec(s)).at(-1)?.rows ?? []) as Record<string, unknown>[])), close: () => client.close() };
   // The built-in database belongs to this one process, so it can migrate itself.
   await migrate(handle);
   return handle;
@@ -69,17 +70,21 @@ export async function withWorkspace<T>(workspaceId: string, run: (tx: Tx) => Pro
   });
 }
 
+/** Applies the missing files in one transaction. A second process that starts at the same time waits, then finds nothing to do. */
 async function migrate(h: Handle): Promise<string[]> {
-  await h.exec("create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())");
-  const done = new Set((await h.db.select({ name: sql<string>`name` }).from(sql`schema_migrations`)).map((r) => r.name));
   const dir = join(process.cwd(), "migrations");
-  const applied: string[] = [];
-  for (const file of readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()) {
-    if (done.has(file)) continue;
-    await h.exec(`begin;\n${readFileSync(join(dir, file), "utf8")}\ninsert into schema_migrations (name) values ('${file.replace(/'/g, "")}');\ncommit;`);
-    applied.push(file);
-  }
-  return applied;
+  return h.raw(async (exec) => {
+    await exec("select pg_advisory_xact_lock(726700)");
+    await exec("create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())");
+    const done = new Set((await exec("select name from schema_migrations")).map((r) => r.name));
+    const applied: string[] = [];
+    for (const file of readdirSync(dir).filter((f) => /^[\w-]+\.sql$/.test(f) && !done.has(f)).sort()) {
+      await exec(readFileSync(join(dir, file), "utf8"));
+      await exec(`insert into schema_migrations (name) values ('${file}')`);
+      applied.push(file);
+    }
+    return applied;
+  });
 }
 export async function runMigrations(): Promise<string[]> {
   return migrate(await handle());
