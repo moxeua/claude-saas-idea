@@ -4,7 +4,7 @@ import { backtest, type BacktestResult } from "@/engine/backtest";
 import { guessMapping } from "@/engine/columns";
 import { findReportColumns, isRefusedRow, matchReport, type ReportRow } from "@/engine/refusals";
 import { emptySpec, type CheckedLead, type Lead, type MatchList, type Spec } from "@/engine/types";
-import { ColumnMatch, FileDrop, type Table } from "@/components/leads/file-import";
+import { ColumnMatch, FileDrop, recognised, type Table } from "@/components/leads/file-import";
 import { LeadList } from "@/components/leads/lead-list";
 import { ListInput } from "@/components/leads/list-input";
 import { NumberInput } from "@/components/leads/pickers";
@@ -48,6 +48,8 @@ export function ReportColumns({ table, value, onChange }: { table: Table; value:
     </div>
   );
 }
+
+const SAMPLE = "Sample delivery.csv";
 
 export function Backtester() {
   const [table, setTable] = useState<Table | null>(null);
@@ -105,7 +107,12 @@ export function Backtester() {
           {!table ? (
             <FileDrop
               label="Drop the delivered leads here"
-              onTable={(t) => (setSample(t.fileName === "Sample delivery.csv"), setTable(t), setLeads(null))}
+              onTable={(t) => {
+                const isSample = t.fileName === SAMPLE;
+                setSample(isSample);
+                setTable(t);
+                setLeads(isSample ? recognised(t, SAMPLE_SPEC.questions) : null);
+              }}
               sample={{
                 label: "Use a sample delivery and report",
                 load: () => {
@@ -113,7 +120,7 @@ export function Backtester() {
                   setVersion((v) => v + 1);
                   setPrice(45);
                   readReport({ fileName: "Sample rejection report.csv", headers: SAMPLE_REPORT_HEADERS, rows: SAMPLE_REPORT_ROWS, firstRow: 2 });
-                  return { name: "Sample delivery.csv", bytes: csvBytes(SAMPLE_HEADERS, SAMPLE_ROWS) };
+                  return { name: SAMPLE, bytes: csvBytes(SAMPLE_HEADERS, SAMPLE_ROWS) };
                 },
               }}
             />

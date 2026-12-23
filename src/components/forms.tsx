@@ -8,14 +8,22 @@ import { Button, Notice, Spinner } from "./ui";
 export type FormAction = (previous: Result | null, data: FormData) => Promise<Result>;
 
 /** A form that keeps what was typed when something is wrong, and says what. */
-export function ActionForm({ action, children, done, className, onDone }: { action: FormAction; children: ReactNode; done?: ReactNode; className?: string; onDone?: () => void }) {
+export function ActionForm({ action, children, done, className, onDone, clear }: { action: FormAction; children: ReactNode; done?: ReactNode; className?: string; onDone?: () => void; /** Empties the fields after it worked. */ clear?: boolean }) {
+  const router = useRouter();
+  const form = useRef<HTMLFormElement>(null);
   const [state, run] = useActionState<Result | null, FormData>(async (previous, data) => {
     const result = await action(previous, data);
-    if (result.ok) onDone?.();
+    if (result.ok) {
+      if (clear) form.current?.reset();
+      onDone?.();
+      // Lists and names on the page may have changed.
+      router.refresh();
+    }
     return result;
   }, null);
   return (
     <form
+      ref={form}
       action={run}
       className={className ?? "grid gap-5"}
       onSubmit={(e) => {

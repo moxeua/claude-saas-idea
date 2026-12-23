@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { checkLeads } from "@/engine/check";
 import { emptySpec, type CheckResult, type Lead, type MatchList, type Spec } from "@/engine/types";
-import { ColumnMatch, FileDrop, type Table } from "@/components/leads/file-import";
+import { ColumnMatch, FileDrop, recognised, type Table } from "@/components/leads/file-import";
 import { ListInput } from "@/components/leads/list-input";
 import { Results } from "@/components/leads/results";
 import { cleanSpec, Row, SpecEditor } from "@/components/leads/spec-editor";
@@ -11,6 +11,8 @@ import { seen } from "@/components/seen";
 import { loadDisposable } from "@/components/site/disposable";
 import { Button, LinkButton, Notice, Sheet, Spinner } from "@/components/ui";
 import { csvBytes, SAMPLE_HEADERS, SAMPLE_ROWS, SAMPLE_SPEC } from "@/lib/sample";
+
+const SAMPLE = "Sample leads.csv";
 
 export function Checker() {
   const [spec, setSpec] = useState<Spec>(emptySpec);
@@ -82,16 +84,17 @@ export function Checker() {
             <FileDrop
               label="Drop a lead file here"
               onTable={(t) => {
-                setSample(t.fileName === "Sample leads.csv");
+                const isSample = t.fileName === SAMPLE;
+                setSample(isSample);
                 setTable(t);
-                setLeads(null);
+                setLeads(isSample ? recognised(t, SAMPLE_SPEC.questions) : null);
               }}
               sample={{
                 label: "Use a sample file",
                 load: () => {
                   setSpec(SAMPLE_SPEC);
                   setVersion((v) => v + 1);
-                  return { name: "Sample leads.csv", bytes: csvBytes(SAMPLE_HEADERS, SAMPLE_ROWS) };
+                  return { name: SAMPLE, bytes: csvBytes(SAMPLE_HEADERS, SAMPLE_ROWS) };
                 },
               }}
             />

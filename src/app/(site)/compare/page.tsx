@@ -17,7 +17,7 @@ export default function ComparePage() {
         <table className="min-w-2xl">
           <thead>
             <tr>
-              <th></th>
+              <th>Option</th>
               <th>Made for</th>
               <th>Price</th>
               <th>Start without a call</th>

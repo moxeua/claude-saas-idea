@@ -28,7 +28,7 @@ export default async function PeoplePage() {
         ) : (
           <Sheet>
             <h2 className="mb-4 text-lg">Invite a colleague</h2>
-            <ActionForm action={inviteAction} done="Invitation sent. It works for 7 days.">
+            <ActionForm clear action={inviteAction} done="Invitation sent. It works for 7 days.">
               <Field id="email" label="Email">
                 <input id="email" name="email" type="email" className="field max-w-md" required />
               </Field>

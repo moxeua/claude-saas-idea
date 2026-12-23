@@ -47,7 +47,10 @@ export const currentUser = cache(async (): Promise<User | null> => {
 
 export async function requireUser(): Promise<User> {
   const user = await currentUser();
-  if (!user) redirect("/login");
+  if (!user) {
+    const path = (await headers()).get("x-path") ?? "";
+    redirect(path.startsWith("/app/") ? `/login?next=${encodeURIComponent(path)}` : "/login");
+  }
   return user;
 }
 

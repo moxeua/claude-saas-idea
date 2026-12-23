@@ -42,7 +42,7 @@ export default async function ClientsPage() {
         <Empty title="No clients yet">A client is added when you create a campaign for them. You can also add one here.</Empty>
       )}
       <Sheet className="max-w-xl">
-        <ActionForm action={createClientAction} done="Client added." className="grid gap-4">
+        <ActionForm clear action={createClientAction} done="Client added." className="grid gap-4">
           <Field id="name" label="Add a client">
             <input id="name" name="name" className="field" maxLength={120} required placeholder="Client's name" />
           </Field>

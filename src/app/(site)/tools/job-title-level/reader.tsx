@@ -35,7 +35,7 @@ export function TitleReader() {
       setTimeout(() => setCopied(false), 2500);
     });
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
       <div className="grid gap-1.5">
         <label htmlFor="titles" className="font-semibold">
           Job titles, one per line

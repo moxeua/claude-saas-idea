@@ -133,6 +133,9 @@ export function FileDrop({ onTable, label, hint, sample, compact }: { onTable: (
 
 const examples = (rows: string[][], i: number) => [...new Set(rows.slice(0, 60).map((r) => r[i]?.trim()).filter((v): v is string => Boolean(v)))].slice(0, 2);
 
+/** Reads a table with the columns as they are recognised. For the samples, where nobody has to confirm them. */
+export const recognised = (t: Table, questions: Question[] = []): Lead[] => toLeads(t.headers, t.rows, guessMapping(t.headers, t.rows, questions), t.firstRow);
+
 /** Matches the columns of a file to what the checks understand. Most are recognised by name or content. */
 export function ColumnMatch({ table, questions = [], onDone, onBack, action }: { table: Table; questions?: Question[]; onDone: (leads: Lead[], mapping: Mapping) => void; onBack: () => void; action: string }) {
   const [mapping, setMapping] = useState<Mapping>(() => guessMapping(table.headers, table.rows, questions));

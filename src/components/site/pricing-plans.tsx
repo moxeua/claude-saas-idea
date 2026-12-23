@@ -22,6 +22,7 @@ export function PricingPlans() {
   return (
     <div className="grid gap-4">
       <PeriodSwitch yearly={yearly} onChange={setYearly} />
+      <h2 className="sr-only">Plans</h2>
       <PlanTable yearly={yearly} />
     </div>
   );

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm, Submit } from "@/components/forms";
 import { Field, Logo } from "@/components/ui";
+import { DeleteAccount } from "@/components/app/delete-account";
 import { listWorkspaces, requireUser } from "@/server/session";
 import { logOutAction } from "@/app/(auth)/actions";
 import { newWorkspaceAction } from "../actions";
@@ -29,9 +30,15 @@ export default async function NewWorkspacePage() {
               Back to {mine[0]!.name}
             </Link>
           ) : (
-            <form action={logOutAction}>
-              <button className="link">Sign out</button>
-            </form>
+            <div className="grid gap-4">
+              <form action={logOutAction}>
+                <button className="link">Sign out</button>
+              </form>
+              <details>
+                <summary className="link w-fit cursor-pointer">Delete your account</summary>
+                <DeleteAccount className="mt-4" />
+              </details>
+            </div>
           )}
         </div>
       </div>

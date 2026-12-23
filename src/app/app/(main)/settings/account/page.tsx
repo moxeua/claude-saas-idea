@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { DeleteAccount } from "@/components/app/delete-account";
 import { ActionForm, Submit } from "@/components/forms";
 import { Field, PageTitle, Sheet } from "@/components/ui";
 import { requireContext } from "@/server/session";
-import { changePasswordAction, deleteAccountAction, saveProfileAction } from "../../../actions";
+import { changePasswordAction, saveProfileAction } from "../../../actions";
 
 export const metadata: Metadata = { title: "Your account" };
 
@@ -25,7 +26,7 @@ export default async function AccountPage() {
       </Sheet>
       <Sheet>
         <h2 className="mb-4 text-lg">Change your password</h2>
-        <ActionForm action={changePasswordAction} done="Your password is changed. Other devices were signed out.">
+        <ActionForm clear action={changePasswordAction} done="Your password is changed. Other devices were signed out.">
           <Field id="current" label="Current password">
             <input id="current" name="current" type="password" className="field max-w-md" required autoComplete="current-password" />
           </Field>
@@ -38,14 +39,7 @@ export default async function AccountPage() {
       <Sheet>
         <h2 className="text-lg">Delete your account</h2>
         <p className="mt-1 mb-4 max-w-prose text-muted">If you are the only owner of a workspace, delete the workspace first or make someone else an owner.</p>
-        <ActionForm action={deleteAccountAction}>
-          <Field id="password" label="Your password">
-            <input id="password" name="password" type="password" className="field max-w-md" required autoComplete="current-password" />
-          </Field>
-          <Submit look="danger" className="w-fit" busy="Deleting">
-            Delete account
-          </Submit>
-        </ActionForm>
+        <DeleteAccount />
       </Sheet>
     </>
   );

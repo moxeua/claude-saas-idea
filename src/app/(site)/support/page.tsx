@@ -26,7 +26,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
       <div>
         <h1 className="text-3xl">Support</h1>
         <p className="mt-3 mb-7 max-w-prose text-lg text-muted">Write to us, and a person answers by email.{SUPPORT_EMAIL ? ` Or write to ${SUPPORT_EMAIL}.` : ""}</p>
-        <ActionForm action={supportAction} done={emailConnected() ? "We got your message. A confirmation is in your email, and the answer goes to the same address." : "We got your message. The answer goes to the address you entered."} className="grid gap-5">
+        <ActionForm clear action={supportAction} done={emailConnected() ? "We got your message. A confirmation is in your email, and the answer goes to the same address." : "We got your message. The answer goes to the address you entered."} className="grid gap-5">
           <Field id="email" label="Your email">
             <input id="email" name="email" type="email" className="field" defaultValue={user?.email} required autoComplete="email" maxLength={254} />
           </Field>
