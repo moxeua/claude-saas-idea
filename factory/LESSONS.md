@@ -5,3 +5,6 @@ Read at the start of every stage. The template's lessons (repo `moxeua/ideas`, `
 - 2026-12-23 [S1] Two ideas were dropped by the owner after they were described: one because "AI can do this easily now", one because it was not related to marketing. → State the four owner filters at the top of the discovery file and test every idea against them before scoring.
 - 2026-12-23 [S1] Jargon ("leads") lost the owner. → Explain an idea with one concrete story: who, what goes wrong, what the product does.
 - 2026-12-23 [S1] The build container can reach GitHub and package registries only. → Anything that needs the open internet runs as a GitHub Actions job that judges itself and prints a table.
+- 2026-12-23 [S1] A discovery file lost 45 points for claims without a segment, no named first-session moment, no verbatim quotes and no terms column. → Check the reviewer's scale line by line before asking for a review.
+- 2026-12-23 [S1] The script reported nothing in its first real test although every form worked: one letter meant two things in the message. → Give each field in a wire format its own name and check it with a schema on both sides.
+- 2026-12-23 [S1] Job logs on GitHub can be read with `gh api repos/.../actions/jobs/ID/logs` once the job has ended; artifacts cannot.
