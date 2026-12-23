@@ -1,0 +1,13 @@
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { createSftpServer } from "../../src/sftp/server";
+import { memoryStore } from "./memory-store";
+const dir = process.argv[2]!;
+if (!existsSync(`${dir}/host`)) for (const [t, n] of [["ed25519", "host"], ["rsa", "host_rsa"], ["ed25519", "id"], ["rsa", "id_rsa"]] as const) execFileSync("ssh-keygen", ["-q", "-t", t, "-N", "", "-m", "PEM", "-f", `${dir}/${n}`]);
+const key = (f: string) => Buffer.from(readFileSync(`${dir}/${f}.pub`, "utf8").split(" ")[1]!, "base64");
+const s = memoryStore({ name: "acme", password: "drop-the-file-7", keys: [key("id"), key("id_rsa")] });
+const server = createSftpServer({ hostKeys: [readFileSync(`${dir}/host`), readFileSync(`${dir}/host_rsa`)], store: s.store, log: (e, d) => console.log(e, JSON.stringify(d)), maxPerIp: 50 });
+const port = await server.listen(2222, "127.0.0.1");
+console.log("listening", port);
+process.on("SIGUSR2", () => writeFileSync(`${dir}/state.json`, JSON.stringify({ finished: s.finished, cut: s.cut, files: [...s.files].map(([p, f]) => ({ p, size: f.size, complete: f.complete, sha: createHash("sha256").update(readFileSync(f.disk)).digest("hex") })) }, null, 1)));
