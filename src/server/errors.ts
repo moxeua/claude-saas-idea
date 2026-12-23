@@ -1,0 +1,51 @@
+import "server-only";
+import { env } from "./env";
+import { TooMany } from "./limits";
+
+/** A problem the person can fix. The message is shown to them as written. */
+export class Problem extends Error {
+  constructor(
+    message: string,
+    public readonly code: "invalid" | "not_found" | "forbidden" | "limit" | "conflict" = "invalid",
+  ) {
+    super(message);
+  }
+}
+
+export interface Failure {
+  ok: false;
+  error: string;
+  code: string;
+}
+export type Result<T = undefined> = ({ ok: true } & (T extends undefined ? { data?: undefined } : { data: T })) | Failure;
+
+const isFrameworkSignal = (e: unknown) => typeof e === "object" && e !== null && "digest" in e && /^NEXT_|^DYNAMIC/.test(String((e as { digest: unknown }).digest));
+
+/** Runs an action and turns errors into something a form can show. */
+export async function attempt<T>(run: () => Promise<T>): Promise<Result<T>> {
+  try {
+    return { ok: true, data: await run() } as Result<T>;
+  } catch (e) {
+    if (isFrameworkSignal(e)) throw e;
+    return failure(e);
+  }
+}
+
+export function failure(e: unknown): Failure {
+  if (e instanceof Problem) return { ok: false, error: e.message, code: e.code };
+  if (e instanceof TooMany) return { ok: false, error: e.message, code: "rate" };
+  if (e && typeof e === "object" && "issues" in e && Array.isArray((e as { issues: unknown[] }).issues)) {
+    const first = (e as { issues: { message: string }[] }).issues[0];
+    return { ok: false, error: first?.message ?? "Check the form and try again.", code: "invalid" };
+  }
+  void report(e, "action");
+  return { ok: false, error: "Something went wrong on our side. Nothing was changed. Try again, or write to support.", code: "server" };
+}
+
+export async function report(e: unknown, where: string): Promise<void> {
+  const error = e instanceof Error ? e : new Error(String(e));
+  console.error(JSON.stringify({ level: "error", where, message: error.message, stack: error.stack?.split("\n").slice(0, 6) }));
+  const { ERROR_WEBHOOK_URL } = env();
+  if (!ERROR_WEBHOOK_URL) return;
+  await fetch(ERROR_WEBHOOK_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: `Passmuster error in ${where}: ${error.message}` }), signal: AbortSignal.timeout(3000) }).catch(() => {});
+}
