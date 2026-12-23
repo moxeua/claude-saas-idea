@@ -31,7 +31,7 @@ export function businessName(raw: string): string {
   let t = raw.replace(PLACE, "").replace(NUMBER, "").replace(TAIL, "").trim();
   t = t.replace(/\s*[|•·]\s.*$/, "").replace(/\s*(?:https?:\/\/|www\.)\S+.*$/i, "").replace(/[,;]?\s*\(?\d{3}\)?[-. ]\d{3}[-. ]\d{4}.*$/, "");
   t = t.replace(/[,;–—-]\s*(?:\d+\s|[A-Z][\w.]+(?: [A-Z][\w.]+)?,? (?:[A-Z]{2}|Ave|St|Rd|Blvd)\b).*$/, "").replace(/\s+[\w-]+\.(?:com|net|org|biz|co|us)\b.*$/i, "");
-  t = t.replace(/\s+CHAMBER MEMBER$/, "").replace(/\s*(?:[–—-]\s*)?\(?\d{1,3}(?:\.\d+)?\s?%\)?.*$/, "").replace(/\s*\((?:tie|tied|closed|winner)\)\.?/gi, "");
+  t = t.replace(/\s+CHAMBER MEMBER$/, "").replace(/^tie:\s*/i, "").replace(/\.? Photos? (?:by|courtesy)\b.*$/i, "").replace(/\s*(?:[–—-]\s*)?\(?\d{1,3}(?:\.\d+)?\s?%\)?.*$/, "").replace(/\s*\((?:tie|tied|closed|winner)\)\.?/gi, "");
   return t.replace(/^[\s"“•*:–—-]+|[\s",;:*–—-]+$/g, "").trim();
 }
 
