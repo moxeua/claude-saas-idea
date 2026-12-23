@@ -34,7 +34,7 @@ export function newDataKey(workspaceId: string): Buffer {
   return seal(masterKey(), randomBytes(32), `workspace:${workspaceId}`);
 }
 
-/** Encrypts one workspace's data. Deleting the workspace's key makes its data unreadable, backups included. */
+/** Encrypts one workspace's data with its own key, which is itself encrypted with DATA_KEY. */
 export class Vault {
   private readonly key: Buffer;
   private readonly hashKey: Buffer;
