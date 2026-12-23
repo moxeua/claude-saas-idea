@@ -30,6 +30,7 @@ export function businessName(raw: string): string {
   let t = raw.replace(PLACE, "").replace(NUMBER, "").trim();
   t = t.replace(/\s*[|•·]\s.*$/, "").replace(/\s*(?:https?:\/\/|www\.)\S+.*$/i, "").replace(/[,;]?\s*\(?\d{3}\)?[-. ]\d{3}[-. ]\d{4}.*$/, "");
   t = t.replace(/[,;–—-]\s*(?:\d+\s|[A-Z][\w.]+(?: [A-Z][\w.]+)?,? (?:[A-Z]{2}|Ave|St|Rd|Blvd)\b).*$/, "").replace(/\s+[\w-]+\.(?:com|net|org|biz|co|us)\b.*$/i, "");
+  t = t.replace(/\s*\((?:tie|tied|closed|winner)\)\.?/gi, "");
   return t.replace(/^[\s"“•*:–—-]+|[\s",;:*–—-]+$/g, "").trim();
 }
 
@@ -77,7 +78,7 @@ export function readBallot(lines: Line[]): Imported {
   let best: { score: number; result: ImportedCategory[]; used: number } = { score: 0, result: [], used: 0 };
   const count = (s: string) => all.filter((p) => p.style === s).length;
   const looks: { name: string; is: (p: Part) => boolean }[] = [
-    ...styles.filter((s) => count(s) >= 3).map((s) => ({ name: s, is: (p: Part) => p.style === s && !p.place })),
+    ...styles.filter((s) => count(s) >= 3).map((s) => ({ name: s, is: (p: Part) => (p.style === s || (/^h/.test(s) && base(p.style) === s)) && !p.place })),
     // No difference in look at all: go by the words.
     ...styles.filter((s) => count(s) >= 6).map((s) => ({ name: `${s} by words`, is: (p: Part) => p.style === s && !p.place && soundsLikeCategory(p.text) >= 0.6 })),
   ];
