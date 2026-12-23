@@ -5,7 +5,8 @@ const BLOCK = new Set("ADDRESS ARTICLE ASIDE BLOCKQUOTE BR DD DIV DL DT FIGCAPTI
 const SKIP = new Set("SCRIPT STYLE NOSCRIPT TEMPLATE SVG IFRAME BUTTON SELECT OPTION INPUT TEXTAREA FORM NAV FOOTER VIDEO AUDIO CANVAS IMG PICTURE".split(" "));
 const BOLD = new Set(["B", "STRONG", "TH", "DT"]);
 
-const kind = (text: string) => (/[a-z]/.test(text) ? "" : /[A-Z]{2}/.test(text) ? "^" : "");
+/** Marks shouted lines. What stands in brackets does not count: "CARS (new)" is shouted. */
+const kind = (text: string) => { const t = text.replace(/\([^)]*\)/g, ""); return /[a-z]/.test(t) ? "" : /[A-Z]{2}/.test(t) ? "^" : ""; };
 
 /**
  * Turns copied web content into lines, keeping only what tells headings from entries: the heading level, bold, capitals.
@@ -26,8 +27,8 @@ export function linesFromDom(root: Node): Line[] {
   const walk = (node: Node, strong: boolean) => {
     if (node.nodeType === 3) {
       const piece = node.nodeValue ?? "";
-      // "Best burger: <b>Joe's</b>" is two things on one line, so a change of weight splits it.
-      if (piece.trim() && text.trim() && !heading && strong !== bold > 0) flush();
+      // "Best burger: <b>Joe's</b>" is two things on one line, so a change of weight splits it, but never inside a word.
+      if (/[a-z]{2}/i.test(piece) && text.trim() && !heading && strong !== bold > 0 && (/[\s:–—]$/.test(text) || /^[\s:–—]/.test(piece))) flush();
       text += piece;
       if (strong) bold += piece.replace(/\s+/g, " ").length;
       return;

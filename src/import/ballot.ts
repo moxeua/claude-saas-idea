@@ -7,7 +7,7 @@ export type Imported = { categories: ImportedCategory[]; ignored: number };
 /** "Winner:", "2nd place –", "Runner-up". An ordinal alone counts only before a colon or dash: Second Slice is a pizzeria. */
 const PLACE = new RegExp(
   "^(?:" +
-    "(?:grand |first |1st |second |2nd |third |3rd |top )?(?:place )?(?:winners?|runners?[- ]?ups?|finalists?|honou?rable mentions?|nominees?|best of the best)(?: \\(?ties?\\)?| for [^:]{3,60}(?=:))?" +
+    "(?:grand |first |1st |second |2nd |third |3rd |top )?(?:place )?(?:winners?|runners?[- ]?ups?|finalists?|honou?rable mentions?|nominees?|best of the best|last winner|(?:readers['’]? |critics['’]? )?(?:winning|votes?) pick)(?: \\(?ties?\\)?| for [^:]{3,60}(?=:))?" +
     "|(?:first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th)[- ]?(?:place|prize|runners?[- ]?ups?)" +
     "|(?:editors?|readers?|people|staff)['’]?s?['’]? (?:pick|choice)" +
     "|(?:gold|silver|bronze|platinum|first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th|favorite)(?=\\s*(?:[:.–—|-]|$))" +
@@ -30,7 +30,7 @@ export function businessName(raw: string): string {
   let t = raw.replace(PLACE, "").replace(NUMBER, "").trim();
   t = t.replace(/\s*[|•·]\s.*$/, "").replace(/\s*(?:https?:\/\/|www\.)\S+.*$/i, "").replace(/[,;]?\s*\(?\d{3}\)?[-. ]\d{3}[-. ]\d{4}.*$/, "");
   t = t.replace(/[,;–—-]\s*(?:\d+\s|[A-Z][\w.]+(?: [A-Z][\w.]+)?,? (?:[A-Z]{2}|Ave|St|Rd|Blvd)\b).*$/, "").replace(/\s+[\w-]+\.(?:com|net|org|biz|co|us)\b.*$/i, "");
-  t = t.replace(/\s*\((?:tie|tied|closed|winner)\)\.?/gi, "");
+  t = t.replace(/\s*(?:[–—-]\s*)?\(?\d{1,3}(?:\.\d+)?\s?%\)?.*$/, "").replace(/\s*\((?:tie|tied|closed|winner)\)\.?/gi, "");
   return t.replace(/^[\s"“•*:–—-]+|[\s",;:*–—-]+$/g, "").trim();
 }
 
@@ -42,7 +42,9 @@ function split(text: string): string[] {
 }
 /** Bold and capitals vary between names in one list; the kind of line does not. */
 const base = (style: string) => style.replace(/[*^]/g, "");
-const usable = (name: string) => name.length > 1 && name.length <= 80 && /[a-z]/i.test(name) && !JUNK.test(name) && name.split(" ").length <= 11;
+/** "A Greek dining experience that's equal parts elegance and flavor" describes a place; it does not name one. */
+const isSentence = (t: string) => { const w = t.split(" "); return /[“”"].{25,}/.test(t) || (w.length > 6 && w.filter((x) => /^[a-z]/.test(x)).length / w.length > 0.55); };
+const usable = (name: string) => !isSentence(name) && name.length > 1 && name.length <= 80 && /[a-z]/i.test(name) && !JUNK.test(name) && name.split(" ").length <= 11;
 const tidy = (t: string) => t.replace(/^["“\s]+|["”\s:.–—-]+$/g, "").replace(/\s+/g, " ");
 /** Shouted headings read badly on a ballot. */
 const calm = (t: string) => (/[a-z]/.test(t) ? t : t.toLowerCase().replace(/(^|[\s(/&-])([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase()).replace(/\b(Bbq|Hvac|Cbd|Atv|Rv|Tv|Dj|Cpa|Ymca|Obgyn|Ob\/gyn)\b/gi, (m) => m.toUpperCase()));
