@@ -1,16 +1,17 @@
 # S1 Discovery: "Best of" votes for local publishers (working name: Fairest)
 
-Written 2026-12-24. Every number has a link and a label: **verified** (filing, official page, or read by us), **vendor** (the seller says so),
+Written 2026-12-23. Every number has a link and a label: **verified** (filing, official page, or read by us), **vendor** (the seller says so),
 **self-reported** (a customer or publisher says so), **directory**, **estimate** (our arithmetic), **unknown**.
 
 **In one story** (invented, to show the job). A small-town paper asks its readers: who has the best burger, the best dentist, the best plumber? Readers
 name them, then vote. Every nominated shop puts up a poster, "vote for us", so the vote spreads by itself. The paper sells the shops bigger entries on
 the ballot. Then the results come out, and somebody writes under the post: "Funny how the winners are always the ones who advertise."
 Today the editor answers with a paragraph that asks to be believed. With Fairest the editor answers with a link: the rules, every paid entry marked, everything the staff changed and why, how many
-votes counted and how many did not, and one line the paper could not have written itself: *41 of 48 winners bought nothing.*
+votes counted and how many did not, and two lines: *of 48 winners, 7 bought something on this ballot* (recorded by Fairest) and *5 are on our list of advertisers* (declared by the
+paper and locked before voting opened).
 
 **The wedge.** A "best of" ballot for independent local publishers that comes with the proof. All the tools run a vote; publishers are left to defend the result
-themselves, in writing, year after year (section 4).
+themselves, in a sentence that asks to be believed (section 4). What Fairest adds to such a sentence: a record the publisher cannot edit, kept by somebody else, made before the result was known.
 
 ## 1. Filters
 
@@ -24,13 +25,13 @@ themselves, in writing, year after year (section 4).
 | Kill: core data not legally accessible | The votes are the customer's own data. No scraping, no partner approval. | Passes |
 | Kill: the platform gives it away | No platform here. BLOX and Locable include simple voting in a paid website system. | Passes |
 | Kill: needs a licence | Not an election, not a lottery. Prize draws for voters would bring sweepstakes law, so we do not offer them. Money from shops goes to the publisher's own Stripe, never through us. | Passes |
-| Kill: nobody reachable at $0 | 50 named buyers in five associations. | Passes |
+| Kill: nobody reachable at $0 | 51 named buyers and five associations in section 6. | Passes |
 
 ## 2. Proven money
 
-**What publishers pay.** Second Street: about $18,800 per customer per year ($9.4M / 500, estimate from the verified figures above). No public price.
-G2 reviewers place its cost in the top band ([G2](https://www.g2.com/products/upland-second-street/reviews), directory). VoterFly: $19, $39 and $129 a month, paid yearly
-([G2 pricing](https://g2.com/products/voterfly/pricing), directory; "plans start at $39/month" on [its site](https://voterfly.com/), vendor). APT keeps
+**What publishers pay.** Second Street: at most about $18,800 per customer per year ($9.4M / "over 500", all its contest types together, estimate from the verified figures above). No public price.
+G2 reviewers place its cost in the top band ([G2](https://www.g2.com/products/upland-second-street/reviews), directory). VoterFly: "plans start at $39/month", paid yearly
+([its site](https://voterfly.com/), vendor); $19 for 8 categories, $39 and $129 on [G2](https://g2.com/products/voterfly/pricing) (directory, which says paid monthly; the two do not agree). APT keeps
 [12% of the sales, at least $300](https://www.advpubtech.com/products/contests) (vendor).
 
 **What publishers earn from one ballot.** These are the leader's chosen success stories, so the best cases, not the average.
@@ -51,7 +52,7 @@ The last row does not come from the leader: Leader Publications used Revfluent, 
 
 ## 3. Who else does this
 
-Read from each maker's own pages on 2026-12-24 unless noted. "Not found" means not on the public pages we read. Most of these tools sit behind a demo, so what their screens show is **unknown to us**.
+Read from each maker's own pages on 2026-12-23 unless noted. "Not found" means not on the public pages we read. Most of these tools sit behind a demo, so what their screens show is **unknown to us**.
 
 | | Second Street | VoterFly | Optimum (NERUS) | Revfluent | CitySpark (SceneThink) | Clarfire | Proxi | Google Form |
 |---|---|---|---|---|---|---|---|---|
@@ -69,7 +70,7 @@ Links: [Second Street](https://uplandsoftware.com/secondstreet/), [VoterFly](htt
 [Clarfire](https://www.clarfire.com/), [Proxi](https://www.proxi.co/best-of-voting). Also here: Locable and BLOX (inside a website system), APT (12% of sales), WeVoteLocal, Woobox and ShortStack ($29 to $499, general contests), Crowdsignal ($200 a year).
 
 **What is left open.**
-1. *A public answer to "you have to pay to win".* The nearest thing is a certificate signed by Optimum after its own staff looked. We found no tool that publishes how many winners bought something, what the staff
+1. *A public answer to "you have to advertise to win" that others can check.* **The real competitor is one free sentence**: Missouri Magazine writes that fewer than 3% of its winners advertise, Harrisburg that most do not. The nearest product is a certificate signed by Optimum after its own staff looked. We found no tool that publishes how many winners bought something, what the staff
    changed, or how many votes were not counted.
 2. *Start tonight and see it work.* The tools with a serious vote check begin with a call. The two without a call (Clarfire, Proxi) say nothing about false votes.
 
@@ -77,7 +78,7 @@ What is **not** open: nominate-then-vote, posters with QR codes, selling sponsor
 
 ## 4. Pain
 
-**Publishers keep having to say in public that advertisers do not win automatically.** Nine did so on pages we read. Nobody writes such a page unless people keep asking.
+**Publishers keep having to say in public that advertisers do not win automatically.** Six did so on pages we read (rows 1 to 6; the first two share their headings almost word for word, so count five). That people keep asking them is our inference.
 
 | # | Who | What they say | Tool | Date |
 |---|---|---|---|---|
@@ -87,8 +88,9 @@ What is **not** open: nominate-then-vote, posters with QR codes, selling sponsor
 | 4 | Lodi News-Sentinel, CA | "being an advertiser does not guarantee a win"; also "We do NOT sell votes!" ([fact page](https://www.lodinews.com/site/lodi_readers_choice_fact_page.html)) | not named | 2025 |
 | 5 | 225 Magazine, LA | "there are longtime *225* advertisers who have never won" ([page](https://www.225batonrouge.com/bestof225)) | not named | 2026 |
 | 6 | Missouri Magazine | **Counts it by hand and publishes it: fewer than 3% of winners advertise** ([questions](https://missourisbest.co/faqs)) | not named | 2026 |
+| | *Related, not the same accusation:* | | | |
 | 7 | Cary Magazine, NC | "Winners are determined solely by reader votes" ([questions](https://www.carymagazine.com/features/faq-the-2021-maggy-awards/)) | SurveyMonkey in 2019 | 2020 |
-| 8 | Leader Publications, MO | "Winners won based on votes, not on advertising." ([account](https://mopress.com/stories/should-newspapers-hold-a-readers-choice-contest,39267)) | Revfluent | July 2025 |
+| 8 | Leader Publications, MO | "Winners won based on votes, not on advertising." Said to other publishers, after the opposite trouble: some businesses bought advertising, did not win, and were unhappy ([account](https://mopress.com/stories/should-newspapers-hold-a-readers-choice-contest,39267)) | Revfluent | July 2025 |
 | 9 | Calkins Media, PA, three dailies | Printed wrong winners, apologised on the front page, hired a law firm. Promised an outside firm to count the votes, an ombudsman, and no more adverts beside the winners ([Inquirer](https://www.inquirer.com/philly/news/local/20120327_Newspapers_publish_apology_for_inaccurate_Readers__Choice_Awards.html)) | | March 2012 |
 
 From the other side: a blogger on the Las Vegas awards lists the paid options and says the results "undermine the credibility of the awards" ([Vital Vegas](https://www.casino.org/vitalvegas/all-your-awkward-best-of-las-vegas-awards-questions-answered/), Sept 2022, shortened).
@@ -110,8 +112,8 @@ patterns. Votes confirmed by email are on sale at about $20 per 100 on a site th
 4. **A practice run.** One click fills a private copy with invented voters, honest and cheating, marked as practice on every page. The publisher sees which votes counted, why others did not, and the count page
    a critic would see.
 
-Ready categories are the main door. Pasting is the shortcut: over three sets of unseen pages it gave a usable ballot at first try on 7 of the last 9 pages that had a readable list, but only on 7 of 17 pages tried, because
-half of them had no readable list or blocked the robot ([results](qa/s1-feasibility.md)). A publisher pastes their own document, so blocking does not apply to them; a printed magazine without a list does.
+Ready categories are the main door. Pasting is the shortcut: over three sets of unseen pages it gave a usable ballot at first try on 21 of 33 pages that had a readable list (the last set, after the most mending: 7 of 9), and on 21 of 47 pages tried, because
+14 had no readable list or blocked the robot ([results](qa/s1-feasibility.md)). A publisher pastes their own document, so blocking does not apply to them; a printed magazine without a list does.
 
 ## 5b. What it depends on
 
@@ -123,6 +125,8 @@ half of them had no readable list or blocked the robot ([results](qa/s1-feasibil
 | Payments to us | Paddle; needs approval of the finished site by them | 5% + 50 cents | Israel is not on its list of unsupported countries; not confirmed in words | Lemon Squeezy |
 | Shops pay the publisher | The publisher's own Stripe payment link, with our order number in it ([docs](https://docs.stripe.com/payment-links/url-parameters)); no Stripe permission for us | $0 to us | The payment confirms itself only if the publisher adds a webhook | "Mark as paid" by hand |
 | Throwaway mail list | Public domain list on GitHub, copied into the product | $0 | Always a little behind | Rises and second looks |
+
+| Privacy law | We keep voters' addresses, coded device and network marks, and write to them. US state laws, Canada's anti-spam law and UK rules apply to the publisher, and to us as its processor | $0 | | Separate, unticked box for the newsletter; confirmation mail carries no advertising; raw network addresses never stored; marks deleted 180 days after the winners are published; export and erase per voter |
 
 Nothing needs a partner's approval before the first ballot, except payments to us.
 
@@ -148,16 +152,16 @@ Independent owners of one to ten local titles in the US and Canada that already 
 | The Zebra Press, VA | About Town, AL | Squamish Chief, BC (g) |
 | Falls Church News-Press, VA | Akron Life, OH | Cochrane Eagle, AB (g) |
 | Wise County Messenger, TX | St. Louis Magazine, MO | Northern View, BC (g) |
-| Murphy Monitor, TX (Google Form) | Seattle Magazine, WA | |
-| Lodi News-Sentinel, CA | Phoenix Magazine, AZ (Second Street) | |
-| Fayette Falcon, TN (ballots by post) | Tallahassee Magazine, FL | |
-| Lagniappe, AL | Harrisburg Magazine, PA (Second Street) | |
-| Finger Lakes Times, NY (g) (paper ballot) | Style Magazine, CA (VoterFly) | |
+| Murphy Monitor, TX (Google Form) | Seattle Magazine, WA | Haven Magazines, FL |
+| Lodi News-Sentinel, CA | Phoenix Magazine, AZ (Second Street) | Record-Journal, CT |
+| Fayette Falcon, TN (ballots by post) | Tallahassee Magazine, FL | The Signal, CA |
+| Lagniappe, AL | Harrisburg Magazine, PA (Second Street) | Missouri Life |
+| Finger Lakes Times, NY (g) (paper ballot) | Style Magazine, CA (VoterFly) | Colorado Community Media |
 | Leader Publications, MO (Revfluent) | Missouri Magazine | |
 | The Apopka Chief, FL (Second Street) | Cary Magazine, NC (SurveyMonkey, 2019) | |
 | Yakima Valley Business Times, WA | Hawaii Magazine | |
 
-52 names, 45 without (g). Ballot months and contact pages are **not** collected yet. **None has been contacted.**
+58 names, 51 without (g). **Not yet collected: owner, ballot month, contact page.** That is the first task of the launch plan. **None has been contacted.**
 
 **Where they gather:** America's Newspapers, National Newspaper Association, state press associations (the Missouri one [published a member's account of its contest](https://mopress.com/stories/should-newspapers-hold-a-readers-choice-contest,39267)), LION Publishers, City and Regional Magazine Association, Association of Alternative Newsmedia, Niche Media.
 
@@ -166,6 +170,9 @@ Independent owners of one to ten local titles in the US and Canada that already 
 2. *Searches.* Twenty-two pages for exact questions: readers choice contest rules template · best of contest categories list · do you have to advertise to win best of · are readers choice awards rigged · how to run a readers choice contest · readers choice ballot template · best of contest nomination form · how to stop fake votes in an online contest · buy votes for contest how to detect · readers choice awards for newspapers · best of the city contest software · second street alternative · second street pricing · voterfly alternative · voterfly pricing · google form voting one vote per person · how many categories best of contest · readers choice sponsorship packages · vote for us poster template · readers choice winner badge · athlete of the week poll · chamber of commerce best of contest. Search volumes: unknown.
 3. *Associations.* A free guide and category list offered to state press associations for their bulletins.
 4. *The count page itself.* It is the page a publisher links to whenever somebody doubts the result, so critics, shops and other publishers read it. Every ballot page and poster also says who runs the count. A town's ballot is seen by thousands of readers and hundreds of businesses, and the next town's publisher is often one of them (inference).
+
+**From fifty letters to 46 customers** (all rates are guesses, to show the size of the job): fifty letters with a ready ballot, 10% start, a third of those pay: 2. The remaining 44 need about 1,500 starts at 3%, or 300 at 15%. So letters give the first
+proof and the first quotes, not the revenue. Revenue needs searches, associations and count pages to bring several hundred publishers and chambers a year. This is slow, and the plan must say so.
 
 ## 7. Why they stay
 
@@ -189,19 +196,22 @@ Planned prices, decided in S2, paid yearly / month by month: $39 / $59, $99 / $1
 | Average revenue per customer, everybody yearly, plan mix 55/38/7% (a guess, no data) | $77 a month | estimate |
 | Customers for $3,500 / $10,000 a month | 46 / 131 | estimate |
 | Payment fee on a yearly payment (Paddle, 5% + 50 cents) | $24 / $60 / $150 | verified price |
-| Mail for a full first-plan ballot, 5,000 voters | about $6 once at [$0.90 per 1,000](https://resend.com/pricing) | verified price, estimate of 1.3 mails per voter |
-| Mail for a full second-plan ballot, 50,000 voters | about $59 once | same |
+| Mail for a full first-plan ballot, 5,000 voters | about $7 once at [$0.90 per 1,000](https://resend.com/pricing), on top of $20 a month for all customers together | verified price, estimate of 1.5 mails per voter with second looks |
+| Mail for a full second-plan ballot, 50,000 voters | about $68 once | same |
 | Gross margin, first two plans, one full ballot a year | above 85% | estimate |
 
 ## 10. What could sink it
 
 1. **Publishers buy to sell adverts, not to answer critics.** VoterFly has worked on this since 2018, costs $39, and has customers like LNP. If nobody pays more attention to a tool because of its count page, we are a newcomer with fewer features. *The biggest unknown; only talking to publishers settles it.* Until then the product must also be a complete ballot with selling, at the same price.
-2. **The proof cuts both ways.** A publisher whose winners did mostly buy something will not want that number shown. Answer: the publisher chooses whether the page shows it, but cannot change it.
-3. **A careful seller of votes gets through.** With no slip at all, the checks catch none of the false votes. Answer: every sudden rise that decides a category is shown, and a second look by mail compares its voters with the others. In simulation that restores the right winner in 27 of 27 contests, *if* bought mailboxes do not answer; if they answer like people it restores 1 of 9. We never say "fraud-proof".
+2. **The proof cuts both ways.** A publisher whose winners did mostly buy something will not want that number shown. And telling shops that buying does not make them win may cost sales. Answer: the publisher chooses whether the page shows the numbers, but cannot change them; and the
+   sales page says what a bigger entry does buy (being seen, measured in views) and what it does not.
+3. **A careful seller of votes gets through.** With no slip at all, the checks catch none of the false votes. Answer: every sudden rise that decides a category is shown, and a second look by mail compares its voters with the others. In simulation this works while few bought mailboxes answer and fails when they answer like people ([range](qa/s1-feasibility.md)). We never say "fraud-proof".
 4. **A shrinking trade, and one contest a year.** Sections 6 and 7.
 5. **Season.** Many publishers choose the tool months before nominations. Which months: unknown.
 6. **Load.** A town votes in the same lunch hour. Answer: load test before launch.
 
 ## 11. Verdict
+
+Two independent reviews: 58, then 64 of 100, bar 80. What is left cannot be settled at a desk: whether publishers would pay for the proof, show the number, and when they choose.
 
 GO, on the owner's instruction of 2026-12-23 to choose and finish. Money proven, the accusation proven, buyers named. That publishers pay for *our* answer to it is **not** proven: nobody has been asked.

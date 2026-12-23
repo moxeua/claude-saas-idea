@@ -1,8 +1,8 @@
-# Feasibility tests, results (2026-12-24)
+# Feasibility tests, results (2026-12-23)
 
 The rules were written first: [spike-rubric.md](../spike-rubric.md).
 
-## Test 1: last year's winners become this year's ballot. NOT PASSED: 78%, bar 80%
+## Test 1: last year's winners become this year's ballot. NOT PASSED: 78% on the last set, 64% over all unseen sets, bar 80%
 
 Code: `src/import/`, run by `scripts/try-import.ts` in GitHub Actions on live pages. Pages come from web searches
 (`scripts/winners-pages.ts`). Verdicts by eye from the printed ballots. After each set the reader was mended and then met pages it
@@ -23,7 +23,7 @@ What it means for the product:
   point at one category name when the reading went wrong ("this is what a category looks like here").
 - Of 47 unseen pages, 14 had no readable list or refused the robot. A ready-made set of categories is therefore the main door, and pasting is a shortcut.
 
-## Test 2: bought and faked votes. PASSED for careless cheats, not for a flawless one, in a simulation
+## Test 2: bought and faked votes. Checks PASSED against careless cheats; NOT PASSED against a flawless one. Simulation only
 
 Code: `src/integrity/`, `scripts/simulate.ts`. **The voters are invented**, and the person who wrote the checks also wrote the cheats. This proves the logic does what
 it is meant to do, not that it stops real cheats. The rules were set while looking at seeds 1000 to 1099; the table is from 216 other contests (seeds 21000 to 23071), 610,246 honest votes.
@@ -50,9 +50,14 @@ The first version of this test had six cheats and passed every bar. An independe
 **The second look.** The rise finder pointed at the flawless seller's order in 27 of 27 contests. It also pointed at 5 to 6 honest rises per contest (a shop that mailed its customers looks the same), so a rise never moves a vote. It offers
 to ask those voters, and as many others from the same category, to confirm once more, and compares the two sides. The result depends on a number **nobody has measured**: how many bought mailboxes answer.
 
-| Bought mailboxes that answer | Honest voters who answer | Right winner, flawless seller |
-|---|---|---|
-| 5% (guess) | 40% (guess) | 27 of 27 |
-| 40%, the same as honest voters | 40% (guess) | 1 of 9 |
+| Bought mailboxes that answer (guess) | Right winner, flawless seller, ten other contests (seeds 31000 to 31079), honest voters answering at 40% (guess) |
+|---|---|
+| 5% | 10 of 10 |
+| 10% | 9 of 10 |
+| 20% | 7 of 10 |
+| 30% | 0 of 10 |
+
+**The bar "rightful winner first in 95% of contests" is NOT PASSED by the checks alone:** over all seven cheats it is 160 of 189 (85%) with held votes kept and 163 of 189 (86%) with held votes struck. It passes (189 of 189) only with a second look and
+a seller whose mailboxes hardly answer.
 
 So a seller who keeps the mailboxes and answers a second mail days later still wins. The product must say that no online vote is proof against this, and must never say "fraud-proof".

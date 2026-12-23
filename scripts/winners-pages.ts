@@ -1,4 +1,4 @@
-/** Real winners pages found by searching the web on 2026-12-24. The reader was tuned on FIRST, then met SECOND (8 of 12 usable), was mended, then met THIRD (6 of 12), was mended, then met FOURTH. */
+/** Real winners pages found by searching the web on 2026-12-23. The reader was tuned on FIRST, then met SECOND (8 of 12 usable), was mended, then met THIRD (6 of 12), was mended, then met FOURTH. */
 export const FIRST = `https://www.newstribune.com/news/2026/apr/23/news-tribune-hands-out-readers-choice-awards-at/
 https://lakewood.advocatemag.com/best-of-2026-winners/
 https://www.bocogold.com/2026/2026-boulder-county-gold-winners/

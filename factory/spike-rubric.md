@@ -1,4 +1,4 @@
-# Feasibility tests, written before running (2026-12-24)
+# Feasibility tests, written before running (2026-12-23)
 
 Candidate: software for "Best of" and readers' choice votes, for local publishers.
 
