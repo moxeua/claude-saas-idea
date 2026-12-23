@@ -87,7 +87,7 @@ export function Field({ label, hint, error, id, children, optional }: { label: R
 
 export function Sheet({ children, className, as: As = "section", ...rest }: { children: ReactNode; className?: string; as?: "section" | "div" | "article" } & Omit<ComponentProps<"section">, "ref">) {
   return (
-    <As className={cx("sheet p-5 sm:p-7", className)} {...rest}>
+    <As className={cx("sheet min-w-0 p-5 sm:p-7", className)} {...rest}>
       {children}
     </As>
   );

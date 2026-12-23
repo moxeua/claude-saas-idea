@@ -47,6 +47,7 @@ export function ClientReview({ token, seller, rows, closed, canDecide, due, auto
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [name, setName] = useState(reviewer);
+  const [askName, setAskName] = useState(false);
   const [acceptRest, setAcceptRest] = useState(true);
   const [done, setDone] = useState<{ accepted: number; refused: number } | null>(null);
   const { pending, error, setError, run } = useAction();
@@ -74,6 +75,11 @@ export function ClientReview({ token, seller, rows, closed, canDecide, due, auto
       setPage(Math.floor(rows.indexOf(row) / PAGE));
       setTimeout(() => document.getElementById(`reason-${open}`)?.focus(), 50);
       return setError(marks[open]!.reason ? `Add a note for ${row.name}, so the sender knows what is wrong.` : `Choose a reason for ${row.name}.`);
+    }
+    if (!name.trim()) {
+      setAskName(true);
+      setTimeout(() => document.getElementById("reviewer")?.focus(), 50);
+      return setError(`Enter your name, so ${seller} knows who decided.`);
     }
     const refusals = marked.map((leadId) => ({ leadId, reason: marks[leadId]!.reason as RefusalReason, note: marks[leadId]!.note }));
     run(() => reviewAction(token, { reviewer: name, acceptRest: acceptRest && restLeft > 0, refusals }), (r) => {
@@ -129,7 +135,8 @@ export function ClientReview({ token, seller, rows, closed, canDecide, due, auto
 
       {canDecide && (waiting > 0 || marked.length > 0) && (
         <form
-          className="sheet sticky bottom-0 z-10 grid items-end gap-x-6 gap-y-3 border-ink p-4 sm:p-5 md:grid-cols-[minmax(0,1fr)_minmax(0,16rem)_auto]"
+          noValidate
+          className="sheet sticky bottom-0 z-10 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-6 gap-y-3 border-ink p-4 sm:p-5 md:grid-cols-[minmax(0,1fr)_minmax(0,16rem)_auto]"
           onSubmit={(e) => {
             e.preventDefault();
             send();
@@ -146,15 +153,18 @@ export function ClientReview({ token, seller, rows, closed, canDecide, due, auto
               </label>
             )}
           </div>
-          <Field id="reviewer" label="Your name">
-            <input id="reviewer" className="field" value={name} required maxLength={80} autoComplete="name" onChange={(e) => setName(e.target.value)} />
-          </Field>
+          {/* On phones the name is asked for when it is needed, so the bar does not cover the leads. */}
+          <div className={cx("order-last col-span-2 md:order-none md:col-span-1 md:block", !askName && "hidden")}>
+            <Field id="reviewer" label="Your name">
+              <input id="reviewer" className="field" value={name} required maxLength={80} autoComplete="name" onChange={(e) => (setName(e.target.value), setError(""))} />
+            </Field>
+          </div>
           <Button type="submit" disabled={pending || (!marked.length && !(acceptRest && restLeft))}>
             {pending && <Spinner />}
             {marked.length ? "Send decision" : `Accept ${restLeft === rows.length ? "all" : restLeft.toLocaleString("en-US")}`}
           </Button>
           {error && (
-            <Notice kind="problem" live className="md:col-span-3">
+            <Notice kind="problem" live className="col-span-2 md:col-span-3">
               {error}
             </Notice>
           )}

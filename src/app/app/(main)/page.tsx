@@ -73,7 +73,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
                         {c.name}
                       </Link>
                     </h2>
-                    <p className="mt-1 line-clamp-2 text-sm text-muted">{summary.length ? summary.join(", ") : "No target rules yet"}</p>
+                    <p className="mt-1 line-clamp-2 text-sm text-muted">{summary.length ? summary.join("; ") : "No target rules yet"}</p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       {l.open > 0 && <Tag tone="pink">{l.open} {l.open === 1 ? "refusal" : "refusals"} to answer</Tag>}
                       {l.owed > 0 && <Tag tone="canary">{l.owed} to replace</Tag>}

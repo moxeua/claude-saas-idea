@@ -49,6 +49,9 @@ export function WorkspaceMenu({ current, workspaces, user, admin }: { current: W
           </form>
         )}
         <div className="py-1">
+          <Link href="/app/settings" className={`${item} sm:hidden`}>
+            Settings
+          </Link>
           <Link href="/app/settings/account" className={item}>
             Your account
           </Link>

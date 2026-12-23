@@ -9,7 +9,7 @@ export function generateMetadata(): Metadata {
     title: { default: "Passmuster: check leads against the client's spec", template: "%s | Passmuster" },
     description: "Lead acceptance software for companies paid per B2B lead. Check a file against the client's campaign spec before delivery, and keep count of refusals, replacements and what you can bill.",
     applicationName: "Passmuster",
-    openGraph: { type: "website", siteName: "Passmuster" },
+    openGraph: { type: "website", siteName: "Passmuster", images: [{ url: "/og.png", width: 1200, height: 630, alt: "Passmuster: check every lead against the client's spec before you deliver it" }] },
     twitter: { card: "summary_large_image" },
   };
 }

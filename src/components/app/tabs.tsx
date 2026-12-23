@@ -11,7 +11,7 @@ const TABS = [
   { href: "/app/settings", label: "Settings", also: [] },
 ];
 
-/** Index tabs on top of the desk. The open one has the colour of the page below it. */
+/** Index tabs on top of the desk. On phones, Settings is in the menu next to them. */
 export function Tabs({ openRefusals }: { openRefusals: number }) {
   const path = usePathname();
   return (
@@ -19,7 +19,7 @@ export function Tabs({ openRefusals }: { openRefusals: number }) {
       {TABS.map((t) => {
         const on = t.href === "/app" ? path === "/app" || t.also.some((a) => path.startsWith(a)) : path.startsWith(t.href);
         return (
-          <Link key={t.href} href={t.href} aria-current={on ? "page" : undefined} className={cx("inline-flex min-h-11 items-center gap-2 border border-b-0 px-3.5 text-sm font-semibold whitespace-nowrap sm:px-5 sm:text-base", on ? "border-line bg-desk" : "border-transparent text-muted hover:bg-wash hover:text-ink")}>
+          <Link key={t.href} href={t.href} aria-current={on ? "page" : undefined} className={cx("min-h-11 items-center gap-2 border border-b-0 px-3 text-sm font-semibold whitespace-nowrap sm:px-5 sm:text-base", t.href === "/app/settings" && !on ? "hidden sm:inline-flex" : "inline-flex", on ? "border-line bg-desk" : "border-transparent text-muted hover:bg-wash hover:text-ink")}>
             {t.label}
             {t.href === "/app/refusals" && openRefusals > 0 && (
               <span className="rounded-full bg-pink px-2 text-xs font-bold text-pink-ink tabular-nums" aria-label={`${openRefusals} not answered`}>

@@ -84,7 +84,7 @@ export function Backtester() {
     setBusy(false);
     seen("tool_completed", { rows: leads.length, sample: sample ? 1 : 0 });
   }
-  function useReport(t: Table) {
+  function readReport(t: Table) {
     setReport(t);
     setColumns(findReportColumns(t.headers, t.rows));
   }
@@ -112,7 +112,7 @@ export function Backtester() {
                   setSpec(SAMPLE_SPEC);
                   setVersion((v) => v + 1);
                   setPrice(45);
-                  useReport({ fileName: "Sample rejection report.csv", headers: SAMPLE_REPORT_HEADERS, rows: SAMPLE_REPORT_ROWS, firstRow: 2 });
+                  readReport({ fileName: "Sample rejection report.csv", headers: SAMPLE_REPORT_HEADERS, rows: SAMPLE_REPORT_ROWS, firstRow: 2 });
                   return { name: "Sample delivery.csv", bytes: csvBytes(SAMPLE_HEADERS, SAMPLE_ROWS) };
                 },
               }}
@@ -137,7 +137,7 @@ export function Backtester() {
         <h2 className="text-xl">2. The client&apos;s rejection report</h2>
         <div className="mt-4 grid gap-4">
           {!report ? (
-            <FileDrop label="Drop the report here" hint="It needs the email or lead ID of each refused lead. A reason column makes the result better. Reports that list every lead with a status work too." onTable={useReport} />
+            <FileDrop label="Drop the report here" hint="It needs the email or lead ID of each refused lead. A reason column makes the result better. Reports that list every lead with a status work too." onTable={readReport} />
           ) : (
             <>
               <p className="flex flex-wrap items-center gap-3">

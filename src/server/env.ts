@@ -18,6 +18,8 @@ const schema = z.object({
   SUPPORT_EMAIL: optional,
   LEGAL_NAME: optional,
   LEGAL_ADDRESS: optional,
+  /** Shown in the privacy notice, for example "Vercel Inc. (USA), servers in Frankfurt". */
+  LEGAL_HOSTING: optional,
   PADDLE_ENV: z.enum(["sandbox", "production"]).default("sandbox"),
   PADDLE_API_KEY: optional,
   PADDLE_CLIENT_TOKEN: optional,

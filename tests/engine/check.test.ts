@@ -4,7 +4,7 @@ import { backtest } from "@/engine/backtest";
 import { checkLeads } from "@/engine/check";
 import { buildList, rowsFromText } from "@/engine/lists";
 import { findReportColumns, judgeRefusal, matchReport, readReason } from "@/engine/refusals";
-import { specSchema, type CheckContext, type Lead, type RuleCode, type Spec } from "@/engine/types";
+import { specSchema, type CheckContext, type Lead, type Spec } from "@/engine/types";
 
 const now = new Date("2026-12-20T12:00:00Z");
 let row = 0;

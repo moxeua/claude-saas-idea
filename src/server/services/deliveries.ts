@@ -8,6 +8,7 @@ import { tidy } from "@/engine/text";
 import { longDate, reviewDeadline } from "@/lib/dates";
 import { defaultLayout, layoutTable, type LayoutColumn } from "@/lib/layout";
 import { entitlement } from "@/lib/plans";
+import { many } from "@/lib/words";
 import { hashPassword, newToken, sha256, Vault, verifyPassword } from "../crypto";
 import { database, type Tx, withWorkspace } from "../db/client";
 import { campaigns, clients, deliveries, leads, users, workspaces } from "../db/schema";
@@ -81,7 +82,7 @@ export async function createDelivery(actor: Actor, input: z.input<typeof deliver
       await sendEmail(to, "delivery", { from: workspace!.name, campaign: made.campaign.name, count: made.delivery.leadCount, due: longDate(made.due), link: linkFor(token), message: d.message, passcode: Boolean(passcodeHash) }, { workspaceId: actor.workspaceId, replyTo: sender.email });
     }
   }
-  await audit(actor, "Made a delivery", `${made.campaign.name}, ${made.delivery.leadCount} leads`);
+  await audit(actor, "Made a delivery", `${made.campaign.name}, ${many(made.delivery.leadCount, "lead")}`);
   await track("delivery_created", actor, { leads: made.delivery.leadCount, channel: d.channel, replacements: d.replacements });
   return { id: made.delivery.id, campaignId: made.campaign.id };
 }
@@ -290,7 +291,7 @@ export async function answerRefusals(actor: Actor, leadIds: string[], answer: "a
     }
     return rows.length;
   });
-  await audit(actor, choice === "agreed" ? "Agreed to refusals" : choice === "disputed" ? "Disputed refusals" : "Marked refusals as withdrawn", `${n} leads`);
+  await audit(actor, choice === "agreed" ? "Agreed to refusals" : choice === "disputed" ? "Disputed refusals" : "Marked refusals as withdrawn", many(n, "lead"));
   await track("refusal_answered", actor, { answer: choice, leads: n });
   return n;
 }
@@ -366,7 +367,7 @@ export async function acceptWaiting(actor: Actor, deliveryId: string): Promise<n
     await tx.update(deliveries).set({ reviewedAt: sql`coalesce(${deliveries.reviewedAt}, now())` }).where(eq(deliveries.id, deliveryId));
     return rows.length;
   });
-  await audit(actor, "Marked a delivery as accepted", `${n} leads`);
+  await audit(actor, "Marked a delivery as accepted", many(n, "lead"));
   return n;
 }
 

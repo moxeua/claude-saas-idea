@@ -44,16 +44,16 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
         <PageTitle
           action={
             <>
-              <CampaignStatus id={id} status={c.status} />
               <LinkButton look="plain" href={`/app/campaigns/${id}/edit`}>
                 Order, spec and terms
               </LinkButton>
+              <CampaignStatus id={id} status={c.status} />
             </>
           }
         >
           {c.name} {c.status === "finished" && <Tag className="align-middle">Finished</Tag>}
         </PageTitle>
-        <p className="mt-2 max-w-3xl text-muted">{summary.length ? summary.join(", ") : <>The spec has no target rules yet. <Link href={`/app/campaigns/${id}/edit`} className="link">Fill it in</Link></>}</p>
+        <p className="mt-2 max-w-3xl text-muted">{summary.length ? summary.join("; ") : <>The spec has no target rules yet. <Link href={`/app/campaigns/${id}/edit`} className="link">Fill it in</Link></>}</p>
       </div>
 
       {l.delivered > 0 && (

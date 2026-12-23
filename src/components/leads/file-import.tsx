@@ -24,7 +24,7 @@ export function FileDrop({ onTable, label, hint, sample, compact }: { onTable: (
   const [paste, setPaste] = useState(false);
   const [text, setText] = useState("");
 
-  function use(name: string, sheet: Sheet) {
+  function pick(name: string, sheet: Sheet) {
     const at = findHeaderRow(sheet.rows);
     const headers = sheet.rows[at] ?? [];
     const rows = sheet.rows.slice(at + 1);
@@ -41,7 +41,7 @@ export function FileDrop({ onTable, label, hint, sample, compact }: { onTable: (
     try {
       const found = readFile(name, await bytes()).filter((s) => s.rows.length > 1);
       if (!found.length) setProblem("The file has no rows in it.");
-      else if (found.length === 1) use(name, found[0]!);
+      else if (found.length === 1) pick(name, found[0]!);
       else setSheets({ name, sheets: found });
     } catch (e) {
       setProblem(e instanceof FileProblem ? e.message : "This file could not be read. Save it as CSV or XLSX and try again.");
@@ -114,7 +114,7 @@ export function FileDrop({ onTable, label, hint, sample, compact }: { onTable: (
             <legend className="mb-1 text-sm font-semibold">Which sheet has the rows?</legend>
             <div className="flex flex-wrap gap-2">
               {sheets.sheets.map((s) => (
-                <Button key={s.name} look="plain" size="sm" onClick={() => use(sheets.name, s)}>
+                <Button key={s.name} look="plain" size="sm" onClick={() => pick(sheets.name, s)}>
                   {s.name} ({(s.rows.length - 1).toLocaleString("en-US")} rows)
                 </Button>
               ))}

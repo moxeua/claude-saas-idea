@@ -80,7 +80,7 @@ export default async function ClientPage({ params }: { params: Promise<{ token: 
       )}
       {summary.length > 0 && (
         <p className="max-w-prose text-sm text-muted">
-          Every lead was compared with your campaign spec before it was sent: {summary.join(", ")}.
+          The leads were checked against this spec: {summary.join("; ")}.
         </p>
       )}
       {kept.length === 0 ? (
@@ -122,7 +122,7 @@ function Frame({ children, seller, unbranded }: { children: React.ReactNode; sel
       <header className="border-b border-line bg-sheet">
         <div className="mx-auto flex min-h-15 max-w-6xl items-center px-4 font-head text-lg font-bold sm:px-6">{seller}</div>
       </header>
-      <main id="main" className="mx-auto grid max-w-6xl gap-6 px-4 pt-8 pb-24 sm:px-6">
+      <main id="main" className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 px-4 pt-8 pb-24 sm:px-6">
         {children}
       </main>
       <footer className="border-t border-line bg-sheet no-print">

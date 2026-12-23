@@ -6,6 +6,7 @@ import { z } from "zod";
 import { checkLeads } from "@/engine/check";
 import { MAX_CELL, MAX_ROWS } from "@/engine/files";
 import { tidy } from "@/engine/text";
+import { many } from "@/lib/words";
 import { FIELD_LABELS, FIELDS, RULE_LABELS, RULES, type CheckedLead, type FieldKey, type Finding, type Fix, type Lead, type PastLead, type RuleCode } from "@/engine/types";
 import { type Tx, withWorkspace } from "../db/client";
 import { batchChunks, batches, deliveries, leads, type LeadStatus } from "../db/schema";
@@ -99,7 +100,7 @@ export async function runBatch(actor: Actor, batchId: string, now = new Date()):
     if (e instanceof OverLimit) await noteBlocked(actor.workspaceId, plan, now);
     throw e;
   }
-  if (batch.source === "upload") await audit(actor, "Checked a file", `${batch.fileName}, ${batch.rowCount} leads`);
+  if (batch.source === "upload") await audit(actor, "Checked a file", `${batch.fileName}, ${many(batch.rowCount, "lead")}`);
   await track("file_checked", actor, { leads: batch.rowCount, passed: batch.passed, failed: batch.failed, source: batch.source });
   if (used) await warnAboutUsage(actor.workspaceId, used, plan, now);
   await noteActivation(actor.workspaceId, now);
@@ -271,7 +272,7 @@ export async function allowLeads(actor: Actor, batchId: string, leadIds: string[
       return { data: { ...data, allowNote: reason, allowedBy: actor.name }, allowedRules: [...new Set([...row.allowedRules, ...row.rules])] };
     }),
   );
-  await audit(actor, "Allowed leads that break the spec", `${n} leads. ${reason}`);
+  await audit(actor, "Allowed leads that break the spec", `${many(n, "lead")}. ${reason}`);
   return n;
 }
 export async function undoAllow(actor: Actor, leadId: string): Promise<void> {

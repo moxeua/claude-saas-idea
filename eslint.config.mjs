@@ -5,6 +5,8 @@ const config = [
   { ignores: [".next/**", ".data/**", "node_modules/**", "next-env.d.ts", "playwright-report/**", "test-results/**"] },
   ...next,
   ...typescript,
+  // In Playwright fixtures, "use" is not a React Hook.
+  { files: ["tests/**"], rules: { "react-hooks/rules-of-hooks": "off" } },
   { rules: { "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }] } },
 ];
 export default config;

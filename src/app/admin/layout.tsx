@@ -29,7 +29,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </nav>
         </div>
       </header>
-      <main id="main" className="mx-auto grid max-w-6xl gap-7 px-4 pt-7 pb-24 sm:px-6">
+      <main id="main" className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-7 px-4 pt-7 pb-24 sm:px-6">
         {children}
       </main>
     </>

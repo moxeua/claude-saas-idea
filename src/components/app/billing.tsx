@@ -5,7 +5,8 @@ import { changePlanAction, checkoutAction, portalAction, previewPlanAction } fro
 import { money, PLANS, type Interval, type PlanId } from "@/lib/plans";
 import { Dialog, useAction } from "../forms";
 import { PlanTable } from "../site/plan-table";
-import { Button, cx, Notice, Spinner } from "../ui";
+import { PeriodSwitch } from "../site/pricing-plans";
+import { Button, Notice, Spinner } from "../ui";
 
 interface PaddleSdk {
   Environment: { set(name: "sandbox"): void };
@@ -90,15 +91,7 @@ export function PlanChooser({ canBuy, subscribed, current, locked, nonce }: { ca
 
   return (
     <div className="grid gap-4">
-      <fieldset className="flex w-fit rounded border border-edge bg-white p-1">
-        <legend className="sr-only">Pay by</legend>
-        {(["month", "year"] as const).map((i) => (
-          <label key={i} className={cx("inline-flex min-h-10 cursor-pointer items-center rounded px-4 text-sm font-semibold has-focus-visible:outline-3 has-focus-visible:outline-action", interval === i ? "bg-ink text-white" : "")}>
-            <input type="radio" name="interval" className="sr-only" checked={interval === i} onChange={() => setInterval(i)} />
-            {i === "month" ? "Monthly" : "Yearly, 2 months free"}
-          </label>
-        ))}
-      </fieldset>
+      <PeriodSwitch yearly={interval === "year"} onChange={(y) => setInterval(y ? "year" : "month")} />
       {locked && canBuy && subscribed && <Notice kind="warning">{locked}</Notice>}
       {error && <Notice kind="problem" live>{error}</Notice>}
       <PlanTable
