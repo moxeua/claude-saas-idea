@@ -50,7 +50,7 @@ const groupBy = (traces: Trace[], key: (t: Trace) => string | null) => {
 
 /** Habits that mean little alone and a lot in a crowd: [points alone, points when crowded round one nominee]. */
 const HABITS: Record<"abroad" | "wrong_clock" | "out_of_region" | "night" | "mailbox_pattern", [number, number]> = {
-  abroad: [15, 35], wrong_clock: [15, 45], out_of_region: [0, 25], night: [0, 12], mailbox_pattern: [0, 25],
+  abroad: [15, 35], wrong_clock: [15, 45], out_of_region: [0, 20], night: [0, 12], mailbox_pattern: [0, 25],
 };
 
 export function judge(traces: Trace[], area: Area): Verdict[] {

@@ -16,3 +16,6 @@
 | 2026-12-24 | Working name Fairest | "Best of" and fair in one word. fairestof.com and fairestvote.com were unregistered on 2026-12-23. "FairVotes" runs company meetings votes: a near name, noted as a risk | Claude |
 | 2026-12-24 | Reading pasted winners is a helper with a preview, not the only way in | It reached 78% on unseen pages, below the 80% bar | Claude |
 | 2026-12-24 | Never say "fraud-proof"; nothing is deleted; a person decides | In simulation a quarter of the most careful bought votes got through | Claude |
+| 2026-12-24 | The promise moves from "we catch bought votes" to "the ballot that comes with the proof": a public count page with the rules, paid entries marked, staff changes with reasons, votes counted and not counted, and how many winners bought something | First review: 58 of 100. The pages used as evidence answer "you have to advertise to win", not "votes were bought". Nine publishers defend themselves against exactly that | Claude |
+| 2026-12-24 | Add rises and second looks | The reviewer showed that a seller without slips passes every check | Claude |
+| 2026-12-24 | First paid plan at $39 with selling included | VoterFly's middle plan costs $39 and sells sponsors; bigger entries cost $129 there | Claude |

@@ -1,11 +1,13 @@
-// Feasibility test 2: made-up ballots with awkward honest voters and six kinds of cheating. A simulation, not real voters.
+// Feasibility test 2: made-up ballots with awkward honest voters and seven kinds of cheating. A simulation, not real voters.
 import { judge } from "../src/integrity/judge";
+import { findRises } from "../src/integrity/rises";
+import { readLook } from "../src/integrity/second-look";
 import type { Area, Trace } from "../src/integrity/types";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 function rng(seed: number) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-type Made = Trace & { fake: string | null };
+type Made = Trace & { fake: string | null; guest?: boolean };
 const TOWNS: Area[] = [{ country: "US", region: "TX", zone: "America/Chicago" }, { country: "US", region: "OH", zone: "America/New_York" }, { country: "US", region: "CO", zone: "America/Denver" }, { country: "GB", region: "ENG", zone: "Europe/London" }, { country: "CA", region: "ON", zone: "America/Toronto" }];
 
 export function town(seed: number, cheat: string | null) {
@@ -55,6 +57,9 @@ export function town(seed: number, cheat: string | null) {
   // A shop's guest network and counter tablet, honestly used.
   { const c = pick(categories); const f = pick(c.field); const day = Math.floor(r() * days); for (let i = 0; i < 25; i++) { const v = honest(when(day + Math.floor(r() * 3)), { favourite: [c.id, f.id] }); v.net = { address: `shop${seed}`, country: area.country, region: area.region, zone: area.zone, hosting: false }; votes.push(v); } }
 
+  // A lakeside hotel that writes to last summer's guests: honest fans, half of them from other states.
+  { const c = pick(categories); const f = pick(c.field); const at = when(Math.floor(r() * days)); for (let i = 0; i < 60 + r() * 120; i++) { const v = honest(at + -Math.log(1 - r()) * HOUR * 10, { favourite: [c.id, f.id] }); if (r() < 0.45) { const region = pick(["CA", "FL", "NY", "WA", "IL"]); v.net = { ...v.net, country: area.country, region, zone: "America/New_York" }; v.device.zone = "America/New_York"; } v.guest = true; votes.push(v); } }
+
   let target: [string, string] | null = null;
   if (cheat) {
     const c = pick(categories);
@@ -76,38 +81,73 @@ export function town(seed: number, cheat: string | null) {
       if (cheat === "shop_tablet") { v.confirmed = from + (i / amount) * 4 * DAY + r() * HOUR; v.activeMs = 5000 + r() * 12000; const wiped = r() < 0.5; v.device = { id: wiped ? `w${v.id}` : `tablet${seed}`, look: `tablet${seed}`, zone: area.zone }; v.net = { ...local, address: `shopnet${seed}` }; }
       if (cheat === "click_farm") { v.confirmed = from + -Math.log(1 - r()) * 0.02 * HOUR * i ** 0.9 + r() * 3 * DAY; v.activeMs = 5000 + r() * 15000; v.mail = { box: v.id, domain: "gmail.com", shape: r() < 0.7 ? "aaaaaaaaaaa9999" : shape(), throwaway: false }; v.net = { address: `res${v.id}`, country: r() < 0.97 ? area.country : "IN", region: r() < 0.25 ? area.region : pick(["CA", "FL", "NY", "WA", "GA"]), zone: "America/New_York", hosting: r() < 0.1 }; v.device.zone = r() < 0.9 ? "Asia/Dhaka" : area.zone; v.device.look = pick(LOOKS.slice(0, 12)); }
       if (cheat === "careful") { v.confirmed = from + r() * 5 * DAY; v.activeMs = 9000 + r() * 40000; v.mail = { box: v.id, domain: r() < 0.8 ? "gmail.com" : "outlook.com", shape: r() < 0.5 ? "aaaaaaaaa9999" : shape(), throwaway: false }; v.net = { address: `res${v.id}`, ...local, region: r() < 0.35 ? area.region : pick(["CA", "FL", "NY", "WA", "GA"]) }; v.device.zone = r() < 0.35 ? "Asia/Dhaka" : area.zone; for (let k = 0; k < r() * 4; k++) { const o = pick(categories); v.picks[o.id] = choose(o); } }
+      // The same seller without a slip: local connections, the local clock, ordinary names, and other categories filled in.
+      if (cheat === "flawless") { v.confirmed = from + r() * 5 * DAY; v.activeMs = 15000 + r() * 40000; v.mail = { box: v.id, domain: mailDomain(), shape: shape(), throwaway: false }; v.net = { ...local, address: `res${v.id}` }; for (let k = 0; k < 4; k++) { const o = pick(categories); if (o.id !== target[0]) v.picks[o.id] = pick(o.field).id; } }
       votes.push(v);
     }
   }
   return { area, votes, target };
 }
 
-const CHEATS = ["script", "throwaway", "one_gmail", "shop_tablet", "click_farm", "careful"];
-const [honest, held, aside] = [[0], [0], [0]] as [number[], number[], number[]];
-const caught = new Map<string, { all: number; aside: number; held: number; right: number; stolen: number; contests: number }>();
+const CHEATS = ["script", "throwaway", "one_gmail", "shop_tablet", "click_farm", "careful", "flawless"];
+type Tally = { all: number; aside: number; held: number; contests: number; stolen: number; alarm: number; look: number; right: { counted: number; struck: number; kept: number; looked: number } };
+const caught = new Map<string, Tally>();
 const why = new Map<string, number>();
-let slowest = 0;
+let honest = 0, held = 0, aside = 0, guests = 0, guestsTouched = 0, falseAlarms = 0, slowest = 0, worst = 0;
 const contests = Number(process.argv[2] ?? 200);
 const first = Number(process.argv[3] ?? 1);
+/** How many answer a second look. Guesses: nobody has measured this. Set the seller's share from the command line. */
+const ANSWER = { honest: 0.4, seller: Number(process.argv[4] ?? 0.05) };
 for (let i = 0; i < contests; i++) {
-  const cheat = i % 7 === 6 ? null : CHEATS[i % 7]!;
+  const cheat = i % 8 === 7 ? null : CHEATS[i % 8]!;
   const { area, votes, target } = town(first * 1000 + i, cheat);
+  const r = rng(first * 77 + i);
   const began = performance.now();
   const verdicts = judge(votes, area);
+  const status = new Map(verdicts.map((v) => [v.id, v.status]));
+  const rises = findRises(votes, (id) => status.get(id) !== "aside");
   slowest = Math.max(slowest, performance.now() - began);
-  const truth = new Map<string, number>(); const ours = new Map<string, number>(); const raw = new Map<string, number>();
+  const tally = (stands: (v: Made) => boolean) => { const m = new Map<string, number>(); for (const v of votes) { const p = target && v.picks[target[0]]; if (p && stands(v)) m.set(p, (m.get(p) ?? 0) + 1); } return m; };
+  const winner = (m: Map<string, number>) => [...m].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const truth = tally((v) => !v.fake);
+  const top = Math.max(0, ...truth.values());
+  const right = (m: Map<string, number>) => { const w = winner(m); return w && truth.get(w) === top ? 1 : 0; };
   verdicts.forEach((v, k) => {
     const vote = votes[k]!;
-    if (!vote.fake) { honest[0]!++; if (v.status === "check") held[0]!++; if (v.status === "aside") aside[0]!++; if (v.status !== "counted") for (const f of v.findings) why.set(`${v.status} ${f.reason}`, (why.get(`${v.status} ${f.reason}`) ?? 0) + 1); }
-    else { const c = caught.get(vote.fake) ?? { all: 0, aside: 0, held: 0, right: 0, stolen: 0, contests: 0 }; c.all++; if (v.status === "aside") c.aside++; if (v.status === "check") c.held++; caught.set(vote.fake, c); }
-    if (target) { const p = vote.picks[target[0]]; if (p) { raw.set(p, (raw.get(p) ?? 0) + 1); if (!vote.fake) truth.set(p, (truth.get(p) ?? 0) + 1); if (v.status === "counted") ours.set(p, (ours.get(p) ?? 0) + 1); } }
+    if (vote.fake) { const c = caught.get(vote.fake) ?? { all: 0, aside: 0, held: 0, contests: 0, stolen: 0, alarm: 0, look: 0, right: { counted: 0, struck: 0, kept: 0, looked: 0 } }; c.all++; if (v.status === "aside") c.aside++; if (v.status === "check") c.held++; caught.set(vote.fake, c); return; }
+    honest++;
+    if (vote.guest) { guests++; if (v.status !== "counted") guestsTouched++; }
+    if (v.status === "check") held++;
+    if (v.status === "aside") aside++;
+    if (v.status !== "counted") for (const f of v.findings) why.set(`${v.status} ${f.reason}`, (why.get(`${v.status} ${f.reason}`) ?? 0) + 1);
   });
-  if (cheat) { const top = (m: Map<string, number>) => Math.max(0, ...m.values()); const c = caught.get(cheat)!; c.contests++; const win = [...ours].find(([, x]) => x === top(ours))?.[0]; if (win && truth.get(win) === top(truth)) c.right++; if ([...raw].find(([, x]) => x === top(raw))?.[0] === target![1]) c.stolen++; }
+  worst = Math.max(worst, votes.filter((v) => !v.fake && status.get(v.id) === "aside").length / votes.filter((v) => !v.fake).length);
+  // A person asks for a second look at every rise that decides a category.
+  const struck = new Set<string>();
+  const byId = new Map(votes.map((v) => [v.id, v]));
+  for (const rise of rises) {
+    const others = votes.filter((v) => v.picks[rise.category] && v.picks[rise.category] !== rise.nominee && status.get(v.id) !== "aside").sort(() => r() - 0.5).slice(0, rise.voters.length);
+    const answers = (ids: string[]) => ids.filter((id) => r() < (byId.get(id)!.fake ? ANSWER.seller : ANSWER.honest));
+    const own = answers(rise.voters);
+    const finding = readLook({ asked: rise.voters.length, answered: own.length, othersAsked: others.length, othersAnswered: answers(others.map((v) => v.id)).length });
+    const bought = Boolean(target && rise.category === target[0] && rise.nominee === target[1]);
+    if (!bought) falseAlarms++;
+    if (bought) { const c = caught.get(cheat!)!; c.alarm++; if (finding === "fewer") c.look++; }
+    if (finding === "fewer") for (const id of rise.voters) if (!own.includes(id)) struck.add(id);
+  }
+  if (cheat) {
+    const c = caught.get(cheat)!;
+    c.contests++;
+    if (winner(tally(() => true)) === target![1]) c.stolen++;
+    c.right.struck += right(tally((v) => status.get(v.id) === "counted"));
+    c.right.kept += right(tally((v) => status.get(v.id) !== "aside"));
+    c.right.looked += right(tally((v) => status.get(v.id) === "counted" && !struck.has(v.id)));
+  }
 }
-const pc = (a: number, b: number) => `${((100 * a) / b).toFixed(1)}%`;
-console.log(`${contests} made-up contests, ${honest[0]} honest votes: set aside ${pc(aside[0]!, honest[0]!)}, sent for a check ${pc(held[0]!, honest[0]!)}`);
-console.log("cheat | votes | set aside | sent for a check | caught | would have won if nobody checked | right winner first");
-let right = 0, all = 0;
-for (const [k, c] of caught) { right += c.right; all += c.contests; console.log(`${k} | ${c.all} | ${pc(c.aside, c.all)} | ${pc(c.held, c.all)} | ${pc(c.aside + c.held, c.all)} | ${c.stolen}/${c.contests} | ${c.right}/${c.contests}`); }
-console.log(`right winner first: ${pc(right, all)}; slowest contest ${slowest.toFixed(0)} ms`);
-console.log("honest votes touched because of:", [...why].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => `${k} ${v}`).join(", "));
+const pc = (a: number, b: number) => `${((100 * a) / Math.max(1, b)).toFixed(1)}%`;
+console.log(`${contests} made-up contests, ${honest} honest votes: set aside ${pc(aside, honest)} (worst contest ${pc(worst, 1)}), held for a check ${pc(held, honest)}; hotel guests touched ${pc(guestsTouched, guests)}`);
+console.log(`honest rises that asked for a second look: ${(falseAlarms / contests).toFixed(1)} per contest; seller answers ${pc(ANSWER.seller, 1)} of second looks, honest voters ${pc(ANSWER.honest, 1)} (both guessed)`);
+console.log("cheat | votes | set aside | held | caught | stolen if nobody checks | rise seen | second look agrees | right winner: held kept / held struck / after second look");
+for (const [k, c] of caught) console.log(`${k} | ${c.all} | ${pc(c.aside, c.all)} | ${pc(c.held, c.all)} | ${pc(c.aside + c.held, c.all)} | ${c.stolen}/${c.contests} | ${c.alarm}/${c.contests} | ${c.look}/${c.contests} | ${c.right.kept} / ${c.right.struck} / ${c.right.looked} of ${c.contests}`);
+console.log(`slowest contest ${slowest.toFixed(0)} ms`);
+console.log("honest votes touched because of:", [...why].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `${k} ${v}`).join(", "));

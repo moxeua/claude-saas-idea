@@ -10,3 +10,5 @@ Read at the start of every stage. The template's lessons (repo `moxeua/ideas`, `
 - 2026-12-23 [S1] Job logs on GitHub can be read with `gh api repos/.../actions/jobs/ID/logs` once the job has ended; artifacts cannot.
 - 2026-12-24 [S1] "Nobody shows false votes" was wrong: one rival's help pages describe exactly that. → Read each rival's help centre before writing "nobody".
 - 2026-12-24 [S1] A reader tuned on eight pages did 100% on them and 67% and 50% on the next two sets. → Only a first meeting with unseen inputs counts; keep a fresh set for the last run.
+- 2026-12-24 [S1] The simulated cheat was caught by the very slips the author had written into it. → For every simulated opponent, add one with all slips removed, and publish that number beside the good one.
+- 2026-12-24 [S1] The evidence was about a different complaint than the one the product answered. → Read what customers defend themselves against, word for word, and make that the promise.

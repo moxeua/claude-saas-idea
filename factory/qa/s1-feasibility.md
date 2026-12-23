@@ -8,11 +8,12 @@ Code: `src/import/`, run by `scripts/try-import.ts` in GitHub Actions on live pa
 (`scripts/winners-pages.ts`). Verdicts by eye from the printed ballots. After each set the reader was mended and then met pages it
 had never seen, so only first meetings count.
 
-| Set | Pages | No list or blocked | Scored | Usable first time | Run |
-|---|---|---|---|---|---|
-| 2 | 14 | 2 | 12 | 8 (67%) | 51457674657 |
-| 3 | 16 | 4 | 12 | 6 (50%) | 51458311003 |
-| 4 | 17 | 8 | 9 | **7 (78%)** | 51458857314 |
+| Set | Pages tried | Blocked the robot or error | No list in the text | Scored | Usable first time | Of all pages tried | Run |
+|---|---|---|---|---|---|---|---|
+| 1, tuning | 8 | 1 | 0 | 7 | (tuned on these: 7) | | 51457430782 |
+| 2 | 14 | 0 | 2 | 12 | 8 (67%) | 57% | 51457674657 |
+| 3 | 16 | 3 | 1 | 12 | 6 (50%) | 38% | 51458311003 |
+| 4 | 17 | 3 | 5 | 9 | **7 (78%)** | 41% | 51458857314 |
 
 Of the ten pages in sets 2 and 3 that failed at first, seven came out usable once the reader was mended, one never will (SRQ Magazine writes its
 winners into jokes), and two were mended last and not opened again (FFXnow, Idaho Mountain Express). So the reader can learn; that does not say it will manage the next page.
@@ -20,23 +21,38 @@ winners into jokes), and two were mended last and not opened again (FFXnow, Idah
 What it means for the product:
 - About one page in four needs a person's help. The import therefore always ends in a preview where a person can fix, merge and delete, and can
   point at one category name when the reading went wrong ("this is what a category looks like here").
-- One page in four holds no list in its text at all (picture, PDF, flip book, wall). A pasted spreadsheet and a ready-made set of
-  categories must be equal ways in. The first session must not depend on this import.
+- Of 47 unseen pages, 14 had no readable list or refused the robot. A ready-made set of categories is therefore the main door, and pasting is a shortcut.
 
-## Test 2: bought and faked votes. PASSED, in a simulation
+## Test 2: bought and faked votes. PASSED for careless cheats, not for a flawless one, in a simulation
 
-Code: `src/integrity/judge.ts`, `scripts/simulate.ts`. The rule weights were set while looking at seeds 1000 to 1069. The result below is from
-200 other contests (seeds 5000 to 5099 and 6000 to 6099): 565,061 honest votes and 40,750 false ones. **The voters are invented.** The person who wrote
-the checks also wrote the cheats, so this proves the logic works as meant, not that it stops every real cheat.
+Code: `src/integrity/`, `scripts/simulate.ts`. **The voters are invented**, and the person who wrote the checks also wrote the cheats. This proves the logic does what
+it is meant to do, not that it stops real cheats. The rules were set while looking at seeds 1000 to 1099; the table is from 216 other contests (seeds 21000 to 23071), 610,246 honest votes.
 
-| | Bar | Result |
+The first version of this test had six cheats and passed every bar. An independent reviewer removed the slips from the most careful one (foreign clock, addresses in other states, numbered names) and got
+**0% caught**. That seller is now the seventh cheat, and a second line of defence was added that does not need a slip: rises and second looks.
+
+| Cheat | Caught by the checks | Bar | Would win if nobody checked | Right winner after the checks, held votes kept / struck | Right winner after a second look |
+|---|---|---|---|---|---|
+| Script | 100% | 95% | 27 of 27 | 27 / 27 | 27 |
+| Throwaway mail | 97.6% | 95% | 27 of 27 | 27 / 27 | 27 |
+| One Gmail forty ways | 97.3% | 95% | 27 of 27 | 27 / 27 | 27 |
+| Shop tablet | 98.4% | 95% | 27 of 27 | 27 / 27 | 27 |
+| Click farm abroad behind local addresses | 98.3% | 90% | 27 of 27 | 27 / 27 | 27 |
+| Careful seller who slips | 62.2% | 60% | 27 of 27 | 24 / 27 | 27 |
+| **Flawless seller** | **0%** | none set | 27 of 27 | **1 / 1** | 27, see below |
+
+| Honest votes | Bar | Result |
 |---|---|---|
-| Honest votes set aside | at most 1% | 0.2% (nearly all of them made-up voters using throwaway mail) |
-| Honest votes sent for a check | at most 3% | 0.1% |
-| Script, throwaway mail, one Gmail forty ways, shop tablet: caught | at least 95% each | 100%, 97%, 97%, 98% |
-| Click farm abroad behind local addresses | at least 90% | 99% |
-| Careful seller with real mailboxes, spread over five days | at least 60% | 76% |
-| Rightful winner first after checking | at least 95% | 171 of 172 cheated contests (99%); with nobody checking the cheat would have won all 172 |
+| Set aside | at most 1% | 0.2%, worst contest 0.7% (nearly all made-up voters with throwaway mail, who in the product are refused at the door) |
+| Held for a check | at most 3% | 0.1% |
+| A hotel that writes to last summer's guests, 45% of them from other states | | 1.7% to 2.3% of its votes held or set aside |
 
-A seller with real mailboxes, local connections, a local clock and patience gets about a quarter of the votes through. The product must say so
-and must not promise "fraud-proof".
+**The second look.** The rise finder pointed at the flawless seller's order in 27 of 27 contests. It also pointed at 5 to 6 honest rises per contest (a shop that mailed its customers looks the same), so a rise never moves a vote. It offers
+to ask those voters, and as many others from the same category, to confirm once more, and compares the two sides. The result depends on a number **nobody has measured**: how many bought mailboxes answer.
+
+| Bought mailboxes that answer | Honest voters who answer | Right winner, flawless seller |
+|---|---|---|
+| 5% (guess) | 40% (guess) | 27 of 27 |
+| 40%, the same as honest voters | 40% (guess) | 1 of 9 |
+
+So a seller who keeps the mailboxes and answers a second mail days later still wins. The product must say that no online vote is proof against this, and must never say "fraud-proof".
