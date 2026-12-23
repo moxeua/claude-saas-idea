@@ -28,10 +28,10 @@ export function soundsLikeCategory(text: string): number {
 
 /** "Joe's Diner, 12 Main St., 555-0134, joesdiner.com" is Joe's Diner. */
 export function businessName(raw: string): string {
-  let t = raw.replace(PLACE, "").replace(NUMBER, "").trim();
+  let t = raw.replace(PLACE, "").replace(NUMBER, "").replace(TAIL, "").trim();
   t = t.replace(/\s*[|•·]\s.*$/, "").replace(/\s*(?:https?:\/\/|www\.)\S+.*$/i, "").replace(/[,;]?\s*\(?\d{3}\)?[-. ]\d{3}[-. ]\d{4}.*$/, "");
   t = t.replace(/[,;–—-]\s*(?:\d+\s|[A-Z][\w.]+(?: [A-Z][\w.]+)?,? (?:[A-Z]{2}|Ave|St|Rd|Blvd)\b).*$/, "").replace(/\s+[\w-]+\.(?:com|net|org|biz|co|us)\b.*$/i, "");
-  t = t.replace(/\s*(?:[–—-]\s*)?\(?\d{1,3}(?:\.\d+)?\s?%\)?.*$/, "").replace(/\s*\((?:tie|tied|closed|winner)\)\.?/gi, "");
+  t = t.replace(/\s+CHAMBER MEMBER$/, "").replace(/\s*(?:[–—-]\s*)?\(?\d{1,3}(?:\.\d+)?\s?%\)?.*$/, "").replace(/\s*\((?:tie|tied|closed|winner)\)\.?/gi, "");
   return t.replace(/^[\s"“•*:–—-]+|[\s",;:*–—-]+$/g, "").trim();
 }
 
@@ -45,11 +45,15 @@ function split(text: string): string[] {
 const base = (style: string) => style.replace(/[*^]/g, "");
 /** "A Greek dining experience that's equal parts elegance and flavor" describes a place; it does not name one. */
 const isSentence = (t: string) => { const w = t.split(" "); return /[“”"].{25,}/.test(t) || (w.length > 6 && w.filter((x) => /^[a-z]/.test(x)).length / w.length > 0.55); };
+/** ", Winner" or "– Finalist" after the name says the same as "Winner:" before it. */
+const TAIL = /\s*(?:[,–—|-]\s*|\s)\(?(?:gold |silver |bronze |platinum )?(?:winner|finalist|favou?rite|runner[- ]?up|(?:1st|2nd|3rd|first|second|third) place|nominee)\)?$/i;
 const usable = (name: string) => !isSentence(name) && name.length > 1 && name.length <= 80 && /[a-z]/i.test(name) && !JUNK.test(name) && name.split(" ").length <= 11;
 const tidy = (t: string) => t.replace(/^["“\s]+|["”\s:.–—-]+$/g, "").replace(/\s+/g, " ");
 /** Shouted headings read badly on a ballot. */
 const calm = (t: string) => (/[a-z]/.test(t) ? t : t.toLowerCase().replace(/(^|[\s(/&-])([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase()).replace(/\b(Bbq|Hvac|Cbd|Atv|Rv|Tv|Dj|Cpa|Ymca|Obgyn|Ob\/gyn)\b/gi, (m) => m.toUpperCase()));
 const categoryName = (t: string) => calm(tidy(t)).replace(/^best (?!of\b)(?=\S+)/i, (m, at: number) => (at === 0 ? "" : m)).replace(/^./, (c) => c.toUpperCase());
+
+const pattern = (t: string) => t.toLowerCase().replace(/\d+/g, "#");
 
 type Part = { text: string; style: string; place: boolean };
 
@@ -81,6 +85,8 @@ export function readBallot(lines: Line[]): Imported {
   let best: { score: number; result: ImportedCategory[]; used: number } = { score: 0, result: [], used: 0 };
   const count = (s: string) => all.filter((p) => p.style === s).length;
   const looks: { name: string; is: (p: Part) => boolean }[] = [
+    // "Best burger", "Best bakery" … forty times over needs no other sign.
+    { name: "starts with best", is: (p) => /^(?:the )?(?:best|favou?rite)\b/i.test(p.text) && !p.place && p.text.split(" ").length <= 12 },
     ...styles.filter((s) => count(s) >= 3).map((s) => ({ name: s, is: (p: Part) => (p.style === s || (/^h/.test(s) && base(p.style) === s)) && !p.place })),
     // No difference in look at all: go by the words.
     ...styles.filter((s) => count(s) >= 6).map((s) => ({ name: `${s} by words`, is: (p: Part) => p.style === s && !p.place && soundsLikeCategory(p.text) >= 0.6 })),
@@ -132,6 +138,10 @@ function attempt(all: Part[], isCategory: (p: Part) => boolean) {
   });
   const filled = result.filter((c) => c.nominees.length);
   if (filled.length < 3) return { score: 0, result: [], used: 0 };
+  // "Learn more", "10 nominees »", "CHAMBER MEMBER": words that come back under category after category belong to the page.
+  const often = new Map<string, number>();
+  for (const c of filled) for (const n of new Set(c.nominees.map(pattern))) often.set(n, (often.get(n) ?? 0) + 1);
+  for (const c of filled) { const left = c.nominees.filter((n) => (often.get(pattern(n)) ?? 0) < Math.max(5, filled.length * 0.15)); if (left.length) c.nominees = left; }
   const names = filled.flatMap((c) => c.nominees);
   const wrong = names.filter((n) => soundsLikeCategory(n) >= 0.9).length / names.length;
   const sense = likely / result.length;

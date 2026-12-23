@@ -1,4 +1,4 @@
-/** Real winners pages found by searching the web on 2026-12-24. The reader was tuned on FIRST, then met SECOND (8 of 12 usable), was mended, then met THIRD. */
+/** Real winners pages found by searching the web on 2026-12-24. The reader was tuned on FIRST, then met SECOND (8 of 12 usable), was mended, then met THIRD (6 of 12), was mended, then met FOURTH. */
 export const FIRST = `https://www.newstribune.com/news/2026/apr/23/news-tribune-hands-out-readers-choice-awards-at/
 https://lakewood.advocatemag.com/best-of-2026-winners/
 https://www.bocogold.com/2026/2026-boulder-county-gold-winners/
@@ -38,5 +38,6 @@ https://wacotrib.com/special-section/article_cb0e8fe9-4245-4adf-825e-9ffad036511
 https://www.newsminer.com/readers-choice-2026-results/article_4ed79dae-5a87-4352-a7ad-4691a27f8e38.html
 https://www.phoenixmag.com/2026/07/01/best-of-the-valley-2026-readers-picks/
 https://www.mtexpress.com/wood_river_journal/best_of_the_valley/how-you-voted/article_2e0cb13e-2e3e-11ef-a94c-5f6c574b9b90.html`.split("\n");
-export const TUNING = [...FIRST, ...SECOND];
-export const UNSEEN = THIRD;
+export const FOURTH: string[] = [];
+export const TUNING = [...FIRST, ...SECOND, ...THIRD];
+export const UNSEEN = FOURTH;
