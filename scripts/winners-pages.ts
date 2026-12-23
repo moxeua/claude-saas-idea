@@ -38,6 +38,22 @@ https://wacotrib.com/special-section/article_cb0e8fe9-4245-4adf-825e-9ffad036511
 https://www.newsminer.com/readers-choice-2026-results/article_4ed79dae-5a87-4352-a7ad-4691a27f8e38.html
 https://www.phoenixmag.com/2026/07/01/best-of-the-valley-2026-readers-picks/
 https://www.mtexpress.com/wood_river_journal/best_of_the_valley/how-you-voted/article_2e0cb13e-2e3e-11ef-a94c-5f6c574b9b90.html`.split("\n");
-export const FOURTH: string[] = [];
+export const FOURTH = `https://lakeanna.online/2024-best-of-lake-anna-readers-choice-winners/
+https://www.fayettefalcon.com/readers-choice-awards/
+https://colliervilleh-i.com/2021-readers-choice-award-recipients
+https://patch.com/connecticut/stamford/readers-choice-winners-2012-7d533451
+https://qcnerve.com/consumer-culture-readers-picks-2024/
+https://www.atlantamagazine.com/bestofatlanta/best-of-atlanta-2024-readers-choice/
+https://www.tnmagazine.org/best-of-tennessee-readers-choice-awards-2024/
+https://www.tallahasseemagazine.com/2024-best-of-tallahassee-results/
+https://coastalvirginiamag.com/best-of-2024/
+https://www.nashvillescene.com/bon/2024/food-and-drink/readers-poll/
+https://thenorthernview.com/2025/12/03/readers-choice-2025-congratulations-to-all-the-winners/
+https://www.squamishchief.com/in-the-community/see-squamish-chief-celebrates-local-excellence-at-24th-annual-readers-choice-awards-11548635
+https://seattlemag.com/readers-choice-poll-winners-2021/
+https://www.stylemg.com/2026/10/01/586261/best-of-2026-and-the-winners-in-the-el-dorado-county-foothills-region-are-
+https://www.eriereader.com/article/best-of-erie-winners-and-finalists-2025
+https://www.guelphtoday.com/directory/contest/reader-favourites-2025
+https://www.cochraneeagle.ca/directory/contest/2025-cochrane-eagle-readers-choice-awards`.split("\n");
 export const TUNING = [...FIRST, ...SECOND, ...THIRD];
 export const UNSEEN = FOURTH;

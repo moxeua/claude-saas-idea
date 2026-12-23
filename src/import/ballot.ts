@@ -68,7 +68,8 @@ function parts(lines: Line[]): Part[] {
     if (JUNK.test(text) || !/[a-z]{2}/i.test(text)) continue;
     // "Winner:" on a line of its own says what the next line is.
     if (/^\W*$/.test(text.replace(PLACE, ""))) { next = true; continue; }
-    const place = next || PLACE.test(text);
+    // Some pages put "Bronze" after the name, right before the next "Best …".
+    const place = PLACE.test(text) || (next && !/^(?:the )?(?:best|favou?rite)\b/i.test(text));
     next = false;
     // "Best burger: Joe's Diner" and "Best burger – Joe's Diner"
     const pair = !place && text.length < 160 ? PAIR.exec(text) : null;
