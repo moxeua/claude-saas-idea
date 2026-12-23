@@ -8,3 +8,5 @@ Read at the start of every stage. The template's lessons (repo `moxeua/ideas`, `
 - 2026-12-23 [S1] A discovery file lost 45 points for claims without a segment, no named first-session moment, no verbatim quotes and no terms column. → Check the reviewer's scale line by line before asking for a review.
 - 2026-12-23 [S1] The script reported nothing in its first real test although every form worked: one letter meant two things in the message. → Give each field in a wire format its own name and check it with a schema on both sides.
 - 2026-12-23 [S1] Job logs on GitHub can be read with `gh api repos/.../actions/jobs/ID/logs` once the job has ended; artifacts cannot.
+- 2026-12-24 [S1] "Nobody shows false votes" was wrong: one rival's help pages describe exactly that. → Read each rival's help centre before writing "nobody".
+- 2026-12-24 [S1] A reader tuned on eight pages did 100% on them and 67% and 50% on the next two sets. → Only a first meeting with unseen inputs counts; keep a fresh set for the last run.
