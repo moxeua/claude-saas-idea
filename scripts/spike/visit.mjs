@@ -57,7 +57,7 @@ for (const [kind, site] of mine) {
   });
   try {
     const res = await page.goto(site, { waitUntil: "domcontentloaded", timeout: 45000 });
-    r.status = res?.status(); await page.waitForTimeout(3500);
+    r.status = res?.status(); await page.waitForTimeout(2500);
     r.consent = await accept(page); await page.waitForTimeout(5000);
     r.title = (await page.title()).slice(0, 80);
     r.wall = /just a moment|access denied|attention required|are you a robot|verify you are human/i.test(r.title);
