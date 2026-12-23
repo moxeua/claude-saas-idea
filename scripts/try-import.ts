@@ -4,20 +4,9 @@ import { build } from "esbuild";
 import { chromium } from "playwright";
 import { readBallot } from "../src/import/ballot";
 import type { Line } from "../src/import/lines";
+import { TUNING, UNSEEN } from "./winners-pages";
 
-const PAGES = `https://coastalvirginiamag.com/article/2026-best-of-readers-choice-award-winners/
-https://wilmingtonncmagazine.com/wilmington-magazine-readers-choice-awards
-https://www.chronogram.com/hudsonvalley-awards-page/
-https://www.hawaiimagazine.com/?p=139830
-https://www.wcmessenger.com/articles/winners-announced-for-wise-county-readers-choice-contest
-https://www.mariettatimes.com/news/2026/07/marietta-times-readers-choice-winners-revealed-today/
-https://www.stlmag.com/a-list/2026/
-https://www.225batonrouge.com/?p=233911
-https://newsletter.thecoast.ca/p/the-best-of-halifax-2026
-https://www.westword.com/best-of-denver/
-https://kdhnews.com/news/region/central-texas-has-spoken-meet-your-2026-readers-choice-winners---and-the-winners/article_ae583a76-ec6c-53b2-997f-8f53a4c3664c.html
-https://www.newstribune.com/news/2026/apr/23/news-tribune-hands-out-readers-choice-awards-at/`.split(/\s+/).concat((process.env.MORE_PAGES ?? "").split(/\s+/).filter(Boolean));
-
+const PAGES = process.env.UNSEEN ? UNSEEN : TUNING;
 const [shard, shards] = [Number(process.argv[2] ?? 0), Number(process.argv[3] ?? 1)];
 const bundle = await build({ entryPoints: ["src/import/lines.ts"], bundle: true, write: false, format: "iife", globalName: "reader", target: "es2022" });
 const browser = await chromium.launch({ channel: "chromium" });
@@ -35,6 +24,7 @@ for (const url of PAGES.filter((_, i) => i % shards === shard)) {
     for (const l of lines) looks.set(l.style, [...(looks.get(l.style) ?? []), l]);
     report.push(`\n## ${url}`, `HTTP ${response?.status()}, ${lines.length} lines, ${categories.length} categories, ${categories.reduce((s, c) => s + c.nominees.length, 0)} names, ${ignored} lines ignored`);
     report.push(`looks: ${[...looks].sort((a, b) => b[1].length - a[1].length).slice(0, 7).map(([s, l]) => `${s} ${l.length} (${[2, 5, 9].map((i) => l[Math.floor((i / 12) * l.length)]?.text.slice(0, 32)).join(" | ")})`).join("; ")}`);
+    if (!process.env.UNSEEN) report.push(`from the middle: ${lines.slice(Math.floor(lines.length * 0.4), Math.floor(lines.length * 0.4) + 22).map((l) => `${l.style}‹${l.text.slice(0, 44)}›`).join(" ")}`);
     const step = Math.max(1, Math.floor(categories.length / 14));
     for (const c of categories.filter((_, i) => i % step === 0).slice(0, 15)) report.push(`- [${c.group.slice(0, 30)}] ${c.name}: ${c.nominees.slice(0, 4).join(" / ").slice(0, 130)}`);
   } catch (error) { report.push(`\n## ${url}`, `ERROR ${String(error).split("\n")[0]}`); }
