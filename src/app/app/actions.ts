@@ -7,6 +7,7 @@ import { attempt, Problem, type Result } from "@/server/errors";
 import { limit } from "@/server/limits";
 import * as accounts from "@/server/services/accounts";
 import * as batches from "@/server/services/batches";
+import * as billing from "@/server/services/billing";
 import * as campaigns from "@/server/services/campaigns";
 import * as deliveries from "@/server/services/deliveries";
 import * as workspaces from "@/server/services/workspaces";
@@ -206,4 +207,23 @@ export async function deleteAccountAction(_: Result | null, d: FormData): Promis
   })) as Result;
   if (!r.ok) return r;
   redirect("/");
+}
+
+// ---- Billing ----
+
+export async function checkoutAction(plan: string, interval: string) {
+  return attempt(async () => {
+    const c = await requireRole("owner");
+    if (!c.user.emailVerifiedAt) throw new Problem("Confirm your email address first. Receipts are sent to it.", "forbidden");
+    return billing.checkoutFor(actorOf(c), c.user.email, { plan, interval });
+  });
+}
+export async function previewPlanAction(plan: string, interval: string) {
+  return attempt(async () => billing.previewPlanChange(actorOf(await requireRole("owner")), { plan, interval }));
+}
+export async function changePlanAction(plan: string, interval: string): Promise<Result> {
+  return attempt(async () => billing.changePlan(actorOf(await requireRole("owner")), { plan, interval })) as Promise<Result>;
+}
+export async function portalAction() {
+  return attempt(async () => billing.portalLinks(actorOf(await requireRole("owner"))));
 }

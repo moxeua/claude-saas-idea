@@ -89,23 +89,10 @@ export async function runBatch(actor: Actor, batchId: string, now = new Date()):
       const { campaign } = (await findCampaign(tx, row.campaignId))!;
       const result = checkLeads(input, { ...(await context(tx, actor, campaign, now)), now });
 
-      const known = new Set((await tx.selectDistinct({ e: leads.emailFp, p: leads.personFp }).from(leads).where(eq(leads.campaignId, campaign.id))).flatMap((r) => [r.e, r.p]));
-      const fresh = new Set<string>();
-      let anonymous = 0;
-      for (const l of result.leads) {
-        const key = l.keys.email ?? l.keys.person;
-        if (!key) anonymous++;
-        else if (!known.has(key)) fresh.add(key);
-      }
-      used = (await spend(tx, actor.workspaceId, fresh.size + anonymous, plan, now)).after;
-
-      const rows = result.leads.map((l) => {
-        const id = crypto.randomUUID();
-        return { id, workspaceId: actor.workspaceId, campaignId: campaign.id, clientId: campaign.clientId, batchId, rowNo: l.row, ...columnsFor(l), data: actor.vault.sealJson(dataFor(l), leadPurpose(id)) };
-      });
-      for (let i = 0; i < rows.length; i += 500) await tx.insert(leads).values(rows.slice(i, i + 500));
+      used = await countNew(tx, actor, campaign, result.leads, plan, now);
+      await insertLeads(tx, actor, campaign, batchId, result.leads);
       await tx.delete(batchChunks).where(eq(batchChunks.batchId, batchId));
-      const [done] = await tx.update(batches).set({ status: "checked", checkedAt: now, rowCount: rows.length, passed: result.summary.pass, toCheck: result.summary.check, failed: result.summary.fail }).where(eq(batches.id, batchId)).returning();
+      const [done] = await tx.update(batches).set({ status: "checked", checkedAt: now, rowCount: result.leads.length, passed: result.summary.pass, toCheck: result.summary.check, failed: result.summary.fail }).where(eq(batches.id, batchId)).returning();
       return done!;
     });
   } catch (e) {
@@ -117,6 +104,70 @@ export async function runBatch(actor: Actor, batchId: string, now = new Date()):
   if (used) await warnAboutUsage(actor.workspaceId, used, plan, now);
   await noteActivation(actor.workspaceId, now);
   return batch;
+}
+
+/** Adds people who are new in this campaign to the month's count. */
+async function countNew(tx: Tx, actor: Actor, campaign: Campaign, checked: CheckedLead[], plan: { limit: number; planName: string }, now: Date): Promise<number> {
+  const known = new Set((await tx.selectDistinct({ e: leads.emailFp, p: leads.personFp }).from(leads).where(eq(leads.campaignId, campaign.id))).flatMap((r) => [r.e, r.p]));
+  const fresh = new Set<string>();
+  let anonymous = 0;
+  for (const l of checked) {
+    const key = l.keys.email ?? l.keys.person;
+    if (!key) anonymous++;
+    else if (!known.has(key)) fresh.add(key);
+  }
+  return (await spend(tx, actor.workspaceId, fresh.size + anonymous, plan, now)).after;
+}
+async function insertLeads(tx: Tx, actor: Actor, campaign: Campaign, batchId: string, checked: CheckedLead[]): Promise<void> {
+  const rows = checked.map((l) => {
+    const id = crypto.randomUUID();
+    return { id, workspaceId: actor.workspaceId, campaignId: campaign.id, clientId: campaign.clientId, batchId, rowNo: l.row, ...columnsFor(l), data: actor.vault.sealJson(dataFor(l), leadPurpose(id)) };
+  });
+  for (let i = 0; i < rows.length; i += 500) await tx.insert(leads).values(rows.slice(i, i + 500));
+}
+
+export const API_MAX_LEADS = 500;
+/**
+ * Checks leads that arrive through the API. They are collected in one file per name,
+ * so leads that come in one by one do not fill the campaign with files.
+ */
+export async function checkFromApi(actor: Actor, campaignId: string, fileName: string, input: unknown, now = new Date()): Promise<{ batchId: string; leads: LeadView[] }> {
+  const sent = z.array(leadSchema.omit({ row: true })).min(1, "Send at least one lead.").max(API_MAX_LEADS, `Send up to ${API_MAX_LEADS} leads at a time.`).parse(input);
+  const name = tidy(fileName).slice(0, 200) || "API";
+  const plan = await planLimit(actor.workspaceId);
+  let used = 0;
+  let result: { batchId: string; leads: LeadView[] };
+  try {
+    result = await withWorkspace(actor.workspaceId, async (tx) => {
+      const found = await findCampaign(tx, campaignId);
+      if (!found) throw new Problem("Campaign not found.", "not_found");
+      const { campaign } = found;
+      if (campaign.status !== "active") throw new Problem("This campaign is finished. Reopen it to check more leads.", "conflict");
+      // One caller at a time per campaign, so two requests cannot both start the file.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${campaign.id}, 0))`);
+      const [open] = await tx.select().from(batches).where(and(eq(batches.campaignId, campaign.id), eq(batches.source, "api"), eq(batches.fileName, name))).orderBy(desc(batches.createdAt)).limit(1);
+      const batchId = open?.id ?? (await tx.insert(batches).values({ workspaceId: actor.workspaceId, campaignId: campaign.id, fileName: name, source: "api", status: "checked", checkedAt: now, createdBy: actor.userId }).returning({ id: batches.id }))[0]!.id;
+      const [last] = await tx.select({ n: sql<number>`coalesce(max(${leads.rowNo}), 0)::int` }).from(leads).where(eq(leads.batchId, batchId));
+      if (last!.n + sent.length > MAX_ROWS) throw new Problem(`A file can have up to ${MAX_ROWS.toLocaleString("en-US")} leads. Send a new file name.`, "limit");
+      const rows: Lead[] = sent.map((l, i) => ({ ...l, row: last!.n + i + 1 }));
+      const checked = checkLeads(rows, { ...(await context(tx, actor, campaign, now)), now });
+      used = await countNew(tx, actor, campaign, checked.leads, plan, now);
+      await insertLeads(tx, actor, campaign, batchId, checked.leads);
+      // Compares the new leads with the ones that arrived earlier in the same file.
+      if (last!.n) await recheck(tx, actor, batchId, undefined, now);
+      else await refreshCounts(tx, batchId);
+      await tx.update(batches).set({ checkedAt: now }).where(eq(batches.id, batchId));
+      const stored = await tx.select().from(leads).where(and(eq(leads.batchId, batchId), sql`${leads.rowNo} > ${last!.n}`)).orderBy(asc(leads.rowNo));
+      return { batchId, leads: stored.map((r) => viewLead(actor, r)) };
+    });
+  } catch (e) {
+    if (e instanceof OverLimit) await noteBlocked(actor.workspaceId, plan, now);
+    throw e;
+  }
+  await track("api_check", actor, { leads: sent.length });
+  if (used) await warnAboutUsage(actor.workspaceId, used, plan, now);
+  await noteActivation(actor.workspaceId, now);
+  return result;
 }
 
 function dataFor(l: CheckedLead, before?: LeadData): LeadData {

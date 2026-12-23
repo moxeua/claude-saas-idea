@@ -4,6 +4,7 @@ export const longDate = (d: Date | string) => new Date(d).toLocaleDateString("en
 export const shortDate = (d: Date | string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 export const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 export const period = (d = new Date()) => d.toISOString().slice(0, 7);
+export const nextPeriodStart = (d = new Date()) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1));
 
 /** The end of the last review day, in UTC. The day of delivery does not count. */
 export function reviewDeadline(delivered: Date, days: number, kind: "business" | "calendar"): Date {
