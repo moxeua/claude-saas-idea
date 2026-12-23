@@ -1,19 +1,32 @@
-# Feasibility spike: written before running
+# Feasibility tests, written before running (2026-12-24)
 
-Question: can a browser we run on a server tell, from outside and without any login, whether a real
-business's ad and analytics tags are working, and does it give the same answer every time?
+Candidate: software for "Best of" and readers' choice votes, for local publishers.
 
-Inputs: 24 real sites that advertise (Shopify and other stores, SaaS, local services; US and EU).
-Each site is visited 3 separate times from a data-centre address. Hits to ad and analytics vendors are
-recorded and then stopped, so no site's reports are touched. No forms are submitted and no orders placed.
+## Test 1: last year's winners become this year's ballot
+Why it matters: it is the first session. A publisher pastes last year's winners page and has a ballot, instead of typing 150
+categories.
+Inputs: at least 12 real "Best of" / readers' choice winners pages from real local magazines and newspapers, found by
+searching, not by how easy they look. A robot opens the page and takes the text blocks a person would copy.
 
-| Check | Counts as a pass for a site |
+| Verdict for a page | Meaning |
 |---|---|
-| A. Reads the site | The page loads (no bot wall) and at least one ad or analytics vendor is found with its account ID and a page view hit |
-| B. Reads the container | If the site loads Google Tag Manager, its live version number and its list of tags are read |
-| C. Sees an action | On stores: "add to cart" is pressed and at least one vendor receives an add-to-cart hit |
-| D. Same answer every time | The set of (vendor, account ID) with a page view hit is identical in all 3 visits |
+| usable | At least 80% of the page's categories came through with a right winner, and at most 10% of the rows are junk (menus, adverts, article text) |
+| needs work | Categories come through, but more than 20% are missing or more than 10% are junk |
+| fail | No sensible ballot |
+| no list | The page has no list of winners in its text (a PDF, a picture, a flip book, a wall). Counted and shown, not scored |
 
-Pass bars: A at least 80% of sites. B at least 90% of sites with a container. C at least 70% of stores where the
-button could be pressed. D at least 90% of sites that passed A: below that, a watcher would raise false alarms.
-Fail on A or D means the idea is dropped or reshaped.
+Pass: at least 80% of the scored pages are usable. Verdicts are read by eye from the printed result.
+
+## Test 2: bought and faked votes are caught, honest ones are not
+Why it matters: vote sellers name these contests in their price lists.
+Inputs: a made-up town (this is a simulation, not real voters) with awkward honest people: offices behind one address,
+families on one tablet, a restaurant that emails its customers and gets 300 votes in an hour, relatives abroad, people on a
+VPN. Six ways to cheat, taken from how vote sellers describe their service: a script with many addresses at one private
+domain; throwaway mail services; one Gmail account written forty ways; staff voting again and again on the shop's tablet;
+a click farm abroad behind local addresses; a careful seller: real mailboxes, separate local addresses, spread over days.
+
+Pass, over 200 made-up contests:
+- honest votes wrongly set aside: at most 1%; honest votes sent for a person to check: at most 3%;
+- cheating votes set aside or sent for checking: at least 95% for the first four, at least 90% for the click farm, at least 60%
+  for the careful seller;
+- the rightful winner comes first in at least 95% of contests that somebody tried to cheat.

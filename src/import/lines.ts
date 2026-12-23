@@ -1,0 +1,55 @@
+/** A line of text as it looked on the page it was copied from. */
+export type Line = { text: string; style: string };
+
+const BLOCK = new Set("ADDRESS ARTICLE ASIDE BLOCKQUOTE BR DD DIV DL DT FIGCAPTION FIGURE FOOTER H1 H2 H3 H4 H5 H6 HEADER HR LI MAIN NAV OL P PRE SECTION TABLE TBODY TD TH THEAD TR UL".split(" "));
+const SKIP = new Set("SCRIPT STYLE NOSCRIPT TEMPLATE SVG IFRAME BUTTON SELECT OPTION INPUT TEXTAREA FORM NAV FOOTER VIDEO AUDIO CANVAS IMG PICTURE".split(" "));
+const BOLD = new Set(["B", "STRONG", "TH", "DT"]);
+
+const kind = (text: string) => (/[a-z]/.test(text) ? "" : /[A-Z]{2}/.test(text) ? "^" : "");
+
+/**
+ * Turns copied web content into lines, keeping only what tells headings from entries: the heading level, bold, capitals.
+ * Works on any DOM, so the same code runs in the visitor's browser and in tests.
+ */
+export function linesFromDom(root: Node): Line[] {
+  const lines: Line[] = [];
+  let text = "";
+  let bold = 0;
+  let heading = "";
+  let list = false;
+  const flush = () => {
+    const clean = text.replace(/[\s\u00a0\u200b]+/g, " ").trim();
+    if (clean) lines.push({ text: clean, style: `${heading || (list ? "li" : "p")}${!heading && bold >= clean.length * 0.8 ? "*" : ""}${kind(clean)}` });
+    text = "";
+    bold = 0;
+  };
+  const walk = (node: Node, strong: boolean) => {
+    if (node.nodeType === 3) {
+      const piece = node.nodeValue ?? "";
+      // "Best burger: <b>Joe's</b>" is two things on one line, so a change of weight splits it.
+      if (piece.trim() && text.trim() && !heading && strong !== bold > 0) flush();
+      text += piece;
+      if (strong) bold += piece.replace(/\s+/g, " ").length;
+      return;
+    }
+    if (node.nodeType !== 1 && node.nodeType !== 11 && node.nodeType !== 9) return;
+    const name = node.nodeName.toUpperCase();
+    if (SKIP.has(name) || (node.nodeType === 1 && (node as Element).getAttribute("aria-hidden") === "true")) return;
+    const block = BLOCK.has(name);
+    if (block) flush();
+    const before = [heading, list] as const;
+    if (/^H[1-6]$/.test(name)) heading = name.toLowerCase();
+    if (name === "LI") list = true;
+    const inside = strong || BOLD.has(name);
+    node.childNodes.forEach((child) => walk(child, inside));
+    if (block) flush();
+    [heading, list] = before;
+  };
+  walk(root, false);
+  flush();
+  return lines;
+}
+
+/** Plain text, for example from a document or an email. */
+export const linesFromText = (text: string): Line[] =>
+  text.split(/\r?\n/).map((t) => t.replace(/[\s\u00a0\u200b]+/g, " ").trim()).filter(Boolean).map((t) => ({ text: t, style: `p${kind(t)}` }));
