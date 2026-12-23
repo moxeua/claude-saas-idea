@@ -43,16 +43,22 @@ export function forget(ballotId?: string): void {
   kept.clear();
 }
 
-/** Everything a reader may see. Read from memory for a few seconds, so a rush does not reach the database. */
+/** Everything a reader may see. Read from memory for a few seconds, so a rush does not reach the database. Drafts and practice runs do not exist here. */
 export function loadPublic(publicationSlug: string, slug: string): Promise<PublicBallot | null> {
   const key = `${publicationSlug}/${slug}`;
   const hit = kept.get(key);
   if (hit && hit.until > Date.now()) return hit.value;
   if (kept.size > 500) kept.clear();
-  const value = read(publicationSlug, slug);
+  const value = read(publicationSlug, slug).then((b) => (b && b.ballot.publishedAt && !b.ballot.practiceOf ? b : null));
   kept.set(key, { until: Date.now() + KEEP, value });
   value.catch(() => kept.delete(key));
   return value;
+}
+
+/** The same page for the people who work on it: also drafts and practice runs, never kept. */
+export async function loadPreview(workspaceId: string, publicationSlug: string, slug: string): Promise<PublicBallot | null> {
+  const b = await read(publicationSlug, slug);
+  return b?.ballot.workspaceId === workspaceId ? b : null;
 }
 
 async function read(publicationSlug: string, slug: string): Promise<PublicBallot | null> {

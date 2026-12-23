@@ -241,7 +241,8 @@ export async function placeOrder(token: string, input: { offerId: string; nomine
   const now = new Date();
   const until = new Date(now.getTime() + HOLD_HOURS * 3_600_000);
   const out = await withWorkspace(shop.workspaceId, async (tx) => {
-    // The row lock makes two shops that want the last place take turns.
+    // Two shops that want the last place take turns, also when it is the same category in two offers.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${ballot.id}, 2))`);
     const [offer] = await tx.select().from(offers).where(and(eq(offers.id, id.parse(input.offerId)), eq(offers.ballotId, ballot.id))).for("update");
     if (!offer || !offer.open) throw new Problem("This offer is not on sale any more.", "conflict");
     const [mine] = await tx.select({ n: count() }).from(orders).where(and(eq(orders.shopId, shop.id), eq(orders.status, "reserved"), gt(orders.reservedUntil, now)));

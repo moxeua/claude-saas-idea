@@ -1,54 +1,82 @@
 import { randomUUID } from "node:crypto";
-import { vi } from "vitest";
-
-// Next's request helpers do not exist outside a request.
-vi.mock("next/headers", () => ({ headers: async () => new Headers({ "user-agent": "vitest" }), cookies: async () => ({ get: () => undefined, set: () => {} }) }));
-
-import { emptySpec, type Lead, type Spec } from "@/engine/types";
+import { and, desc, eq } from "drizzle-orm";
+import { DEFAULT_RULES, type Rules } from "@/lib/ballot";
+import { toLocal } from "@/lib/dates";
 import { Vault } from "@/server/crypto";
 import { database } from "@/server/db/client";
-import { emails, users, workspaces } from "@/server/db/schema";
+import { ballots, emails, users, workspaces } from "@/server/db/schema";
+import { mailSettled } from "@/server/email/send";
 import { signUp } from "@/server/services/accounts";
-import { addChunk, runBatch, startBatch } from "@/server/services/batches";
-import { createCampaign, type CampaignInput } from "@/server/services/campaigns";
+import { advance, createBallot, createPublication, getBallot, publishBallot, readTree, saveSetup } from "@/server/services/ballots";
+import { forget, loadPublic, type PublicBallot } from "@/server/services/public";
+import { confirmCode, requestCode, type Visit } from "@/server/services/voting";
 import type { Actor } from "@/server/services/workspaces";
-import { and, desc, eq } from "drizzle-orm";
+import { jar } from "./request";
+
+export { request } from "./request";
 
 export const PASSWORD = "correct horse battery";
+export const DAY = 86_400_000;
+export const HOUR = 3_600_000;
 
-export async function person(name = "Dana", overrides: { workspace?: string; referral?: string } = {}) {
-  const email = `${name.toLowerCase()}-${randomUUID().slice(0, 8)}@seller.test`;
-  const { userId, workspaceId } = await signUp({ name, email, password: PASSWORD, workspace: overrides.workspace ?? `${name} Leads`, referral: overrides.referral });
+export async function person(name = "Dana") {
+  const email = `${name.toLowerCase()}-${randomUUID().slice(0, 8)}@paper.test`;
+  const { userId, workspaceId } = await signUp({ name, email, password: PASSWORD });
   await (await database()).update(users).set({ emailVerifiedAt: new Date() }).where(eq(users.id, userId));
   return { email, userId, workspaceId, actor: await actorFor(workspaceId, userId, name) };
 }
-export async function actorFor(workspaceId: string, userId: string | null = null, name = "Dana"): Promise<Actor> {
+export async function actorFor(workspaceId: string, userId: string | null = null, name = "Dana", role: Actor["role"] = "owner"): Promise<Actor> {
   const [w] = await (await database()).select().from(workspaces).where(eq(workspaces.id, workspaceId));
-  return { workspaceId, userId, name, vault: new Vault(workspaceId, w!.dataKey) };
+  return { workspaceId, userId, name, role, vault: new Vault(workspaceId, w!.dataKey) };
 }
-export const setWorkspace = async (id: string, values: Partial<typeof workspaces.$inferInsert>) => (await database()).update(workspaces).set(values).where(eq(workspaces.id, id));
+export const setWorkspace = async (id: string, values: Partial<typeof workspaces.$inferInsert>) => void (await (await database()).update(workspaces).set(values).where(eq(workspaces.id, id)));
+export const paidPlan = (id: string, plan: "town" | "city" | "county" = "town") => setWorkspace(id, { plan, billingStatus: "active", billingInterval: "year", periodEndsAt: new Date(Date.now() + 200 * DAY) });
 
-export const spec = (values: Partial<Spec> = {}): Spec => ({ ...emptySpec(), ...values });
-export const campaignInput = (values: Partial<CampaignInput> = {}): CampaignInput => ({ name: "Security report Q1", booked: 100, price: 45, cost: 20, billingBasis: "accepted", startsOn: null, endsOn: null, reviewDays: 5, reviewDayKind: "business", autoAccept: true, spec: spec({ countries: ["US"] }), ...values });
-export const campaign = (actor: Actor, values: Partial<CampaignInput> = {}, client = "Northwind Security") => createCampaign(actor, { name: client }, campaignInput(values));
+export const paper = (actor: Actor, name = "Harborton Courier") => createPublication(actor, { name, place: "Harborton", country: "US", region: "TX", timezone: "America/Chicago" });
+export const FOOD = [{ name: "Food", categories: ["Pizza", "Coffee", "Bakery"].map((c) => ({ name: c, nominees: ["Aldo's", "Blue Door", "Corner House"].map((n) => ({ name: `${n} ${c}` })) })) }];
 
-const FIRST = ["Maya", "Jon", "Aisha", "Tom", "Lena", "Carlos", "Priya", "Sam", "Nora", "Felix", "Ines", "Omar"];
-const LAST = ["Keller", "Osei", "Marsh", "Ferrari", "Lindqvist", "Okafor", "Bennett", "Novak", "Ibarra", "Schmidt"];
-/** Invented people on reserved domains, every one different. */
-export function lead(i: number, fields: Lead["fields"] = {}, start = 2): Lead {
-  const first = FIRST[i % FIRST.length]!;
-  const last = `${LAST[i % LAST.length]!}${"abcdefghij"[Math.floor(i / 10) % 10]}${"abcdefghij"[Math.floor(i / 100) % 10]}`;
-  return { row: start + i, fields: { first_name: first, last_name: last, email: `${first}.${last}@company${i}.example`.toLowerCase(), company: `Company ${i} Works`, job_title: "IT Director", country: "United States", ...fields }, answers: {}, extra: {} };
+/** A public ballot with voting open. Times can be moved with `setBallot`. */
+export async function openBallot(actor: Actor, options: { rules?: Partial<Rules>; tree?: { name: string; categories: { name: string; nominees: { name: string }[] }[] }[]; title?: string } = {}) {
+  const publication = await paper(actor, `Paper ${randomUUID().slice(0, 6)}`);
+  const id = await createBallot(actor, { publicationId: publication.id, title: options.title ?? "Best of Harborton", year: 2027, tree: options.tree ?? FOOD, way: "ready" });
+  const rules: Rules = { ...DEFAULT_RULES, nominations: false, minCategories: 1, ...options.rules };
+  const local = (ms: number) => toLocal(new Date(Date.now() + ms), publication.timezone);
+  const first = await getBallot(actor.workspaceId, id);
+  await saveSetup(actor, first.ballot, publication, { title: first.ballot.title, intro: "", slug: "", rules, dates: { nominateFrom: rules.nominations ? local(-HOUR) : "", nominateUntil: rules.nominations ? local(5 * DAY) : "", voteFrom: local(rules.nominations ? 6 * DAY : -HOUR), voteUntil: local(20 * DAY) } });
+  await publishBallot(actor, (await getBallot(actor.workspaceId, id)).ballot, publication);
+  return { id, publication, ...(await seen(actor, id)) };
 }
-export const leadsFrom = (n: number, from = 0) => Array.from({ length: n }, (_, i) => ({ ...lead(from + i), row: i + 2 }));
+export async function seen(actor: Actor, id: string): Promise<{ page: PublicBallot; tree: Awaited<ReturnType<typeof readTree>> }> {
+  const { ballot, publication } = await getBallot(actor.workspaceId, id);
+  forget();
+  return { page: (await loadPublic(publication.slug, ballot.slug))!, tree: await readTree(actor.workspaceId, id) };
+}
+export async function setBallot(id: string, values: Partial<typeof ballots.$inferInsert>) {
+  await (await database()).update(ballots).set(values).where(eq(ballots.id, id));
+  forget();
+}
+/** Closes voting now, as the calendar would. */
+export async function close(actor: Actor, id: string) {
+  await setBallot(id, { voteUntil: new Date(Date.now() - 1_000) });
+  const { ballot, publication } = await getBallot(actor.workspaceId, id);
+  await advance(ballot, publication);
+  return (await getBallot(actor.workspaceId, id)).ballot;
+}
 
-export async function check(actor: Actor, campaignId: string, rows: Lead[], now?: Date) {
-  const id = await startBatch(actor, campaignId, "leads.csv");
-  for (let i = 0; i * 1000 < rows.length; i++) await addChunk(actor, id, i, rows.slice(i * 1000, (i + 1) * 1000));
-  return runBatch(actor, id, now);
+let device = 0;
+export const visit = (over: Partial<Visit> = {}): Visit => ({ opened: Date.now() - 90_000, activeMs: 40_000, device: `device-${++device}-${"x".repeat(8)}`, look: `screen ${device % 40}`, zone: "America/Chicago", ...over });
+export async function codeFor(address: string): Promise<string> {
+  await mailSettled();
+  const [m] = await mailTo(address, "code");
+  return /^(\d{3}) (\d{3})/.exec(m!.subject)!.slice(1).join("");
+}
+export async function vote(page: PublicBallot, email: string, picks: Record<string, string>, over: { visit?: Partial<Visit>; optIn?: boolean; shared?: boolean; names?: Record<string, string> } = {}) {
+  const sent = await requestCode(page, email, { picks, names: over.names ?? {}, visit: visit(over.visit) }, { optIn: over.optIn ?? false, shared: over.shared ?? false });
+  return confirmCode(page, sent.ticket, await codeFor(email.trim().toLowerCase()));
 }
 export async function mailTo(recipient: string, template?: string) {
   return (await database()).select().from(emails).where(and(eq(emails.recipient, recipient), template ? eq(emails.template, template) : undefined)).orderBy(desc(emails.createdAt));
 }
 /** The built-in database answers raw SQL with { rows }, a server with a list. */
 export const rowsOf = <T>(result: unknown): T[] => (Array.isArray(result) ? result : (result as { rows: T[] }).rows) as T[];
+export const clearCookies = () => jar.clear();

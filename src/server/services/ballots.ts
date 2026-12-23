@@ -4,6 +4,7 @@ import { z } from "zod";
 import { DEFAULT_RULES, phaseOf, reservedSlug, rulesLocked, slugFrom, type Phase, type Rules } from "@/lib/ballot";
 import { dayIn, fromLocal, longDate, moment, validZone } from "@/lib/dates";
 import { nameKey } from "@/lib/names";
+import type { Plan } from "@/lib/plans";
 import { SETS, type SetId } from "@/lib/ready";
 import { database, withWorkspace, type Tx } from "../db/client";
 import { ballots, categories, groups, nominees, orders, publications, shops, workspaces } from "../db/schema";
@@ -33,7 +34,7 @@ export const publicationSchema = z.object({
   replyTo: z.string().trim().toLowerCase().max(254).refine((v) => !v || z.email().safeParse(v).success, "Enter a full email address.").transform((v) => v || null).default(null as never),
 });
 
-async function freeSlug(tx: Tx, wanted: string): Promise<string> {
+async function freeSlug(wanted: string): Promise<string> {
   const base = slugFrom(wanted).padEnd(3, "0");
   const db = await database();
   for (let i = 1; i < 200; i++) {
@@ -49,10 +50,11 @@ async function freeSlug(tx: Tx, wanted: string): Promise<string> {
 export async function createPublication(actor: Actor, input: z.input<typeof publicationSchema>): Promise<Publication> {
   const d = publicationSchema.parse(input);
   const { plan } = await planOf(actor.workspaceId);
+  const slug = await freeSlug(d.name);
   return withWorkspace(actor.workspaceId, async (tx) => {
     const [n] = await tx.select({ n: count() }).from(publications);
     if (n!.n >= plan.publications) throw new Problem(`The ${plan.name} plan covers ${plan.publications} ${plan.publications === 1 ? "publication" : "publications"}. Choose a bigger plan to add one.`, "limit");
-    const [row] = await tx.insert(publications).values({ ...d, workspaceId: actor.workspaceId, slug: await freeSlug(tx, d.name) }).returning();
+    const [row] = await tx.insert(publications).values({ ...d, workspaceId: actor.workspaceId, slug }).returning();
     return row!;
   });
 }
@@ -285,8 +287,9 @@ export function missing(ballot: Ballot, tree: TreeGroup[]): string[] {
   return out;
 }
 
-async function checkLive(tx: Tx, workspaceId: string): Promise<void> {
-  const { plan } = await planOf(workspaceId);
+async function checkLive(tx: Tx, plan: Plan): Promise<void> {
+  // Two people who publish in the same second take turns.
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('live:' || current_setting('app.workspace_id')))`);
   const live = await tx.select({ b: ballots }).from(ballots).where(and(isNotNull(ballots.publishedAt), isNull(ballots.winnersAt), isNull(ballots.practiceOf), isNull(ballots.removedAt)));
   if (live.length >= plan.live) throw new Problem(`The ${plan.name} plan covers ${plan.live} open ${plan.live === 1 ? "ballot" : "ballots"} at the same time. Publish the winners of one, or choose a bigger plan.`, "limit");
 }
@@ -298,8 +301,9 @@ export async function publishBallot(actor: Actor, ballot: Ballot, publication: P
   if (w?.s) throw new Problem("This account is paused. Write to support.", "forbidden");
   const problems = missing(ballot, await readTree(actor.workspaceId, ballot.id));
   if (problems.length) throw new Problem(problems[0]!);
+  const { plan } = await planOf(actor.workspaceId);
   await withWorkspace(actor.workspaceId, async (tx) => {
-    await checkLive(tx, actor.workspaceId);
+    await checkLive(tx, plan);
     const names = ballot.rules.nominations ? {} : { namesReadyAt: new Date() };
     await tx.update(ballots).set({ publishedAt: new Date(), ...names }).where(eq(ballots.id, ballot.id));
     await addLine(tx, ballot, "The publisher", "published", { closes: moment(ballot.voteUntil!, publication.timezone) });
@@ -398,6 +402,7 @@ export async function createPoll(actor: Actor, input: { publicationId: string; q
   const answers = unique(input.answers.map((name) => ({ name: name.trim().slice(0, 80) })).filter((a) => a.name));
   if (answers.length < 2) throw new Problem("Give at least two answers.");
   if (answers.length > 12) throw new Problem("Give at most 12 answers.");
+  const { plan } = await planOf(actor.workspaceId);
   const out = await withWorkspace(actor.workspaceId, async (tx) => {
     const [p] = await tx.select().from(publications).where(eq(publications.id, z.uuid().parse(input.publicationId)));
     if (!p) throw new Problem("This publication does not exist.", "not_found");
@@ -405,7 +410,7 @@ export async function createPoll(actor: Actor, input: { publicationId: string; q
     const now = new Date();
     if (!until || until.getTime() < now.getTime() + 600_000) throw new Problem("Choose an end that is at least ten minutes away.");
     if (until.getTime() > now.getTime() + 60 * DAY) throw new Problem("A poll can run for up to 60 days.");
-    await checkLive(tx, actor.workspaceId);
+    await checkLive(tx, plan);
     const rules: Rules = { ...DEFAULT_RULES, nominations: false, minCategories: 1, places: 1, showVotes: true, showBought: false, showAdvertisers: false };
     const [row] = await tx.insert(ballots).values({ workspaceId: actor.workspaceId, publicationId: p.id, kind: "poll", title: question, year: Number(dayIn(p.timezone).slice(0, 4)), slug: await ballotSlug(tx, p.id, question), rules, voteFrom: now, voteUntil: until, publishedAt: now, namesReadyAt: now }).returning();
     await writeTree(tx, actor.workspaceId, row!.id, [{ name: "Poll", categories: [{ name: question, nominees: answers }] }], "staff");

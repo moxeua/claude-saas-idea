@@ -174,10 +174,11 @@ export async function removeName(actor: Pick<Actor, "workspaceId">, ballot: Ball
   });
   forget(ballot.id);
 }
+/** A name taken off by mistake can come back while people still vote. Its votes were kept all along. */
 export async function restoreName(actor: Actor, ballot: Ballot, nomineeId: string): Promise<void> {
-  mustBeEarly(ballot);
+  if (phaseOf(ballot) !== "vote") mustBeEarly(ballot);
   await withWorkspace(actor.workspaceId, async (tx) => {
-    const [row] = await tx.update(nominees).set({ status: "approved", removedReason: null }).where(and(eq(nominees.id, id.parse(nomineeId)), eq(nominees.ballotId, ballot.id), eq(nominees.status, "removed"))).returning({ c: nominees.categoryId });
+    const [row] = await tx.update(nominees).set({ status: "approved", removedReason: null, removedAfterOpening: false }).where(and(eq(nominees.id, id.parse(nomineeId)), eq(nominees.ballotId, ballot.id), eq(nominees.status, "removed"))).returning({ c: nominees.categoryId });
     if (row && ballot.publishedAt) await addLine(tx, ballot, "The publisher", "restored", { category: await categoryName(tx, row.c) });
   });
   forget(ballot.id);

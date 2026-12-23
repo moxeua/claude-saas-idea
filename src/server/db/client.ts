@@ -1,4 +1,5 @@
 import "server-only";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { sql } from "drizzle-orm";
@@ -16,6 +17,8 @@ interface Handle {
   close: () => Promise<void>;
 }
 
+/** Set while a transaction is open. A second connection asked for inside one can wait for itself forever. */
+const inside = new AsyncLocalStorage<boolean>();
 const store = globalThis as unknown as { __fairestDb?: Promise<Handle> };
 
 async function open(): Promise<Handle> {
@@ -47,6 +50,7 @@ function handle(): Promise<Handle> {
 
 /** For tables that are not tied to one workspace. Use withWorkspace for customer data. */
 export async function database(): Promise<Database> {
+  if (inside.getStore() && process.env.NODE_ENV !== "production") throw new Error("database() was called inside a transaction. Use the transaction, or do it before or after.");
   return (await handle()).db;
 }
 
@@ -63,11 +67,11 @@ export async function closeDatabase() {
 export async function withWorkspace<T>(workspaceId: string, run: (tx: Tx) => Promise<T>): Promise<T> {
   if (!/^[0-9a-f-]{36}$/i.test(workspaceId)) throw new Error("Not a workspace id");
   const db = await database();
-  return db.transaction(async (tx) => {
+  return inside.run(true, () => db.transaction(async (tx) => {
     await tx.execute(sql`select set_config('app.workspace_id', ${workspaceId}, true)`);
     await tx.execute(sql`set local role fairest_app`);
     return run(tx);
-  });
+  }));
 }
 
 /** Applies the missing files in one transaction. A second process that starts at the same time waits, then finds nothing to do. */

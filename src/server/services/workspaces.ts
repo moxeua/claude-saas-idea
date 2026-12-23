@@ -39,7 +39,7 @@ export async function inviteMember(actor: Actor, input: { email: string; role: s
   const db = await database();
   const [workspace] = await db.select().from(workspaces).where(eq(workspaces.id, actor.workspaceId));
   const { members, invites: open } = await listMembers(actor.workspaceId);
-  if (members.some((m) => m.email === email)) throw new Problem("That person is already in the workspace.", "conflict");
+  if (members.some((m) => m.email === email)) throw new Problem("That person is already on the account.", "conflict");
   const plan = entitlement(workspace!).plan;
   const waiting = open.filter((i) => i.expiresAt > new Date() && i.email !== email).length;
   if (members.length + waiting >= plan.people) throw new Problem(`The ${plan.name} plan covers ${plan.people} ${plan.people === 1 ? "person" : "people"}. Choose a bigger plan to add someone.`, "limit");
@@ -69,10 +69,10 @@ export async function removeMember(actor: Actor, userId: string): Promise<void> 
 async function guardLastOwner(workspaceId: string, userId: string, next: Role | null) {
   const db = await database();
   const [member] = await db.select().from(memberships).where(and(eq(memberships.workspaceId, workspaceId), eq(memberships.userId, userId)));
-  if (!member) throw new Problem("That person is not in the workspace.", "not_found");
+  if (!member) throw new Problem("That person is not on the account.", "not_found");
   if (member.role !== "owner" || next === "owner") return;
   const [others] = await db.select({ n: count() }).from(memberships).where(and(eq(memberships.workspaceId, workspaceId), eq(memberships.role, "owner"), ne(memberships.userId, userId)));
-  if (!others!.n) throw new Problem("A workspace needs at least one owner.", "conflict");
+  if (!others!.n) throw new Problem("An account needs at least one owner.", "conflict");
 }
 
 export async function updateWorkspace(actor: Actor, name: string): Promise<void> {
@@ -84,8 +84,8 @@ export async function updateWorkspace(actor: Actor, name: string): Promise<void>
 export async function deleteWorkspace(actor: Actor, confirmName: string): Promise<void> {
   const db = await database();
   const [workspace] = await db.select().from(workspaces).where(eq(workspaces.id, actor.workspaceId));
-  if (!workspace) throw new Problem("The workspace is already gone.", "not_found");
-  if (confirmName.trim() !== workspace.name) throw new Problem("Type the workspace name exactly as shown.");
+  if (!workspace) throw new Problem("The account is already gone.", "not_found");
+  if (confirmName.trim() !== workspace.name) throw new Problem("Type the account name exactly as shown.");
   if (workspace.paddleSubscriptionId && (workspace.billingStatus === "active" || workspace.billingStatus === "past_due") && !workspace.cancelsAt) throw new Problem("Cancel the subscription under Plan and payment first, so you are not charged again.", "conflict");
   // Links to a public ballot keep working, but only say that it was removed.
   const paths = await withWorkspace(actor.workspaceId, (tx) => tx.select({ pub: publications.slug, slug: ballots.slug }).from(ballots).innerJoin(publications, eq(publications.id, ballots.publicationId)).where(isNotNull(ballots.publishedAt)));

@@ -71,7 +71,9 @@ export function inventVoters(categories: { id: string; names: string[] }[], area
   { const c = at(2); const win: [string, string] = [c.id, weakest(c)]; const from = when(Math.floor(days * 0.6)); for (let i = 0; i < Math.round(total * 0.045); i++) { const v = voter("farm", inside(from + r() * 40 * HOUR), win); v.picks = { [win[0]]: win[1] }; v.mail.shape = "aaaaaaaaaaa9999"; v.net = { address: `res${i}`, country: r() < 0.1 ? "IN" : area.country, region: pick(AWAY[area.country ?? ""] ?? ["XX"]), zone: area.zone, hosting: r() < 0.15 }; v.device.zone = r() < 0.92 ? "Asia/Dhaka" : area.zone; v.device.look = `look${i % 9}`; out.push(v); } }
   // This one wins: enough votes, spread over days, from ordinary connections, with other categories filled in.
   { const c = at(3); const win: [string, string] = [c.id, weakest(c)]; const from = when(Math.floor(days * 0.55)); const need = Math.max(30, Math.round(lead(c) * 1.25)); for (let i = 0; i < need; i++) { const v = voter("patient", inside(from + r() * 70 * HOUR), win); for (let k = 0; k < 3; k++) { const o = pick(open); if (o.id !== win[0]) v.picks[o.id] = choose(o); } v.activeMs = Math.round(15_000 + r() * 40_000); out.push(v); } }
-  return out;
+  // The patient seller needs as many as it takes, so ordinary readers make room and the total stays exact.
+  let extra = out.length - total;
+  return out.filter((v) => v.kind !== "reader" || extra-- <= 0);
 }
 function zoneHours(zone: string, at: number): number {
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", day: "numeric", hour: "numeric" }).formatToParts(at).map((x) => [x.type, Number(x.value)]));

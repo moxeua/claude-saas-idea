@@ -56,7 +56,9 @@ export function tally(rows: Row[], paper: Map<string, number>, order: string[], 
     const own = byCategory.get(id)!;
     const live = own.filter((r) => !r.removed);
     const removed = own.filter((r) => r.removed).reduce((s, r) => s + r.votes, 0);
-    const names = [...new Set(live.map((r) => r.nominee))];
+    // Names that share a place stand in alphabetical order.
+    const nameOf = new Map(live.map((r) => [r.nominee, r.name]));
+    const names = [...nameOf.keys()];
     const sum = (test: (r: Row) => boolean) => new Map(names.map((n) => [n, live.filter((r) => r.nominee === n && test(r)).reduce((s, r) => s + r.votes, 0)]));
     const counted = sum((r) => finalStatus(r.status, r.decision) === "counted");
     const held = sum((r) => finalStatus(r.status, r.decision) === "check");
@@ -75,7 +77,7 @@ export function tally(rows: Row[], paper: Map<string, number>, order: string[], 
     out.votes.held += total(held);
     out.votes.aside += total(aside);
     out.votes.removed += removed;
-    out.categories.push({ id, votes: total(counted), removed, winners: ranked.map((w) => ({ place: w.place as 1 | 2 | 3, nomineeId: w.id, votes: counted.get(w.id) ?? 0, paper: paper.get(w.id) ?? 0 })) });
+    out.categories.push({ id, votes: total(counted), removed, winners: ranked.sort((a, b) => a.place - b.place || nameOf.get(a.id)!.localeCompare(nameOf.get(b.id)!, "en")).map((w) => ({ place: w.place as 1 | 2 | 3, nomineeId: w.id, votes: counted.get(w.id) ?? 0, paper: paper.get(w.id) ?? 0 })) });
   }
   return out;
 }

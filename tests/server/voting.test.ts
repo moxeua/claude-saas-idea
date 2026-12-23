@@ -1,5 +1,5 @@
 import { eq, sql } from "drizzle-orm";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { actorFor, clearCookies, close, codeFor, FOOD, mailTo, openBallot, paidPlan, person, request, rowsOf, seen, setBallot, visit, vote } from "./helpers";
 import { database } from "@/server/db/client";
 import { picks, tickets, voters } from "@/server/db/schema";
@@ -9,7 +9,7 @@ import { checkReceipt, confirmCode, confirmLink, keepKey, knownVoter, requestCod
 import type { Actor } from "@/server/services/workspaces";
 
 let actor: Actor;
-beforeAll(async () => {
+beforeEach(async () => {
   const p = await person();
   await paidPlan(p.workspaceId, "county");
   actor = p.actor;
