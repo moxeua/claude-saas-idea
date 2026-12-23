@@ -2,7 +2,7 @@ import "server-only";
 import { and, count, desc, eq, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
 import { cleanEmail, parseEmail } from "@/engine/email";
-import { entitlement } from "@/lib/plans";
+import { CURRENCIES, entitlement } from "@/lib/plans";
 import { newToken, sha256, type Vault } from "../crypto";
 import { database, withWorkspace } from "../db/client";
 import { apiKeys, auditLog, batchChunks, invites, leads, lists, memberships, users, workspaces, type Role } from "../db/schema";
@@ -78,7 +78,7 @@ async function guardLastOwner(workspaceId: string, userId: string, next: Role | 
 
 export const workspaceSettingsSchema = z.object({
   name: z.string().trim().min(1, "Enter a name.").max(80),
-  currency: z.enum(["USD", "EUR", "GBP", "CAD", "AUD", "INR", "ILS", "CHF", "SEK", "NZD", "SGD", "ZAR"]),
+  currency: z.enum(CURRENCIES),
   retentionDays: z.coerce.number().int().min(7, "Keep data for at least 7 days.").max(365, "Keep data for at most 365 days."),
 });
 export async function updateWorkspace(actor: Actor, input: z.input<typeof workspaceSettingsSchema>): Promise<void> {

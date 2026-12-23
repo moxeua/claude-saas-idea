@@ -77,3 +77,5 @@ export function entitlement(state: PlanState, now = new Date()): Entitlement {
 
 export const money = (cents: number, currency = "USD") =>
   new Intl.NumberFormat("en-US", { style: "currency", currency, minimumFractionDigits: cents % 100 === 0 ? 0 : 2 }).format(cents / 100);
+
+export const CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "INR", "ILS", "CHF", "SEK", "NZD", "SGD", "ZAR"] as const;

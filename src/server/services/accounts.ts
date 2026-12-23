@@ -136,6 +136,13 @@ export async function resetPassword(token: string, password: string): Promise<{ 
   return { userId: row.userId };
 }
 
+export async function updateProfile(userId: string, input: { name: string; tips: boolean }): Promise<void> {
+  await (await database())
+    .update(users)
+    .set({ name: signupSchema.shape.name.parse(input.name), tipsOptOut: !input.tips })
+    .where(eq(users.id, userId));
+}
+
 export async function changePassword(userId: string, sessionId: string, current: string, next: string): Promise<void> {
   const db = await database();
   const [user] = await db.select().from(users).where(eq(users.id, userId));

@@ -305,7 +305,7 @@ export async function listRefusals(actor: Actor, campaignId?: string) {
       .leftJoin(deliveries, eq(deliveries.id, leads.deliveryId))
       .where(and(eq(leads.status, "refused"), campaignId ? eq(leads.campaignId, campaignId) : undefined))
       .orderBy(sql`case ${leads.response} when 'open' then 0 when 'disputed' then 1 else 2 end`, desc(leads.refusedAt), asc(leads.rowNo))
-      .limit(1_000);
+      .limit(campaignId ? 5_000 : 1_000);
     return rows.map((r) => ({ ...viewLead(actor, r.lead), campaign: r.campaign, client: r.client, deliveryNumber: r.number }));
   });
 }

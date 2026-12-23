@@ -88,7 +88,7 @@ export function judgeRefusal(reason: RefusalReason, lead: Pick<CheckedLead, "fin
   }
   if (!rules.some((r) => activeRules.has(r))) return { standing: "outside_spec", explanation: `The spec has no rule about this (${REFUSAL_REASONS[reason].label.toLowerCase()}).` };
   if (other) return { standing: "supported", explanation: `The stated reason does not hold, but the lead breaks another rule: ${other.message}` };
-  return { standing: "not_supported", explanation: `The lead meets this part of the spec (${list([...new Set(rules.filter((r) => activeRules.has(r)).map((r) => RULE_LABELS[r].toLowerCase()))])}: no problem found).` };
+  return { standing: "not_supported", explanation: `The file was checked for this (${list([...new Set(rules.filter((r) => activeRules.has(r)).map((r) => RULE_LABELS[r].toLowerCase()))])}), and the lead passed.` };
 }
 
 export interface ReportRow {

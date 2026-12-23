@@ -78,6 +78,9 @@ export const requireContext = cache(async (): Promise<Context> => {
   return { user, workspace, role: chosen.role, plan: entitlement(workspace), vault: new Vault(workspace.id, workspace.dataKey), actor: user.name || user.email };
 });
 
+/** What the services need, taken from the signed-in context. */
+export const actorOf = (c: Context) => ({ workspaceId: c.workspace.id, vault: c.vault, userId: c.user.id, name: c.actor });
+
 export async function requireRole(...roles: Role[]): Promise<Context> {
   const context = await requireContext();
   if (!roles.includes(context.role)) throw new Problem("Your role does not allow this. Ask an owner or admin of the workspace.", "forbidden");

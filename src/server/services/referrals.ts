@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { longDate } from "@/lib/dates";
 import { REFERRAL_LEADS, REFERRAL_MONTHS } from "@/lib/plans";
 import { database } from "../db/client";
@@ -21,4 +21,12 @@ export async function noteActivation(workspaceId: string, now = new Date()): Pro
     if (rows.length) for (const o of await ownerEmails(id)) await sendEmail(o.email, "referralJoined", { leads: REFERRAL_LEADS, until: longDate(until) }, { workspaceId: id });
   }
   await track("referral_joined", { workspaceId: first.referredBy });
+}
+
+export async function countReferred(workspaceId: string): Promise<{ joined: number; active: number }> {
+  const [row] = await (await database())
+    .select({ joined: sql<number>`count(*)::int`, active: sql<number>`count(${workspaces.activatedAt})::int` })
+    .from(workspaces)
+    .where(eq(workspaces.referredBy, workspaceId));
+  return row!;
 }

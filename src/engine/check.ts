@@ -294,7 +294,7 @@ function checkOne(source: Lead, context: CheckContext, now: Date, dateOrder: "md
       const low = min ?? 1;
       const high = max ?? Number.POSITIVE_INFINITY;
       if (!range) add(w, "employees", "check", "employees", `Could not read ${quote(f.employees)} as a company size.`);
-      else if (range.max < low || range.min > high) add(w, "employees", "fail", "employees", `${quote(f.employees)} is outside ${rangeText(min, max)}.`);
+      else if (range.max < low || range.min > high) add(w, "employees", "fail", "employees", `${quote(f.employees)} employees. The spec asks for ${rangeText(min, max)}.`);
       else if (range.min < low || range.max > high) add(w, "employees", "check", "employees", `${quote(f.employees)} only partly fits ${rangeText(min, max)}.`);
     }
   } else if ((min !== null || max !== null) && !spec.required.includes("employees")) add(w, "employees", "check", "employees", "The company size is empty, so it cannot be compared with the spec.");
