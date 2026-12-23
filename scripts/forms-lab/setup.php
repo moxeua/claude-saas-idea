@@ -32,7 +32,9 @@ else $shortcodes['forminator'] = "[forminator_form id=\"$form\"]";
 
 $shortcodes['ninja-forms'] = '[ninja_form id="1"]';
 
-$frm = FrmForm::create(['name' => 'Contact', 'form_key' => 'lab', 'status' => 'published', 'options' => ['success_msg' => 'Your message was sent', 'ajax_submit' => 0, 'show_title' => 0]]);
+// Formidable makes its tables on the first visit to the admin pages.
+FrmAppController::install();
+$frm = FrmForm::create(['name' => 'Contact', 'form_key' => 'lab', 'description' => '', 'status' => 'published', 'options' => ['success_msg' => 'Your message was sent', 'ajax_submit' => 0, 'show_title' => 0]]);
 foreach ([['Name', 'text'], ['Email', 'email'], ['Message', 'textarea']] as $i => [$name, $type])
     FrmField::create(array_merge(FrmFieldsHelper::setup_new_vars($type, $frm), ['name' => $name, 'field_order' => $i, 'required' => $type === 'email']));
 $shortcodes['formidable'] = "[formidable id=\"$frm\"]";

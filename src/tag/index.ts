@@ -62,7 +62,7 @@ function start(key: string, home: string, dial: string, waits: boolean) {
     const same = `${people.e ?? people.p}`;
     if (Date.now() - (sent.get(same) ?? 0) < 10_000) return;
     sent.set(same, Date.now());
-    const go = () => post({ e: "lead", ...people, m: memory, f: filled.form, h: how, a: waits ? "granted" : "unknown", ...(cookie("_fbp") && { b: cookie("_fbp") }), ...(cookie("_fbc") && { c: cookie("_fbc") }) });
+    const go = () => post({ t: "lead", ...people, m: memory, f: filled.form, w: how, a: waits ? "granted" : "unknown", ...(cookie("_fbp") && { b: cookie("_fbp") }), ...(cookie("_fbc") && { c: cookie("_fbc") }) });
     if (allowed) go(); else queued.push(go);
   };
 
@@ -140,7 +140,7 @@ function start(key: string, home: string, dial: string, waits: boolean) {
     if (!forms.length || !allowed) return;
     const mark = `${NAME}:${location.pathname}`;
     try { if (sessionStorage.getItem(mark)) return; sessionStorage.setItem(mark, "1"); } catch { return; }
-    post({ e: "seen", p: location.pathname, f: forms, a: memory.l?.c ? CLICK_IDS[memory.l.c] : undefined });
+    post({ t: "seen", f: forms, u: location.pathname, ...(memory.l?.c && { a: CLICK_IDS[memory.l.c] }) });
   };
   if (allowed) settle();
   const later = () => setTimeout(seen, 2500);

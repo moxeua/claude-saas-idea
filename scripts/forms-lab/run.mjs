@@ -39,9 +39,9 @@ for (const [plugin, thanks] of Object.entries(PLUGINS)) {
     await area.locator("button:visible, input[type=submit]:visible, input[type=button]:visible").last().click();
     row.form = await page.getByText(thanks).first().waitFor({ timeout: 15000 }).then(() => "sent", () => "NO THANK-YOU MESSAGE");
     await page.waitForTimeout(1500);
-    const leads = got.filter((g) => g.e === "lead" && g.g === sha(`analab@gmail.com`) && g.m?.k?.gclid?.[0] === click);
+    const leads = got.filter((g) => g.t === "lead" && g.g === sha(`analab@gmail.com`) && g.m?.k?.gclid?.[0] === click);
     row.tag = leads.length === 1 && leads[0].e.length === 64 ? "matched" : `${leads.length} matching`;
-    row.how = leads[0]?.h;
+    row.how = leads[0]?.w;
     row.name = leads[0]?.f?.id;
     row.leaked = got.some((g) => /ana\.?lab/i.test(JSON.stringify(g)));
   } catch (error) { row.error = String(error).split("\n")[0].slice(0, 160); }
