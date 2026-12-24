@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { readdirSync, readFileSync } from "node:fs";
 import jsQR from "jsqr";
 import { ballotPath, expect, fine, goPublic, linkIn, mail, openVoting, PAPER, pasteList, signIn, somebody, test, unique } from "./helpers";
 
@@ -9,9 +10,13 @@ test("the evening of the count: held voters, second looks, first places, the win
   await page.getByRole("link", { name: "Go to the count" }).click();
   await expect(page.getByRole("heading", { name: "Finish the count" })).toBeVisible();
   await fine(page, "count before the lock");
-  // AC62: nothing on any screen says who is ahead.
+  // AC62: nothing on any screen says who is ahead. The form for paper votes has every name, in the order of the ballot.
   const names = ["Slate Street Pizza", "Two Geese Bakery", "Dunmore Plumbing"];
-  for (const name of names) expect(await page.content()).not.toContain(name);
+  const quiet = async () => {
+    const text = await page.locator("main").evaluate((main) => { const copy = main.cloneNode(true) as HTMLElement; copy.querySelectorAll("form").forEach((f) => f.remove()); return copy.textContent ?? ""; });
+    for (const name of names) expect(text).not.toContain(name);
+  };
+  await quiet();
   const reader = await somebody(browser);
   await reader.page.goto(`${PAPER}/best-holiday-shopping/count`);
   await expect(reader.page.getByText(/Nobody can see who is ahead until the count is finished/)).toBeVisible();
@@ -30,12 +35,38 @@ test("the evening of the count: held voters, second looks, first places, the win
     await page.getByRole("button", { name: "Count", exact: true }).click();
     await page.goBack();
   }
+  // Ballots from the print edition: only whole numbers, and a slip of the finger leaves the saved ones alone.
+  const category = page.locator("form details").first();
+  await category.locator("summary").click();
+  const total = category.getByRole("textbox").first();
+  const savePaper = page.getByRole("button", { name: "Save paper votes" });
+  await total.fill("12");
+  await savePaper.click();
+  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
+  for (const slip of ["-12", "2.5", "twelve"]) {
+    await total.fill(slip);
+    await savePaper.click();
+    await expect(page.getByText(`“${slip}” is not a number of votes`)).toBeVisible();
+  }
+  await page.reload();
+  await category.locator("summary").click();
+  await expect(total).toHaveValue("12");
+
   // AC69: one mail to voters of every first place and to others drawn by the same lot, once.
   await page.getByRole("button", { name: "Ask the voters of every first place" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Send the mails" }).click();
   await expect(page.getByRole("button", { name: "Ask the voters of every first place" })).toHaveCount(0);
   await fine(page, "first places asked");
-  for (const name of names) expect(await page.content()).not.toContain(name);
+  await quiet();
+  await expect(savePaper).toHaveCount(0);
+
+  // One of those voters opens the mail and answers.
+  await expect.poll(asked).toBeTruthy();
+  await reader.page.goto(linkIn(await mail(asked()!, "look"), "/look"));
+  await expect(reader.page.getByRole("heading", { name: "Did you vote in Best Holiday Shopping?" })).toBeVisible();
+  await fine(reader.page, "the question to a voter");
+  await reader.page.getByRole("button", { name: "Yes, that was me" }).click();
+  await expect(reader.page.getByRole("heading", { name: "Thank you" })).toBeVisible();
   await page.getByRole("button", { name: "Finish the count" }).click();
   // Finishing now is allowed, but nobody does it without knowing, and readers are told.
   await expect(page.getByRole("dialog").getByText(/If you finish now, their answers are lost/)).toBeVisible();
@@ -54,10 +85,17 @@ test("the evening of the count: held voters, second looks, first places, the win
   await expect(reader.page.getByText(/the publisher finished the count before their two days to answer were over, so there is no result/)).toBeVisible();
   expect(reader.problems).toEqual([]);
 
+  // Too late to answer now.
+  await reader.page.goto(linkIn(await mail(asked()!, "look"), "/look"));
+  await expect(reader.page.getByRole("heading", { name: "The count is finished" })).toBeVisible();
+
   // The lists can be downloaded, and every vote can be added up again.
   const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "All votes added up" }).click()]);
   expect(file.suggestedFilename()).toMatch(/\.csv$/);
 });
+
+/** The address of a voter who got "Did you vote?" for this ballot. The demo's older ballots have such mails too. */
+const asked = () => /-look-(.+)\.html$/.exec(readdirSync(".data/e2e-mail").filter((f) => f.includes("-look-")).sort().findLast((f) => readFileSync(`.data/e2e-mail/${f}`, "utf8").includes("Best Holiday Shopping")) ?? "")?.[1];
 
 test("AC15, AC17 and AC36: a business claims its page, orders a bigger entry, and it shows once it is paid", async ({ page, browser }) => {
   test.setTimeout(120_000);

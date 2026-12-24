@@ -13,7 +13,7 @@ export function SecondLook({ v, s, title, paper, late, answered }: { v: string; 
   return (
     <>
       <h1 className="text-3xl">Did you vote in {title}?</h1>
-      <p className="mt-3 text-lg">{paper} asks some voters again, picked from both sides of a close race. Your answer helps to tell real readers from bought votes. It does not show whom you chose, and nobody will write to you again.</p>
+      <p className="mt-3 text-lg">{paper} asks many voters this after voting closes, whomever they voted for. Your answer helps to tell real readers from bought votes. It does not show whom you chose, and you get no more mail about this ballot.</p>
       {answered && <Notice className="mt-5">You answered already. You can change your answer.</Notice>}
       {error && <Notice className="mt-5" kind="problem" live>{error}</Notice>}
       <div className="mt-6 flex flex-wrap gap-3">

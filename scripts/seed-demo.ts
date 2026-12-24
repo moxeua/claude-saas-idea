@@ -33,7 +33,7 @@ const courier = await townPaper(actor);
 const year = new Date(now).getUTCFullYear();
 
 const ids = [await townBallot(actor, courier, { title: `Best of Quillhaven ${year - 1}`, year: year - 1, opens: now - 400 * DAY, days: 14, voters: 1_800, seed: 5, clock }),
-  await townBallot(actor, courier, { title: "Best Holiday Shopping", year, opens: now - 15 * DAY, days: 14, voters: 1_500, seed: 21, clock, until: "settle", rules: { nominations: false } }),
+  await townBallot(actor, courier, { title: "Best Holiday Shopping", year, opens: now - 15 * DAY, days: 14, voters: 1_500, seed: 21, clock, until: "settle", rules: { nominations: false, paper: "counted" } }),
   await townBallot(actor, courier, { title: `Best of Quillhaven ${year + 1}`, year: year + 1, opens: now - 9 * DAY, days: 21, voters: 2_600, seed: 8, clock, until: "vote", now })];
 // Visits that fit the voters: of ten who open the page, four confirm a vote.
 for (const id of ids) await db.execute(sql`
