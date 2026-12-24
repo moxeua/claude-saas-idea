@@ -15,6 +15,7 @@ import { emailField } from "./accounts";
 import { forget, hold, type Ballot, type PublicBallot } from "./public";
 import { addLine, resultMark } from "./record";
 import { ownerEmails } from "./usage";
+import { listOf } from "./voting";
 import type { Actor } from "./workspaces";
 
 export interface NameRow {
@@ -64,6 +65,12 @@ export async function mustNotBeBarred(tx: Tx, categoryId: string, names: string[
   if (!names.length) return;
   const [barred] = await tx.select({ name: nominees.name }).from(nominees).where(and(eq(nominees.categoryId, categoryId), eq(nominees.removedBy, "fairest"), inArray(nominees.nameKey, names.map(nameKey)))).limit(1);
   if (barred) throw new Problem(`${barred.name}: ${TAKEN_OFF}`, "conflict");
+}
+/** The same for a whole list of categories: one that was deleted and written again is still the same category to a reader. */
+export async function mustNotReturn(tx: Tx, ballotId: string, tree: { categories: { id?: string; name: string; nominees: { name: string }[] }[] }[]): Promise<void> {
+  const barred = await tx.select({ name: nominees.name, key: nominees.nameKey, id: categories.id, category: categories.name }).from(nominees).innerJoin(categories, eq(categories.id, nominees.categoryId)).where(and(eq(nominees.ballotId, ballotId), eq(nominees.removedBy, "fairest")));
+  if (!barred.length) return;
+  for (const c of tree.flatMap((g) => g.categories)) for (const b of barred) if ((c.id === b.id || nameKey(c.name) === nameKey(b.category)) && c.nominees.some((n) => nameKey(n.name) === b.key)) throw new Problem(`${b.name}: ${TAKEN_OFF}`, "conflict");
 }
 function mustBeEarly(ballot: Ballot) {
   if (!early.includes(phaseOf(ballot))) throw new Problem("Voting has opened, so the names stay as they are. A name can still be taken off with a reason.", "conflict");
@@ -168,25 +175,32 @@ export async function mergeNames(actor: Actor, ballot: Ballot, into: string, fro
   });
 }
 
-/** Moves a name to another category. A reader who already chose there keeps that choice. */
-export async function moveName(actor: Actor, ballot: Ballot, nomineeId: string, categoryId: string): Promise<void> {
-  await withWorkspace(actor.workspaceId, async (tx) => {
+/**
+ * Moves a name to another category. A reader has one nomination there, so whoever already named somebody else keeps that, and the one that
+ * would move is lost. Without `sure` nothing moves when that happens to anybody, and the number comes back to be asked about.
+ */
+export async function moveName(actor: Actor, ballot: Ballot, nomineeId: string, categoryId: string, sure = false): Promise<{ lost: number }> {
+  const lost = await withWorkspace(actor.workspaceId, async (tx) => {
     mustBeEarly(await hold(tx, ballot));
     const [me] = await tx.select().from(nominees).where(and(eq(nominees.id, id.parse(nomineeId)), eq(nominees.ballotId, ballot.id)));
     const [to] = await tx.select().from(categories).where(and(eq(categories.id, id.parse(categoryId)), eq(categories.ballotId, ballot.id)));
     if (!me || !to) throw new Problem("This name or category does not exist.", "not_found");
-    if (me.categoryId === to.id) return;
+    if (me.categoryId === to.id) return 0;
     if (me.removedBy === "fairest") throw new Problem(TAKEN_OFF, "conflict");
     await mustNotBeBarred(tx, to.id, [me.name]);
     let [there] = await tx.select({ id: nominees.id }).from(nominees).where(and(eq(nominees.categoryId, to.id), eq(nominees.nameKey, me.nameKey), inArray(nominees.status, ["proposed", "approved"])));
+    const [taken] = listOf<{ n: number }>(await tx.execute(sql`select count(*)::int as n from picks p where p.nominee_id = ${me.id} and exists (select from picks q where q.voter_id = p.voter_id and q.category_id = ${to.id} and q.day = p.day and q.nominee_id is distinct from ${there?.id ?? null}::uuid)`));
+    if (taken!.n && !sure) return taken!.n;
     there ??= (await tx.insert(nominees).values({ workspaceId: me.workspaceId, ballotId: me.ballotId, categoryId: to.id, name: me.name, nameKey: me.nameKey, status: me.status === "removed" ? "proposed" : me.status, source: me.source, shopId: me.shopId, about: me.about, link: me.link, imageId: me.imageId }).returning({ id: nominees.id }))[0]!;
     await tx.execute(sql`insert into picks (ballot_id, workspace_id, voter_id, category_id, nominee_id, day, created_at) select ballot_id, workspace_id, voter_id, ${to.id}, ${there.id}, day, created_at from picks where nominee_id = ${me.id} on conflict do nothing`);
     await tx.delete(picks).where(eq(picks.nomineeId, me.id));
     await tx.update(orders).set({ nomineeId: there.id, categoryId: to.id }).where(eq(orders.nomineeId, me.id));
     await tx.update(nominees).set({ status: "merged", mergedInto: null }).where(eq(nominees.id, me.id));
     if (ballot.publishedAt) await addLine(tx, ballot, "The publisher", "moved", { from: await categoryName(tx, me.categoryId), to: to.name });
+    return 0;
   });
-  forget(ballot.id);
+  if (!lost) forget(ballot.id);
+  return { lost };
 }
 
 /** Takes a name off. After voting closed only we can do that, for legal reasons. The record says that it happened and why, never how many votes the name had: while people vote, that would open the sealed standings one name at a time. */

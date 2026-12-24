@@ -3,7 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { and, asc, eq, inArray, lt, sql } from "drizzle-orm";
 import { after } from "next/server";
-import { database } from "../db/client";
+import { database, type Database, type Tx } from "../db/client";
 import { emails } from "../db/schema";
 import { env } from "../env";
 import { report } from "../errors";
@@ -29,14 +29,22 @@ export async function sendEmail<T extends TemplateName>(to: string, template: T,
 }
 
 /** What people typed can look like a web address, and mail programs turn that into a link. An empty character after the dot stops them. */
-const OURS = new Set(["link", "code", "unsubscribe", "email", "from", "message"]);
-const harmless = <D>(data: D): D => Object.fromEntries(Object.entries(data as object).map(([k, v]) => [k, typeof v === "string" && !OURS.has(k) ? v.replace(/([\p{L}\p{N}])\.(?=\p{L}{2,})/gu, "$1.\u200b") : v])) as D;
+const OURS = new Set(["link", "url", "payment", "code", "unsubscribe", "email", "from", "message"]);
+const blunt = (v: unknown): unknown => (typeof v === "string" ? v.replace(/([\p{L}\p{N}])\.(?=\p{L}{2,})/gu, "$1.\u200b") : Array.isArray(v) ? v.map(blunt) : v);
+const harmless = <D>(data: D): D => Object.fromEntries(Object.entries(data as object).map(([k, v]) => [k, OURS.has(k) ? v : blunt(v)])) as D;
 
+type Letter<T extends TemplateName> = { to: string; data: Data<T>; options?: SendOptions };
 /** Stores many at once. They leave in batches of a hundred, codes first. */
-export async function sendMany<T extends TemplateName>(template: T, list: { to: string; data: Data<T>; options?: SendOptions }[]): Promise<number> {
-  if (!list.length) return 0;
+export async function sendMany<T extends TemplateName>(template: T, list: Letter<T>[]): Promise<number> {
+  const stored = await storeMails(await database(), template, list);
+  if (stored) sendStored();
+  return stored;
+}
+/** They leave once the answer is out. */
+export const sendStored = () => afterwards(async () => void (await flushEmails()));
+/** Only stores them, so that a mail and what it is about are written together or not at all. Call `sendStored` once the transaction is over. */
+export async function storeMails<T extends TemplateName>(db: Database | Tx, template: T, list: Letter<T>[]): Promise<number> {
   const make = templates[template] as unknown as (d: Data<T>) => Mail;
-  const db = await database();
   let stored = 0;
   for (let i = 0; i < list.length; i += 500) {
     const rows = await db
@@ -49,7 +57,6 @@ export async function sendMany<T extends TemplateName>(template: T, list: { to: 
       .returning({ id: emails.id });
     stored += rows.length;
   }
-  if (stored) afterwards(async () => void (await flushEmails()));
   return stored;
 }
 

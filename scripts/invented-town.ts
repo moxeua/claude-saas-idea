@@ -81,7 +81,7 @@ export async function townBallot(actor: Actor, p: Publication, o: { title: strin
   for (let round = 0; round < 4; round++) {
     const odd = (await listLooks(actor, id, "first")).filter((x) => !x.outcome && !x.settleFrom && x.look?.says === "fewer");
     if (!odd.length) break;
-    for (const x of odd) await (x.rest ? askRest(actor, await get(), x.id) : settleLook(actor, await get(), x.id, "aside"));
+    for (const x of odd) await (x.more ? askRest(actor, await get(), x.id) : settleLook(actor, await get(), x.id, "aside"));
     o.clock(at + DAY);
     await answers(actor, id);
     at += 2 * DAY + HOUR;

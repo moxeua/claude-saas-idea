@@ -14,6 +14,8 @@ queued ─taken by one server─> sent | failed (after six tries) | held (no pro
 
 - **Once only:** most mails have a key such as `closed:<ballot>:<person>`; a second one is not stored.
 - **"Did you vote?"** goes to a voter once per ballot, whether it comes from a second look or from the question to the first places.
+- **Mails to many readers** are stored in the same transaction as the line that says they were asked. If one fails, neither is there.
+- **Ceilings:** `MAILS_PER_DAY` for everybody together, 60% of it for one account. A request counts only after every other reason to refuse it was checked, so refused requests use nothing up. We get a note at half and at the full of either ceiling.
 - **Tips** (three of them) carry a one-click way out. The rest is needed for the service.
 - **Sender:** the paper's name with our address; replies go to the paper.
 

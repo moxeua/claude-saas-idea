@@ -1,5 +1,5 @@
 import { businessName, categoryName, finish, isSentence, PLACE, readBallot, soundsLikeCategory, usable, type Imported, type ImportedCategory, type Unread } from "./ballot";
-import { linesFromText, type Line } from "./lines";
+import { linesFromText, WORD_BULLET, type Line } from "./lines";
 import { JUNK } from "./words";
 
 /** What the clipboard held: the look of the page, when there was one, and the bare text. */
@@ -19,9 +19,28 @@ const HEAD = { category: /^(best )?(categor(y|ies)|awards?|titles?|questions?)( 
 const number = (t: string) => /^[\s$#%.,\d()+-]*$/.test(t);
 const average = (list: string[], of: (t: string) => number) => (list.length ? list.reduce((n, t) => n + of(t), 0) / list.length : 0);
 
+const COMPANY = /^(?:inc|llc|ltd|co|corp|pllc|p\.?c|p\.?a|md|dds|dmd|dvm|cpa|jr|sr)\b\.?$/i;
+/** Cells are divided by tabs. Lines typed or exported in another way have commas, bars or wide gaps, and those also stand in ordinary text: there the first cell has to be a category and the others not. */
+function cellsOf(text: string): string[][] {
+  const lines = text.split(/\r?\n/).filter((l) => l.trim()).map((l) => l.replace(WORD_BULLET, ""));
+  const clean = (list: string[]) => list.map((c) => c.trim().replace(/^"(.*)"$/, "$1").replace(/""/g, '"').trim());
+  const tabbed = lines.map((l) => clean(l.split("\t")));
+  if (lines.some((l) => l.trim().includes("\t"))) return tabbed;
+  for (const split of [(l: string) => l.split(/\s*\|\s*/), (l: string) => l.trim().split(/ {3,}/), (l: string) => l.match(/"(?:[^"]|"")*"|[^,]+/g) ?? []]) {
+    const rows = lines.map((l) => clean(split(l)).filter(Boolean).reduce<string[]>((list, c) => (list.length && COMPANY.test(c) ? [...list.slice(0, -1), `${list.at(-1)}, ${c}`] : [...list, c]), []));
+    if (rows.length < 2 || rows.filter((r) => r.length > 1).length < rows.length * 0.8) continue;
+    const headed = rows[0]!.length > 1 && HEAD.category.test(rows[0]![0]!) && HEAD.name.test(rows[0]![1]!);
+    const body = headed ? rows.slice(1) : rows;
+    // "Best pizza: Joe's, Tony's" has its first name behind the colon. That is read line by line.
+    if (body.filter((r) => /:\s/.test(r[0]!)).length > body.length * 0.3) continue;
+    if (headed || (average(body.map((r) => r[0]!), soundsLikeCategory) >= 0.5 && average(body.flatMap((r) => r.slice(1)), soundsLikeCategory) < 0.4)) return rows;
+  }
+  return tabbed;
+}
+
 /** Rows copied from a spreadsheet: one category in each row with its names beside it, or one name in each row with its category. */
 function readRows(text: string, example: string): Imported | null {
-  let rows = text.split(/\r?\n/).filter((l) => l.trim()).map((l) => l.split("\t").map((c) => c.replace(/^"(.*)"$/, "$1").replace(/""/g, '"').trim()));
+  let rows = cellsOf(text);
   if (rows.filter((r) => r.filter(Boolean).length > 1).length < Math.max(2, rows.length * 0.5)) return null;
   const first = rows[0]!.filter(Boolean);
   const headed = first.filter((c) => Object.values(HEAD).some((h) => h.test(c))).length >= Math.max(1, first.length * 0.5) && first.some((c) => HEAD.category.test(c) || HEAD.name.test(c));

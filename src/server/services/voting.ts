@@ -118,15 +118,8 @@ export async function requestCode(b: PublicBallot, email: string, input: VoteInp
     if (e instanceof TooMany) throw new Problem("Many people are voting from this connection. Try again in a few minutes, or use mobile data.", "limit");
     throw e;
   }
-  try {
-    await limit(`code:box:${mail.box}`, PER_BOX, 86_400);
-  } catch (e) {
-    if (e instanceof TooMany) throw new Problem("This address has had many codes today. Try again tomorrow.", "limit");
-    throw e;
-  }
   const { plan } = await planOf(ballot.workspaceId);
   await refuseWhenFull(ballot, plan, phase, emailCode);
-  await spendMail(ballot.workspaceId, plan);
 
   const net = vault.fingerprint(`${ballot.id}:net:${from.address}`);
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
@@ -144,6 +137,15 @@ export async function requestCode(b: PublicBallot, email: string, input: VoteInp
     const [row] = await tx.insert(tickets).values({ workspaceId: ballot.workspaceId, ballotId: ballot.id, net, phase, email: vault.sealJson(mail.address, `ticket:${ballot.id}`), emailCode, codeHash: vault.fingerprint(`code:${emailCode}:${code}`), linkHash: sha256(link), payload }).returning({ id: tickets.id });
     return row!.id;
   });
+  // Last of all. Requests that are refused for another reason must not use up the mails of the paper, or those of somebody else's mailbox.
+  try {
+    await limit(`code:box:${mail.box}`, PER_BOX, 86_400);
+    await spendMail(ballot.workspaceId, plan);
+  } catch (e) {
+    await withWorkspace(ballot.workspaceId, (tx) => tx.delete(tickets).where(eq(tickets.id, ticket)));
+    if (e instanceof TooMany) throw new Problem("This address has had many codes today. Try again tomorrow.", "limit");
+    throw e;
+  }
   await sendEmail(mail.address, "code", { code, title: ballot.title, paper: publication.name, phase, link: `${env().APP_URL}/${publication.slug}/${ballot.slug}/confirm?t=${link}`, minutes: CODE_MINUTES }, { workspaceId: ballot.workspaceId, sender: publication.name, replyTo: publication.replyTo ?? undefined, urgent: true });
   await countUp(ballot, publication.timezone, "code_sent");
   return { ticket, to: veiled(mail.address) };

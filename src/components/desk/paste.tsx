@@ -118,7 +118,7 @@ export function Paste({ has, use, close }: { has: boolean; use: (more: BroughtGr
               )}
               {page.length > 0 && (
                 <details>
-                  <summary className="cursor-pointer font-semibold">{many(page.length, "more line")} that look like the page around the list</summary>
+                  <summary className="cursor-pointer font-semibold">{many(page.length, "more line")} that {page.length === 1 ? "looks" : "look"} like the page around the list</summary>
                   <ul className="mt-1 max-h-72 overflow-auto bg-paper px-4">{page.map(line)}</ul>
                 </details>
               )}

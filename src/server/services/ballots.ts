@@ -19,7 +19,7 @@ import { forget, hold, vaultOf, type Ballot, type Publication } from "./public";
 import { addLine } from "./record";
 import { mustUpgrade, ownerEmails, planOf, usedVoters } from "./usage";
 import type { Actor } from "./workspaces";
-import { mustNotBeBarred } from "./names";
+import { mustNotBeBarred, mustNotReturn } from "./names";
 
 // ---- Publications ----
 
@@ -87,16 +87,19 @@ export const listPublications = (workspaceId: string) => withWorkspace(workspace
 
 // ---- Ballots ----
 
+/** Names of categories stand in mails to winners. */
+const harmlessName = (v: string) => !hasLink(v) && !hasDomain(v);
+const NO_ADDRESS_IN = (what: string) => `The name of a ${what} cannot be a web address.`;
 export interface TreeNominee { id?: string; name: string }
 export interface TreeCategory { id?: string; name: string; nominees: TreeNominee[] }
 export interface TreeGroup { id?: string; name: string; categories: TreeCategory[] }
 export interface SavedGroup { id: string; name: string; categories: { id: string; name: string; nominees: { id: string; name: string }[] }[] }
 export const treeSchema = z.array(z.object({
   id: z.uuid().optional(),
-  name: z.string().trim().min(1, "Every group needs a name.").max(80),
+  name: z.string().trim().min(1, "Every group needs a name.").max(80).refine(harmlessName, NO_ADDRESS_IN("group")),
   categories: z.array(z.object({
     id: z.uuid().optional(),
-    name: z.string().trim().min(1, "Every category needs a name.").max(100),
+    name: z.string().trim().min(1, "Every category needs a name.").max(100).refine(harmlessName, NO_ADDRESS_IN("category")),
     nominees: z.array(z.object({ id: z.uuid().optional(), name: z.string().transform(withoutLinks).pipe(z.string().min(1, "A name cannot be only a web address.").max(100)) })).max(200, "Keep a category under 200 names."),
   })).max(400),
 })).max(60, "Keep it under 60 groups.").refine((g) => g.reduce((n, x) => n + x.categories.length, 0) <= 500, "Keep the ballot under 500 categories.");
@@ -155,6 +158,7 @@ export async function readTree(workspaceId: string, ballotId: string): Promise<S
 async function writeTree(tx: Tx, workspaceId: string, ballotId: string, tree: TreeGroup[], source: "staff" | "last_year"): Promise<void> {
   let place = 0;
   const base = { workspaceId, ballotId };
+  await mustNotReturn(tx, ballotId, tree);
   for (const [i, g] of tree.entries()) {
     let groupId = g.id;
     if (groupId) await tx.update(groups).set({ name: g.name, position: i }).where(and(eq(groups.id, groupId), eq(groups.ballotId, ballotId)));
@@ -203,6 +207,11 @@ export async function saveTree(actor: Actor, ballot: Ballot, input: TreeGroup[])
     await writeTree(tx, actor.workspaceId, ballot.id, tree, "staff");
     const goneCategories = had.categories.filter((id) => !kept.has(id));
     const goneGroups = had.groups.filter((id) => !kept.has(id));
+    if (goneCategories.length) {
+      // With the category the note would go that a name was taken off, and the name could come back.
+      const [barred] = await tx.select({ category: categories.name }).from(nominees).innerJoin(categories, eq(categories.id, nominees.categoryId)).where(and(inArray(nominees.categoryId, goneCategories), eq(nominees.removedBy, "fairest"))).limit(1);
+      if (barred) throw new Problem(`Fairest took a name off “${barred.category}”, so this category stays. Write to us if it has to go.`, "conflict");
+    }
     if (goneCategories.length) await tx.delete(categories).where(inArray(categories.id, goneCategories));
     if (goneGroups.length) await tx.delete(groups).where(inArray(groups.id, goneGroups));
     if (ballot.publishedAt) await addLine(tx, ballot, "The publisher", "categories", { categories: tree.reduce((n, x) => n + x.categories.length, 0) });
@@ -360,10 +369,14 @@ export async function advance(ballot: Ballot, publication: Publication, now = ne
     forget(ballot.id);
     changed = closed || changed;
   }
-  if (phase === "settle" && ballot.kind === "poll" && !changed && ballot.closedAt) {
-    // A poll has nothing to settle: held voters are not counted, and the result goes up at once.
-    await finishCount({ workspaceId: ballot.workspaceId, userId: null, name: "The calendar" }, ballot, "The calendar");
-    await withWorkspace(ballot.workspaceId, async (tx) => { await tx.update(ballots).set({ winnersAt: now }).where(eq(ballots.id, ballot.id)); await addLine(tx, ballot, "The calendar", "winners"); });
+  if ((phase === "settle" || phase === "counted") && ballot.kind === "poll" && !changed && ballot.closedAt) {
+    // A poll has nothing to settle: held voters are not counted, and the result goes up at once. Two readers can come in the same second, so each
+    // step is done by whoever is first, and the other one goes on.
+    if (phase === "settle") await finishCount({ workspaceId: ballot.workspaceId, userId: null, name: "The calendar" }, ballot, "The calendar").catch((e) => { if (!(e instanceof Problem)) throw e; });
+    await withWorkspace(ballot.workspaceId, async (tx) => {
+      const [first] = await tx.update(ballots).set({ winnersAt: now }).where(and(eq(ballots.id, ballot.id), isNull(ballots.winnersAt), isNotNull(ballots.finishedAt))).returning({ id: ballots.id });
+      if (first) await addLine(tx, ballot, "The calendar", "winners");
+    });
     forget(ballot.id);
     changed = true;
   }

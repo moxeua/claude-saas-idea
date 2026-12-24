@@ -60,10 +60,14 @@ export function businessName(raw: string): string {
   return t.replace(/^[\s"“•*:–—-]+|[\s",;:*–—-]+$/g, "").trim();
 }
 
+/** After these words come several names in one line. */
+const LISTED = /^(runners[- ]?up|finalists|winners|nominees|honou?rable mentions|[^:]{0,20}\bties?\b)[^:]*:/i;
 /** Several names on one line: "A; B", "A • B", and after "Runners-up:" also "A, B and C". */
 function split(text: string): string[] {
-  const many = /^(runners[- ]?up|finalists|winners|nominees|honou?rable mentions|[^:]{0,20}\bties?\b)[^:]*:/i.test(text);
   const rest = text.replace(PLACE, "");
+  const pieces = rest.split(/,\s+/);
+  // "Joe's, Tony's, Slice House" are three. "Joe's Diner, 12 Main St" and "Joe's Diner, Dallas, TX" are one.
+  const many = LISTED.test(text) || (pieces.length > 2 && !/[\d;•|]/.test(rest) && pieces.every((x) => x.length > 2 && /^(?:and |& )?["“]?\p{Lu}/u.test(x)));
   return (many ? rest.split(/\s*;\s*|,\s+(?!(?:inc|llc|ltd|pllc|p\.?c|pa|co|corp|md|m\.d|dds|d\.d\.s|dmd|dvm|cpa|lcpc|psy\.?d|ph\.?d|esq|jr|sr)\b)(?:and |& )?|\s+[•|]\s+/i) : rest.split(/\s*[;•]\s+|\s+[•|/]\s+/)).map(businessName).filter(Boolean);
 }
 /** "Best of Harborton 2026" over a list is its title. */
@@ -82,16 +86,19 @@ export const categoryName = (t: string) => calm(tidy(t)).replace(/^best (?!of\b)
 
 const pattern = (t: string) => t.toLowerCase().replace(/\d+/g, "#");
 
-type Part = { text: string; style: string; place: boolean; title?: boolean };
+type Part = { text: string; style: string; place: boolean; title?: boolean; gap?: boolean };
 
 function parts(lines: Line[]): Part[] {
   const out: Part[] = [];
-  const PAIR = /^(.{3,60}?)\s*(?::|\s[–—-]|\t)\s+(\S.*)$/;
+  const PAIR = /^(.{3,60}?)\s*(?::|\s[–—|-]|\t)\s+(\S.*)$/;
   // One "Podiatrist: William Duke" could be anything. Twenty of them are a list.
   const listed = lines.filter((l) => l.text.length < 160 && !PLACE.test(l.text) && soundsLikeCategory(PAIR.exec(l.text)?.[1] ?? "") >= 0.5).length;
   const pairs = listed >= 8 && listed > lines.length * 0.1;
   let next = false;
-  for (const { text: raw, style } of lines) {
+  let gap = true;
+  for (const { text: raw, style, gap: before } of lines) {
+    // A line that is left out here passes the empty line before it on to the next one.
+    gap ||= Boolean(before);
     const bare = raw.replace(NUMBER, "");
     if (JUNK.test(bare) || !/[a-z]{2}/i.test(raw)) continue;
     // "1. Best Burger" is a category with a number before it. "2. Moe's" is second place, and businessName takes care of that.
@@ -101,10 +108,12 @@ function parts(lines: Line[]): Part[] {
     // Some pages put "Bronze" after the name, right before the next "Best …".
     const place = PLACE.test(text) || (next && !/^(?:the )?(?:best|favou?rite)\b/i.test(text));
     next = false;
+    const first = gap;
+    gap = false;
     // "Best burger: Joe's Diner" and "Best burger – Joe's Diner"
     const pair = !place && text.length < 160 && !TITLE.test(text) ? PAIR.exec(bare) : null;
-    if (pair && (pairs || (soundsLikeCategory(pair[1]!) >= 0.5 && soundsLikeCategory(pair[2]!) < 0.8))) out.push({ text: pair[1]!, style: "pair-name", place: false }, { text: pair[2]!, style: "pair-value", place: false });
-    else out.push({ text, style, place, title: TITLE.test(text) });
+    if (pair && (pairs || (soundsLikeCategory(pair[1]!) >= 0.5 && soundsLikeCategory(pair[2]!) < 0.8))) out.push({ text: pair[1]!, style: "pair-name", place: false, gap: first }, { text: pair[2]!, style: "pair-value", place: false });
+    else out.push({ text, style, place, title: TITLE.test(text), gap: first });
   }
   return out;
 }
@@ -119,30 +128,44 @@ export function readBallot(lines: Line[], example = ""): Imported {
   const wanted = example.trim().toLowerCase();
   const model = wanted ? (all.find((p) => tidy(p.text).toLowerCase() === tidy(wanted).toLowerCase()) ?? all.find((p) => p.text.toLowerCase().includes(wanted))) : undefined;
   if (wanted && !model) return finish([], all.length, []);
+  const bestOf = (looks: { is: (p: Part) => boolean; most?: number }[], least?: 1) => looks.map((l) => attempt(all, l.is, l.most, least)).reduce((a, b) => (b.score > a.score ? b : a));
+  const BEST = (p: Part) => /^(?:the )?(?:best|favou?rite)\b/i.test(p.text) && !p.place && p.text.split(" ").length <= 12;
+  // Copied as bare text, a list has no page around it that could be taken for names. So it can be long.
+  const long = lines.every((l) => /^(?:p|li|row|cell)/.test(l.style)) ? 60 : 10;
+  const isFirst = (p: Part) => Boolean(p.gap) && !p.place;
   if (model) {
-    return done(attempt(all, (p) => p === model || (p.style === model.style && !p.place)));
+    const alike = attempt(all, (p) => p === model || (p.style === model.style && !p.place), long, 1);
+    if (alike.result.length > 1) return done(alike);
+    // The names look just like the categories. Then the example has something else in common with them: the word "best", an empty line before it, or its words.
+    const others = all.filter((p) => p !== model && p.style === model.style && !p.place);
+    const read = bestOf([
+      ...(BEST(model) ? [{ is: BEST, most: long }] : []),
+      ...(model.gap ? [{ is: isFirst, most: long }] : []),
+      { is: (p) => p === model || (p.style === model.style && !p.place && soundsLikeCategory(p.text) >= 0.6), most: long },
+      ...(soundsLikeCategory(model.text) >= 0.6 && others.filter((p) => soundsLikeCategory(p.text) >= 0.6).length < others.length * 0.3 ? [{ is: (p: Part) => p === model, most: long }] : []),
+    ], 1);
+    return done(read.score > alike.score ? read : alike);
   }
   const styles = [...new Set(all.map((p) => p.style))];
-  let best: ReturnType<typeof attempt> = { score: 0, result: [], used: 0, rest: [] };
   const count = (s: string) => all.filter((p) => p.style === s).length;
-  const looks: { name: string; is: (p: Part) => boolean }[] = [
+  const looks: { name: string; is: (p: Part) => boolean; most?: number }[] = [
     // "Best burger", "Best bakery" … forty times over needs no other sign.
-    { name: "starts with best", is: (p) => /^(?:the )?(?:best|favou?rite)\b/i.test(p.text) && !p.place && p.text.split(" ").length <= 12 },
-    ...styles.filter((s) => count(s) >= 3).map((s) => ({ name: s, is: (p: Part) => (p.style === s || (/^h/.test(s) && base(p.style) === s)) && !p.place })),
+    { name: "starts with best", is: BEST, most: long },
+    { name: "first after an empty line", is: isFirst, most: long },
+    { name: "over a list with dots", is: (p) => !/^li/.test(p.style) && !p.place, most: long },
+    ...styles.filter((s) => count(s) >= 3 || /^h/.test(s)).map((s) => ({ name: s, most: long, is: (p: Part) => (p.style === s || (/^h/.test(s) && base(p.style) === s)) && !p.place })),
     // No difference in look at all: go by the words.
-    ...styles.filter((s) => count(s) >= 6).map((s) => ({ name: `${s} by words`, is: (p: Part) => p.style === s && !p.place && soundsLikeCategory(p.text) >= 0.6 })),
+    ...styles.filter((s) => count(s) >= 6).map((s) => ({ name: `${s} by words`, most: long, is: (p: Part) => p.style === s && !p.place && soundsLikeCategory(p.text) >= 0.6 })),
   ];
-  for (const look of looks) {
-    const read = attempt(all, look.is);
-    if (read.score > best.score) best = read;
-  }
+  const best = bestOf(looks);
   return best.result.length ? done(best) : finish([], all.length, []);
 }
 
 /** The headline of the page is not a group, even though everything stands under it. */
 const untitled = (list: ImportedCategory[]) => (list.length && list.every((c) => c.group === list[0]!.group) && /\b(best of|choice|winners|awards?|20\d\d)\b/i.test(list[0]!.group) ? list.map((c) => ({ ...c, group: "" })) : list);
 
-function attempt(all: Part[], isCategory: (p: Part) => boolean): { score: number; result: ImportedCategory[]; used: number; rest: Unread[] } {
+/** `most`: after so many names a list has ended and the page has moved on. `least`: so many categories are enough, because somebody pointed at one. */
+function attempt(all: Part[], isCategory: (p: Part) => boolean, most = 10, least?: 1): { score: number; result: ImportedCategory[]; used: number; rest: Unread[] } {
   const marks = all.map((p) => isCategory(p) && !p.title && p.text.length <= 70);
   // What do the lines under a category look like? The commonest look right after one.
   const after = new Map<string, number>();
@@ -183,25 +206,26 @@ function attempt(all: Part[], isCategory: (p: Part) => boolean): { score: number
       return;
     }
     const leave = (text = p.text, page = false) => rest.push({ text, under: current ? [current.name] : [], page });
-    if (p.text.length > 140) { long++; leave(p.text, true); return; }
+    if (p.text.length > 140 && !(p.place && LISTED.test(p.text))) { long++; leave(p.text, true); return; }
     if (p.title) { used++; return; }
     if (shouted && p.style.endsWith("^") && !p.place && marks[i + 1] && soundsLikeCategory(p.text) === 1 && p.text.split(" ").length <= 5) { head(p.text); return; }
     if (current && (entries.has(base(p.style)) || p.place)) {
       const all = split(p.text);
       const names = all.filter(usable);
-      for (const n of all) if (!usable(n) && n.length > 1) leave(all.length > 1 ? n : p.text.replace(PLACE, "").trim(), isSentence(n) || JUNK.test(n) || !/[a-z]/i.test(n));
+      for (const n of all) if (!usable(n) && n.length > 1) leave(all.length > 1 ? n : p.text.replace(PLACE, "").trim(), (!LISTED.test(p.text) && isSentence(n)) || JUNK.test(n) || !/[a-z]/i.test(n));
       if (!all.length) leave(p.text, true);
       if (p.place) for (const n of names) said.add(n);
-      // After ten names the list has ended and the page has moved on.
-      if (names.length && current.nominees.length < 10) { for (const n of names) if (!current.nominees.some((x) => x.toLowerCase() === n.toLowerCase())) current.nominees.push(n); used++; }
+      if (names.length && current.nominees.length < most) { for (const n of names) if (!current.nominees.some((x) => x.toLowerCase() === n.toLowerCase())) current.nominees.push(n); used++; }
       else { for (const n of names) leave(n); if (PLACE.test(p.text)) used++; }
     } else if (p.text.length <= 70 && /^h[1-4]/.test(p.style)) head(p.text);
     else leave(p.text, isSentence(p.text));
   });
   head(null);
   const filled = result.filter((c) => c.nominees.length);
-  // Three make a list. Two are enough when it says beside the names who won.
-  if (filled.length < (all.filter((p) => p.place).length >= 2 ? 2 : 3)) return nothing;
+  // Three make a list. Two are enough when it says beside the names who won, or when hardly anything is left over. If nothing at all is, one will do.
+  const plain = filled.length === result.length ? likely / result.length : 0;
+  const two = all.filter((p) => p.place).length >= 2 || (plain >= 0.9 && rest.length <= used / 2);
+  if (filled.length < (least ?? (plain >= 0.6 && !rest.length ? 1 : two ? 2 : 3))) return nothing;
   // "Learn more", "10 nominees »", "CHAMBER MEMBER": words that come back under category after category belong to the page.
   const often = new Map<string, number>();
   for (const c of filled) for (const n of new Set(c.nominees.map(pattern))) often.set(n, (often.get(n) ?? 0) + 1);

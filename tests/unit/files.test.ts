@@ -85,6 +85,46 @@ describe("last year's winners as text", () => {
     expect(pasted("Best Bakery\nWinner: Shop A\n\nBest Florist\nWinner: Shop B")).toEqual([["", "Bakery", "Shop A"], ["", "Florist", "Shop B"]]);
     expect(pasted("Call Ann on Monday\nBuy milk\nPay the printer")).toEqual([]);
   });
+
+  describe("two short categories, however they were written", () => {
+    const pasted = (text: string, example = "") => readPasted({ page: [], text }, example).categories.map((c) => [c.group, c.name, ...c.nominees]);
+    const two = [["", "Pizza", "Joe’s Pizza", "Tony’s"], ["", "Bakery", "Flour Power", "Crumbs"]];
+    const block = (dot: (i: number) => string, best = "Best ", gap = "\n") => `${best}Pizza\n${dot(0)}Joe’s Pizza\n${dot(1)}Tony’s${gap}${best}Bakery\n${dot(0)}Flour Power\n${dot(1)}Crumbs`;
+    it.each([
+      ["with an empty line between them", block(() => "", "Best ", "\n\n")],
+      ["without the word best", block(() => "", "", "\n\n")],
+      ["with nothing between them", block(() => "")],
+      ["with dots", block(() => "• ")],
+      ["with dashes", block(() => "- ", "")],
+      ["with numbers", block((i) => `${i + 1}. `)],
+      ["with the dots of Word", block(() => "·\t")],
+      ["with the numbers of Word", block((i) => `${i + 1}.\t`)],
+      ["with commas", "Best Pizza,Joe’s Pizza,Tony’s\nBest Bakery,Flour Power,Crumbs"],
+      ["with bars", "Best Pizza | Joe’s Pizza | Tony’s\nBest Bakery | Flour Power | Crumbs"],
+      ["in columns made of spaces", "Best Pizza     Joe’s Pizza     Tony’s\nBest Bakery    Flour Power     Crumbs"],
+      ["with a colon", "Best Pizza: Joe’s Pizza; Tony’s\nBest Bakery: Flour Power; Crumbs"],
+      ["in a letter", `Hello Dana,\n\nhere is the list you asked for.\n\n${block(() => "", "Best ", "\n\n")}`],
+    ])("%s", (_, text) => {
+      expect(pasted(text)).toEqual(two);
+      expect(pasted(text, /Best Pizza/.test(text) ? "Best Pizza" : "Pizza")).toEqual(two);
+    });
+    it("one category alone, and names with a comma of their own", () => {
+      expect(pasted("Best Pizza\nJoe’s Pizza\nTony’s")).toEqual([two[0]]);
+      expect(pasted("Pizza\nJoe’s Pizza\nTony’s", "Pizza")).toEqual([two[0]]);
+      expect(pasted('Best Gym,"Pulse, LLC",Iron Works, Inc.\nBest Bakery,Mill')).toEqual([["", "Gym", "Pulse, LLC", "Iron Works, Inc."], ["", "Bakery", "Mill"]]);
+      expect(pasted("Best Gym: Iron Works, Dallas, TX\nBest Bakery: Mill, 12 Main St\nBest Pizza: Joe’s, Tony’s, Slice House")).toEqual([["", "Gym", "Iron Works"], ["", "Bakery", "Mill"], ["", "Pizza", "Joe’s", "Tony’s", "Slice House"]]);
+    });
+    it("fifteen names in one category stay together, and an address book is no ballot", () => {
+      expect(pasted(`Best Pizza\n${Array.from({ length: 15 }, (_, i) => `Slice ${"ABCDEFGHIJKLMNO"[i]}`).join("\n")}\n\nBest Bakery\nMill`)[0]).toHaveLength(17);
+      expect(pasted("Joe’s Pizza\n12 Main St\n555-0134\n\nTony’s\n14 Oak Ave\n555-0199")).toEqual([]);
+    });
+    it("what a page says around the list is no name, and a long line of finalists is not the page", () => {
+      const r = readPasted({ page: [], text: `Best Bakery\nMill\n\nBest Gym\nIron Works\nThank you to all our readers!\nPage 12\n\nBest Coffee Shop\nWinner: Bean Co\nFinalists: Bean Co LLC, Java Hut, ${"Very Long Name ".repeat(7).trim()}\nAdvertise with us! Call 555-0100.` });
+      expect(r.categories.map((c) => [c.name, ...c.nominees])).toEqual([["Bakery", "Mill"], ["Gym", "Iron Works"], ["Coffee Shop", "Bean Co", "Java Hut"]]);
+      expect(r.unread.filter((u) => !u.page)).toEqual([{ text: "Very Long Name ".repeat(7).trim(), under: ["Coffee Shop"], page: false }]);
+      expect(r.unread.filter((u) => u.page).map((u) => u.text).sort()).toEqual(["Advertise with us! Call 555-0100.", "Page 12", "Thank you to all our readers!"]);
+    });
+  });
   it("AC27 reads bullets, numbers, dashes and rows from a table, alone or mixed", () => {
     const pasted = (text: string) => readPasted({ page: [], text }).categories.map((c) => [c.group, c.name, ...c.nominees]);
     const three = [["", "Pizza", "Joe’s Pizza"], ["", "Bakery", "Mill"], ["", "Florist", "Bloom"]];

@@ -1,8 +1,8 @@
 import "server-only";
 import { and, asc, count, eq, inArray, isNotNull, sql } from "drizzle-orm";
-import { phaseOf, PHASE_NAMES, ASIDE_REASONS, REASON_TEXT } from "@/lib/ballot";
+import { phaseOf, PHASE_NAMES, ASIDE_REASONS, MIN_SHOWN, REASON_TEXT } from "@/lib/ballot";
 import { CALL_STATES } from "@/lib/calls";
-import { dayIn, isoDay } from "@/lib/dates";
+import { dayIn } from "@/lib/dates";
 import { database, withWorkspace } from "../db/client";
 import { auditLog, ballots, categories, emails, groups, memberships, nominees, paperVotes, picks, publications, users, voters, workspaces } from "../db/schema";
 import { Problem } from "../errors";
@@ -13,6 +13,7 @@ import type { Ballot } from "./public";
 import { listOffers, listOrders, listShops } from "./selling";
 import { listNames } from "./names";
 import { addLine, readRecord } from "./record";
+import { withoutSmall } from "./result";
 import { audit, type Actor } from "./workspaces";
 
 export interface Table {
@@ -21,6 +22,7 @@ export interface Table {
   rows: (string | number)[][];
 }
 const PLACE = ["", "First", "Second", "Third"];
+const SMALL = `fewer than ${MIN_SHOWN}`;
 
 function mustBeCounted(b: Ballot) {
   if (!b.finishedAt || !b.result) throw new Problem("The standings are sealed until the count is finished.", "conflict");
@@ -29,7 +31,7 @@ export async function winnersTable(actor: Actor, b: Ballot): Promise<Table> {
   mustBeCounted(b);
   const cats = await withWorkspace(actor.workspaceId, (tx) => tx.select({ id: categories.id, name: categories.name }).from(categories).where(eq(categories.ballotId, b.id)));
   const name = new Map(cats.map((c) => [c.id, c.name]));
-  return { name: `${b.title} winners`, headers: ["Category", "Place", "Name", "Votes", "Paper votes"], rows: b.result!.categories.flatMap((c) => c.winners.map((w) => [name.get(c.id) ?? "", PLACE[w.place]!, w.name, w.votes, w.paper])) };
+  return { name: `${b.title} winners`, headers: ["Category", "Place", "Name", "Votes", "Paper votes"], rows: withoutSmall(b.result!).categories.flatMap((c) => c.winners.map((w) => [name.get(c.id) ?? "", PLACE[w.place]!, w.name, ...(w.votes < 0 ? [SMALL, ""] : [w.votes, w.paper])])) };
 }
 /** Plain text for the page layout: a category, then its places. */
 export async function winnersText(actor: Actor, b: Ballot): Promise<string> {
@@ -57,7 +59,7 @@ export async function shopsTable(actor: Actor, b: Ballot): Promise<Table> {
 }
 export async function ordersTable(actor: Actor, b: Ballot): Promise<Table> {
   const rows = await listOrders(actor.workspaceId, b.id);
-  return { name: `${b.title} orders`, headers: ["Date", "Business", "Email", "Offer", "Category", "Price", "Currency", "State", "Paid at"], rows: rows.map((o) => [isoDay(o.createdAt), o.shop, o.email, o.offer, o.category ?? "", o.priceCents / 100, o.currency, o.ranOut ? "ran out" : o.status, o.paidAt?.toISOString() ?? ""]) };
+  return { name: `${b.title} orders`, headers: ["Date", "Business", "Email", "Offer", "Category", "Price", "Currency", "State", "Paid at"], rows: rows.map((o) => [dayIn(o.zone, o.createdAt), o.shop, o.email, o.offer, o.category ?? "", o.priceCents / 100, o.currency, o.ranOut ? "ran out" : o.status, o.paidAt ? dayIn(o.zone, o.paidAt) : ""]) };
 }
 export async function callsTable(actor: Actor, b: Ballot): Promise<Table> {
   const { rows } = await listCalls(actor.workspaceId, b, { all: true });
@@ -105,10 +107,10 @@ export async function eraseVoter(actor: Actor, typed: string): Promise<{ ballots
     const all = await tx.select({ id: ballots.id, workspaceId: ballots.workspaceId, openedAt: ballots.openedAt, finishedAt: ballots.finishedAt }).from(ballots);
     if (!all.length) return 0;
     const codes = new Map(all.map((b) => [actor.vault.fingerprint(`${b.id}:mail:${mail.box}`), b]));
-    const rows = await tx.select({ id: voters.id, code: voters.emailCode, trace: voters.trace }).from(voters).where(inArray(voters.emailCode, [...codes.keys()]));
+    const rows = await tx.select({ id: voters.id, code: voters.emailCode, trace: voters.trace, phase: voters.phase }).from(voters).where(inArray(voters.emailCode, [...codes.keys()]));
     for (const r of rows) await tx.update(voters).set({ email: null, optInAt: null, optInText: null, ...(codes.get(r.code!)!.finishedAt ? { emailCode: null, trace: null } : {}) }).where(eq(voters.id, r.id));
     // Bought mailboxes that are erased cannot be asked whether they voted. So readers see how often this happened before the count.
-    for (const b of new Set(rows.map((r) => codes.get(r.code!)!))) if (b.openedAt && !b.finishedAt) await addLine(tx, b, "The publisher", "erased", { voters: 1 });
+    for (const b of new Set(rows.filter((r) => r.phase === "vote").map((r) => codes.get(r.code!)!))) if (b.openedAt && !b.finishedAt) await addLine(tx, b, "The publisher", "erased", { voters: 1 });
     return rows.length;
   });
   await audit(actor, "Erased a voter’s address", `${n} ballots`);
@@ -120,7 +122,7 @@ const LEFT_OUT = { check: "Held", aside: "Set aside" };
 /**
  * Every vote after the count, added up, so that anyone can check the sums: per name what counted, and for the whole ballot what did not and why.
  * Not per name what did not count: staff choose whom to keep or set aside, so with nine voters of their own and one neighbor in a group they
- * would read the neighbor's ballot out of it.
+ * would read the neighbor's ballot out of it. And a small category only in one sum, for the same reason.
  */
 export async function votesTable(actor: Actor, b: Ballot): Promise<Table> {
   mustBeCounted(b);
@@ -128,14 +130,20 @@ export async function votesTable(actor: Actor, b: Ballot): Promise<Table> {
   const why = sql<string | null>`(select f ->> 'reason' from jsonb_array_elements(${voters.reasons}) f order by (f ->> 'points')::int desc, f ->> 'reason' limit 1)`;
   const final = sql<"counted" | "check" | "aside">`case ${voters.decision} when 'keep' then 'counted' when 'aside' then 'aside' else ${voters.status} end`;
   const own = and(eq(voters.ballotId, b.id), eq(voters.phase, "vote"));
-  const { counted, left, paper, names } = await withWorkspace(actor.workspaceId, async (tx) => ({
+  const { counted: all, left, paper, names } = await withWorkspace(actor.workspaceId, async (tx) => ({
     counted: await tx.select({ nominee: picks.nomineeId, n: count() }).from(picks).innerJoin(voters, eq(voters.id, picks.voterId)).where(and(own, sql`${final} = 'counted'`)).groupBy(picks.nomineeId),
     left: await tx.select({ final, staff: sql<string | null>`case when ${voters.decision} = 'aside' then ${voters.decidedReason} end`, why, votes: count() }).from(picks).innerJoin(voters, eq(voters.id, picks.voterId)).where(and(own, sql`${final} <> 'counted'`)).groupBy(sql`1, 2, 3`),
     paper: await tx.select({ nominee: paperVotes.nomineeId, n: paperVotes.votes }).from(paperVotes).where(eq(paperVotes.ballotId, b.id)),
-    names: new Map((await tx.select({ id: nominees.id, name: nominees.name, status: nominees.status, category: categories.name, place: sql<number>`(${groups.position} * 1000 + ${categories.position})::int` }).from(nominees).innerJoin(categories, eq(categories.id, nominees.categoryId)).innerJoin(groups, eq(groups.id, categories.groupId)).where(eq(nominees.ballotId, b.id))).map((n) => [n.id, n])),
+    names: new Map((await tx.select({ id: nominees.id, name: nominees.name, status: nominees.status, categoryId: categories.id, category: categories.name, place: sql<number>`(${groups.position} * 1000 + ${categories.position})::int` }).from(nominees).innerJoin(categories, eq(categories.id, nominees.categoryId)).innerJoin(groups, eq(groups.id, categories.groupId)).where(eq(nominees.ballotId, b.id))).map((n) => [n.id, n])),
   }));
+  const small = new Set(b.result!.categories.filter((c) => c.votes < MIN_SHOWN).map((c) => c.id));
+  const counted = all.filter((x) => !small.has(names.get(x.nominee)!.categoryId));
   const line = (nominee: string, result: string, n: number) => { const x = names.get(nominee)!; return { place: x.place, row: [x.category, x.status === "removed" ? `${x.name} (taken off)` : x.name, result, "", n] as (string | number)[] }; };
   const rows = [...counted.map((x) => line(x.nominee, "Counted", x.n)), ...paper.filter((p) => names.get(p.nominee)?.status === "approved").map((p) => line(p.nominee, "Paper", p.n))];
+  for (const id of small) {
+    const own = all.filter((x) => names.get(x.nominee)!.categoryId === id);
+    if (own.length) { const x = names.get(own[0]!.nominee)!; rows.push({ place: x.place, row: [x.category, "All names together", "Counted", `Under ${MIN_SHOWN} votes, so not by name`, own.reduce((s, y) => s + y.n, 0)] }); }
+  }
   rows.sort((x, y) => x.place - y.place || x.row.slice(1, 3).join("|").localeCompare(y.row.slice(1, 3).join("|"), "en"));
   const sums = new Map<string, number>();
   for (const x of left) { const reason = x.staff ? `Staff: ${ASIDE_REASONS[x.staff as keyof typeof ASIDE_REASONS]}` : (REASON_TEXT[x.why ?? ""] ?? "Other reasons"); const key = JSON.stringify([LEFT_OUT[x.final as "check" | "aside"], reason]); sums.set(key, (sums.get(key) ?? 0) + x.votes); }

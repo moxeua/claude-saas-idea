@@ -156,8 +156,8 @@ describe("a publisher who wants to know how somebody voted", () => {
     const people = (await listVoters(actor, id, { show: "all", page: 0 })).rows;
     const votes = await makeTable(actor, await now(id), "votes");
     for (const p of people) expect(JSON.stringify(votes.rows)).not.toContain(p.id.slice(0, 8));
-    // Two voters could be told apart by what they chose, so they are only added up by name.
-    expect(votes.rows.map((r) => r.slice(1))).toEqual([["Aldo's Pizza", "Counted", "", 1], ["Blue Door Pizza", "Counted", "", 1]]);
+    // Two voters could be told apart by what they chose, so the names are only added up together.
+    expect(votes.rows.map((r) => r.slice(1))).toEqual([["All names together", "Counted", "Under 20 votes, so not by name", 2]]);
     const readers = await makeTable(actor, await now(id), "readers");
     expect(readers.rows.map((r) => r[1])).toEqual([expect.stringMatching(/^\d{4}-\d\d-\d\d$/), expect.stringMatching(/^\d{4}-\d\d-\d\d$/)]);
     expect(readers.rows.map((r) => r[0])).toEqual(["john.smith@other.test", "maria.lopez@family.test"]);

@@ -31,8 +31,8 @@ async function write(id: string, file: string) {
   const b = (await loadPublic(paper.slug, ballot.slug))!;
   const count = await readCount(ballot);
   const truth = await practiceTruth(workspaceId, id);
-  const rises = (await listLooks(actor, id, "rise")).map(({ category, place, votes, usual, outcome, look }) => ({ category, place, votes, usual, outcome, look }));
-  const firsts = (await listLooks(actor, id, "first")).map(({ category, votes, outcome, look }) => ({ category, votes, outcome, look }));
+  const rises = (await listLooks(actor, id, "rise")).map(({ category, outcome, detail }) => ({ category, place: detail!.place, votes: detail!.votes, usual: detail!.usual, outcome, look: detail!.look }));
+  const firsts = (await listLooks(actor, id, "first")).map(({ category, outcome, detail }) => ({ category, votes: detail!.votes, outcome, look: detail!.look }));
   const { result: _, ...plain } = b.ballot;
   writeFileSync(file, `${JSON.stringify({ b: { ...b, ballot: plain }, count, truth, rises, firsts }, null, 1)}\n`);
   const r = count.result!;

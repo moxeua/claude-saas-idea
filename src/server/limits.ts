@@ -20,8 +20,8 @@ export class TooMany extends Error {
 const sealed = (key: string) => createHmac("sha256", `limits:${env().DATA_KEY ?? "dev"}`).update(key).digest("base64url");
 const windowOf = (seconds: number, now: Date) => new Date(Math.floor(now.getTime() / 1000 / seconds) * seconds * 1000);
 
-/** Fixed-window counter in the database, so it holds across servers. */
-export async function limit(key: string, max: number, seconds: number, now = new Date()): Promise<void> {
+/** Fixed-window counter in the database, so it holds across servers. Returns the count with this one. */
+export async function limit(key: string, max: number, seconds: number, now = new Date()): Promise<number> {
   const windowStart = windowOf(seconds, now);
   const db = await database();
   const [row] = await db
@@ -29,7 +29,8 @@ export async function limit(key: string, max: number, seconds: number, now = new
     .values({ key: sealed(key), windowStart, count: 1 })
     .onConflictDoUpdate({ target: [rateLimits.key, rateLimits.windowStart], set: { count: sql`${rateLimits.count} + 1` } })
     .returning({ count: rateLimits.count });
-  if (row && row.count > max) throw new TooMany(Math.ceil((windowStart.getTime() + seconds * 1000 - now.getTime()) / 1000), row.count);
+  if (row!.count > max) throw new TooMany(Math.ceil((windowStart.getTime() + seconds * 1000 - now.getTime()) / 1000), row!.count);
+  return row!.count;
 }
 /** Takes one off again, for limits that count failures only. Counting first and giving back keeps parallel tries within the limit. */
 export async function giveBack(key: string, seconds: number, now = new Date()): Promise<void> {

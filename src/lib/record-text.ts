@@ -32,11 +32,11 @@ export function recordText(action: string, d: Detail): string {
     case "set_aside": return `Set aside ${many(n(d, "voters"), "voter")}: ${reasonOf(d)}.`;
     case "erased": return `Erased the address of ${many(n(d, "voters"), "voter")} on request. The votes stay as they were.`;
     case "undone": return `Took back a decision about ${many(n(d, "voters"), "voter")}.`;
-    case "looked": return `Asked for a second look at a rise: ${many(n(d, "asked"), "voter")} behind it and ${num(n(d, "others"))} others got a mail.`;
+    case "looked": return `Asked everybody who voted in a category with a rise whether they had voted: ${many(n(d, "asked"), "voter")}.`;
     case "rise_left": return "Looked at a rise and left the votes as they are.";
     case "rise_aside": return `Set aside ${many(n(d, "voters"), "voter")} of a rise who did not confirm.`;
     case "firsts_looked": return n(d, "asked") ? `Asked voters of ${many(n(d, "places"), "first place")}, and others from the same categories, whether they had voted: ${many(n(d, "asked"), "mail")}.` : "Another name came first now. Its voters had been asked before.";
-    case "rest_looked": return `Asked ${many(n(d, "asked"), "more voter")} of a first place.`;
+    case "rest_looked": return `Asked everybody else in a category whose first place had few confirmations: ${many(n(d, "asked"), "voter")}.`;
     case "first_left": return "Looked at a first place and left the votes as they are.";
     case "first_aside": return `Set aside ${many(n(d, "voters"), "voter")} of a first place who did not confirm.`;
     case "paper": return `Entered paper votes in ${d.category}: ${n(d, "change") > 0 ? "+" : ""}${num(n(d, "change"))}.`;

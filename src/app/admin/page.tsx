@@ -20,7 +20,7 @@ export default async function FunnelPage({ searchParams }: { searchParams: Promi
           <li key={s.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-line py-2 sm:grid-cols-[14rem_minmax(0,1fr)_14rem]">
             <span>{s.label}</span>
             <span className="order-last col-span-2 h-4 max-sm:h-2 sm:order-none sm:col-span-1" aria-hidden="true"><span className="block h-full rounded-r-[4px] bg-blue" style={{ width: `${(s.n / top) * 100}%` }} /></span>
-            <span className="text-sm tabular-nums"><b className="text-base">{num(s.n)}</b>{i > 0 && steps[i - 1]!.n > 0 && <span className="text-muted"> {Math.round((s.n / steps[i - 1]!.n) * 100)}% of the step before</span>}</span>
+            <span className="text-sm tabular-nums"><b className="text-base">{num(s.n)}</b>{i > 0 && steps[0]!.n > 0 && <span className="text-muted"> {Math.round((s.n / steps[0]!.n) * 100)}% of all who signed up</span>}</span>
           </li>
         ))}
       </ol>

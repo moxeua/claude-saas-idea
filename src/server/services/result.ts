@@ -1,3 +1,5 @@
+import { MIN_SHOWN } from "@/lib/ballot";
+
 /** What the count page and the winners page show, worked out once when the count is finished. */
 export interface Sums {
   counted: number;
@@ -45,6 +47,9 @@ export interface CountResult {
   money: { winners: number; bought: number; advertisers: number | null; /** First places that look like an advertiser, where the publisher did not say whether they are. */ near: number; listed: number | null; people: number };
   seal: string;
 }
+
+/** A few votes can point at single readers, so a small category has winners but no numbers. Staff do not get them either. */
+export const withoutSmall = <T extends Pick<CountResult, "categories">>(r: T): T => ({ ...r, categories: r.categories.map((c) => (c.votes < MIN_SHOWN ? { ...c, votes: -1, winners: c.winners.map((w) => ({ ...w, votes: -1, paper: -1 })) } : c)) });
 
 export type Row = { category: string; nominee: string; name: string; status: "counted" | "check" | "aside"; decision: "keep" | "aside" | null; removed: boolean; votes: number };
 

@@ -35,7 +35,9 @@ function Category({ id, c, all, early, canRemove, canSpell, nominated }: { c: Na
   const [adding, setAdding] = useState("");
   const [work, setWork] = useState<{ kind: "change" | "remove"; n: NameRow } | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const start = (kind: "change" | "remove", n: NameRow) => { setWork({ kind, n }); dialog.current?.showModal(); };
+  /** So many nominations would be lost with a move, and to which category it goes. */
+  const [ask, setAsk] = useState<{ to: string; lost: number } | null>(null);
+  const start = (kind: "change" | "remove", n: NameRow) => { setAsk(null); setWork({ kind, n }); dialog.current?.showModal(); };
   const fresh = c.names.filter((n) => n.status === "proposed");
   const live = c.names.filter((n) => n.status !== "removed");
   const gone = c.names.filter((n) => n.status === "removed");
@@ -101,9 +103,10 @@ function Category({ id, c, all, early, canRemove, canSpell, nominated }: { c: Na
                 <Button type="submit" look="plain" className="w-fit" disabled={pending}>Merge</Button>
               </form>
             )}
-            {early && <form className="grid gap-3 border-t border-line pt-5" onSubmit={(e) => { e.preventDefault(); const to = String(new FormData(e.currentTarget).get("to")); run(() => moveNameAction(id, work.n.id, to), () => dialog.current?.close()); }}>
-              <Field id={`to-${c.id}`} label="It belongs in another category"><select id={`to-${c.id}`} name="to" className="field" required defaultValue=""><option value="" disabled>Choose a category</option>{all.filter((x) => x.id !== c.id).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
-              <Button type="submit" look="plain" className="w-fit" disabled={pending}>Move</Button>
+            {early && <form className="grid gap-3 border-t border-line pt-5" onSubmit={(e) => { e.preventDefault(); const to = String(new FormData(e.currentTarget).get("to")); run(() => moveNameAction(id, work.n.id, to, ask?.to === to), (r) => (r.data.lost ? setAsk({ to, lost: r.data.lost }) : dialog.current?.close())); }}>
+              <Field id={`to-${c.id}`} label="It belongs in another category"><select id={`to-${c.id}`} name="to" className="field" required defaultValue="" onChange={() => setAsk(null)}><option value="" disabled>Choose a category</option>{all.filter((x) => x.id !== c.id).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
+              {ask && <Notice kind="warning" live>{ask.lost === 1 ? "One reader" : `${ask.lost} readers`} already named somebody else in {all.find((x) => x.id === ask.to)?.name}, and everybody has one name there. {ask.lost === 1 ? "That nomination" : "Those nominations"} for {work.n.name} would be lost. The other one stays.</Notice>}
+              <Button type="submit" look="plain" className="w-fit" disabled={pending}>{ask ? "Move it anyway" : "Move"}</Button>
             </form>}
             {error && <Notice kind="problem" live>{error}</Notice>}
             <Button look="quiet" className="w-fit" onClick={() => dialog.current?.close()}>Close</Button>

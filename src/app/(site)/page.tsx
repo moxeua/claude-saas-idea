@@ -139,7 +139,7 @@ export default function Home() {
           <div>
             <h3 className="text-xl">You get told when something is odd</h3>
             <p className="mt-3 max-w-prose">Every vote is checked for shared devices, foreign clocks, copied ballots and a dozen other signs. Votes nobody can be sure about wait for you, with the reason and never with the name they helped.</p>
-            <p className="mt-3 max-w-prose">When votes for one name shoot up and decide a place, you can ask those voters, and as many others, one question by mail: did you vote? You can put the same question to voters of every first place. We expect real readers to answer at about the same rate, whoever they chose, and bought mailboxes to stay silent.</p>
+            <p className="mt-3 max-w-prose">When votes for one name shoot up and decide a place, you can ask everybody who voted in that category one question by mail: did you vote? You can put the same question to voters of every first place. We expect real readers to answer at about the same rate, whoever they chose, and bought mailboxes to stay silent.</p>
             <p className="mt-4"><Link className="link font-semibold" href="/how-the-count-works">All checks, and what gets past them</Link></p>
           </div>
         </div>

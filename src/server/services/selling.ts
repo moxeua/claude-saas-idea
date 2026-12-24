@@ -99,19 +99,26 @@ export async function claimShop(b: PublicBallot, nomineeId: string, input: { con
   if (!mail) throw new Problem("Enter a full email address, like name@company.com.");
   if (isThrowaway(mail.domain)) throw new Problem("Use the address of the business, not a throwaway one.");
   await limit(`claim:${(await origin()).address}`, 20, 86_400);
-  await limit(`claim:${mail.box}`, 5, 86_400);
   const { ballot, publication } = b;
-  await spendMail(ballot.workspaceId, (await planOf(ballot.workspaceId)).plan);
+  const { plan } = await planOf(ballot.workspaceId);
   const vault = await vaultOf(ballot.workspaceId);
   const token = newToken();
   const shop = await withWorkspace(ballot.workspaceId, async (tx) => {
     const [n] = await tx.select().from(nominees).where(and(eq(nominees.id, id.parse(nomineeId)), eq(nominees.ballotId, ballot.id), eq(nominees.status, "approved")));
     if (!n) throw new Problem("This entry does not exist.", "not_found");
     if (n.shopId) throw new Problem(`${n.name} was already claimed. If that was not you, use the report link and we will look at it.`, "conflict");
-    await tx.insert(shops).values({ workspaceId: ballot.workspaceId, ballotId: ballot.id, name: n.name, contact, email: mail.address, tokenHash: sha256(token), tokenSealed: vault.sealJson(token, `shop:${ballot.id}`) });
-    return n.name;
+    const [row] = await tx.insert(shops).values({ workspaceId: ballot.workspaceId, ballotId: ballot.id, name: n.name, contact, email: mail.address, tokenHash: sha256(token), tokenSealed: vault.sealJson(token, `shop:${ballot.id}`) }).returning({ id: shops.id, name: shops.name });
+    return row!;
   });
-  await sendEmail(mail.address, "claimConfirm", { shop, title: ballot.title, paper: publication.name, link: `${env().APP_URL}/shop/${token}` }, { workspaceId: ballot.workspaceId, sender: publication.name, replyTo: publication.replyTo ?? undefined });
+  // Last of all, so that a claim we refuse uses up no mail of the paper.
+  try {
+    await limit(`claim:${mail.box}`, 5, 86_400);
+    await spendMail(ballot.workspaceId, plan);
+  } catch (e) {
+    await withWorkspace(ballot.workspaceId, (tx) => tx.delete(shops).where(eq(shops.id, shop.id)));
+    throw e;
+  }
+  await sendEmail(mail.address, "claimConfirm", { shop: shop.name, title: ballot.title, paper: publication.name, link: `${env().APP_URL}/shop/${token}` }, { workspaceId: ballot.workspaceId, sender: publication.name, replyTo: publication.replyTo ?? undefined });
 }
 
 export interface ShopPage {

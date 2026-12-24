@@ -11,7 +11,7 @@ const link = (text: string) => { const t = text.trim(); try { const u = new URL(
 export function PosterMaker() {
   const [v, setV] = useState({ name: "", category: "", ballot: "", paper: "", address: "", head: "Vote for us", closes: "", colour: COLOURS[0][1] as string });
   const url = link(v.address);
-  const field = (key: "name" | "category" | "ballot" | "paper" | "address" | "head" | "closes", label: string, placeholder: string, max: number, hint?: string) => <Field id={key} label={label} hint={hint}><input id={key} className="field" value={v[key]} maxLength={max} placeholder={placeholder} onChange={(e) => setV({ ...v, [key]: e.target.value })} aria-describedby={hint ? `${key}-hint` : undefined} /></Field>;
+  const field = (key: "name" | "category" | "ballot" | "paper" | "address" | "head" | "closes", label: string, placeholder: string, max: number, hint?: string) => <Field id={key} label={label} hint={v[key].length >= max ? `That is all the room there is: ${max} letters.` : hint}><input id={key} className="field" value={v[key]} maxLength={max} placeholder={placeholder} onChange={(e) => setV({ ...v, [key]: e.target.value })} aria-describedby={hint || v[key].length >= max ? `${key}-hint` : undefined} /></Field>;
   return (
     <div className="grid items-start gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <form className="grid gap-5 no-print" onSubmit={(e) => { e.preventDefault(); seen("tool_used", { tool: "poster" }); window.print(); }}>

@@ -14,7 +14,7 @@ import { brokenAt, readRecord } from "@/server/services/record";
 import { answerLook, readLookLink } from "@/server/services/voting";
 import type { Actor } from "@/server/services/workspaces";
 import { toLocal } from "@/lib/dates";
-import { clearCookies, close, connectBilling, crowd, DAY, mailTo, openBallot, paidPlan, person, setBallot, setWorkspace, vote } from "./helpers";
+import { clearCookies, close, connectBilling, crowd, DAY, mailTo, openBallot, paidPlan, person, setBallot, setWorkspace, vote, waited } from "./helpers";
 
 let actor: Actor;
 beforeEach(async () => {
@@ -260,12 +260,12 @@ describe("practice and second looks", () => {
     expect(rises.length).toBeGreaterThan(0);
     for (const r of rises) await askSecondLook(actor, ballot, r.id);
     const asked = await listLooks(actor, copy, "rise");
-    expect(asked.every((r) => r.look!.asked > 0)).toBe(true);
+    expect(asked.every((r) => r.askedAt && r.look)).toBe(true);
     for (const r of asked) await settleLook(actor, ballot, r.id, "left");
     await finishCount(actor, await now(copy));
   });
 
-  it("AC33 and AC34 a second look writes to both sides equally, once each, and moves nothing by itself", async () => {
+  it("AC33 and AC34 a second look writes to everybody in the category, once each, and moves nothing by itself", async () => {
     const { id, page, tree } = await openBallot(actor);
     const [a, b] = tree[0]!.categories[0]!.nominees;
     const cat = tree[0]!.categories[0]!.id;
@@ -278,7 +278,7 @@ describe("practice and second looks", () => {
 
     const [rise] = await db.insert(rises).values({ workspaceId: actor.workspaceId, ballotId: id, categoryId: cat, nomineeId: a!.id, place: 1, fromAt: new Date(), toAt: new Date(), votes: 6, usual: 1, voterIds: side }).returning();
     const sent = await askSecondLook(actor, ballot, rise!.id);
-    expect(sent).toEqual({ asked: 6, others: 6 });
+    expect(sent).toEqual({ asked: 12 });
     await expect(askSecondLook(actor, ballot, rise!.id)).rejects.toThrow();
     const { mailSettled } = await import("@/server/email/send");
     await mailSettled();
@@ -293,7 +293,7 @@ describe("practice and second looks", () => {
     expect(await progress(actor.workspaceId, id)).toEqual(before);
     // Real readers need time to answer, and seven answers prove nothing.
     await expect(settleLook(actor, ballot, rise!.id, "aside")).rejects.toThrow("Wait two days");
-    await db.update(rises).set({ askedAt: new Date(Date.now() - 3 * DAY) }).where(eq(rises.id, rise!.id));
+    await waited(id);
     await expect(settleLook(actor, ballot, rise!.id, "aside")).rejects.toThrow("Too few people answered");
     expect((await progress(actor.workspaceId, id)).voters).toMatchObject({ counted: 12, aside: 0 });
   });
@@ -334,18 +334,18 @@ describe("practice and second looks", () => {
     expect(mails).toHaveLength(70);
 
     const [first] = await listLooks(actor, id, "first");
-    expect(first).toMatchObject({ category: cat.name, votes: 40, rest: 0, look: { asked: 40, othersAsked: 30, says: "too_early", waiting: true } });
+    expect(first).toMatchObject({ category: cat.name, more: false, detail: null, look: { yes: null, othersYes: null, says: "too_early", waiting: true } });
     expect(JSON.stringify(first)).not.toContain(a!.name);
     expect(JSON.stringify(first)).not.toContain(a!.id);
     await db.update(voters).set({ lookAnswer: true, lookAnsweredAt: new Date(Date.now() - 2 * DAY) }).where(inArray(voters.id, [...bought.slice(0, 2), ...real.slice(0, 13)]));
     await expect(settleLook(actor, ballot, first!.id, "aside")).rejects.toThrow("Wait two days");
-    await db.update(rises).set({ askedAt: new Date(Date.now() - 3 * DAY) }).where(eq(rises.id, first!.id));
-    await db.update(voters).set({ lookAskedAt: new Date(Date.now() - 3 * DAY) }).where(inArray(voters.id, [...bought, ...real]));
+    await waited(id);
     expect(await settleLook(actor, ballot, first!.id, "aside")).toBe(38);
 
     // The name that comes first now is asked about too, by itself. Its voters already answered, so nobody gets a second mail.
     const after = await listLooks(actor, id, "first");
-    expect(after.map((x) => [x.outcome, x.look!.asked])).toEqual([["aside", 40], [null, 30]]);
+    expect(after.map((x) => x.outcome).sort()).toEqual(["aside", null]);
+    expect((await db.select().from(rises).where(eq(rises.ballotId, id))).map((x) => x.voterIds.length).sort()).toEqual([30, 40]);
     await mailSettled();
     expect(await db.select().from(emails).where(and(eq(emails.workspaceId, actor.workspaceId), eq(emails.template, "look")))).toHaveLength(70);
     const result = await finishCount(actor, await now(id));
@@ -355,7 +355,7 @@ describe("practice and second looks", () => {
     expect(texts.filter((x) => x.startsWith("first"))).toEqual(["firsts_looked", "first_aside", "firsts_looked"]);
   });
 
-  it("AC69 asks a sample first, and everybody else of that name before anything is set aside", async () => {
+  it("AC69 asks a sample first, and everybody else in that category before anything is set aside", async () => {
     const { id, tree } = await openBallot(actor);
     const [a, b] = tree[0]!.categories[0]!.nominees;
     await crowd(id, a!.id, 190, "counted", true);
@@ -369,10 +369,10 @@ describe("practice and second looks", () => {
     expect(Math.abs(row!.others!.length / 160 - 150 / 190)).toBeLessThan(0.25);
     await db.update(voters).set({ lookAnswer: true, lookAnsweredAt: new Date(Date.now() - 2 * DAY) }).where(inArray(voters.id, [...row!.voterIds.slice(0, 8), ...row!.others!.slice(0, 60)]));
     await expect(askRest(actor, ballot, row!.id)).rejects.toThrow("Wait two days");
-    const past = () => db.update(rises).set({ askedAt: new Date(Date.now() - 3 * DAY) }).where(eq(rises.id, row!.id));
+    const past = () => waited(id);
     await past();
     await expect(settleLook(actor, ballot, row!.id, "aside")).rejects.toThrow("Ask the rest");
-    expect(await askRest(actor, ballot, row!.id)).toBe(40);
+    expect(await askRest(actor, ballot, row!.id)).toBe(350 - 150 - row!.others!.length);
     await expect(askRest(actor, ballot, row!.id)).rejects.toThrow("already asked");
     await expect(settleLook(actor, ballot, row!.id, "aside")).rejects.toThrow("Wait two days");
     await past();
@@ -388,7 +388,7 @@ describe("practice and second looks", () => {
     await askFirstPlaces(actor, ballot);
     const db = await database();
     await db.update(voters).set({ lookAnswer: true, lookAnsweredAt: new Date(Date.now() - 2 * DAY) }).where(inArray(voters.id, [...own.slice(0, 14), ...others.slice(0, 12)]));
-    await db.update(rises).set({ askedAt: new Date(Date.now() - 3 * DAY) }).where(eq(rises.ballotId, id));
+    await waited(id);
     const [first] = await listLooks(actor, id, "first");
     await expect(settleLook(actor, ballot, first!.id, "aside")).rejects.toThrow("about as often as the others");
     const result = await finishCount(actor, await now(id));

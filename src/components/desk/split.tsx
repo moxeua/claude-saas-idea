@@ -13,7 +13,7 @@ export function Split({ counted, held, aside, final, className }: { counted: num
     <div className={className ?? "grid max-w-md grid-cols-[8rem_minmax(0,1fr)] items-center gap-6 sm:grid-cols-[10rem_minmax(0,1fr)]"}>
       <Rosette parts={[{ tone: "blue", n: counted }, { tone: "gold", n: held }, { tone: "red", n: aside }]} pleats={48}>
         <text x="50" y="51" textAnchor="middle" className="fill-ink font-head font-extrabold" fontSize={all >= 100_000 ? 10 : 13}>{num(all)}</text>
-        <text x="50" y="60" textAnchor="middle" className="fill-muted" fontSize="6">voters</text>
+        <text x="50" y="60" textAnchor="middle" className="fill-muted" fontSize="6">{all === 1 ? "voter" : "voters"}</text>
       </Rosette>
       <dl>
         {rows.map(([swatch, name, n, says]) => (

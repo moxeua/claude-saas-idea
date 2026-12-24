@@ -36,3 +36,8 @@
 | 2026-12-24 | Answers to "Did you vote?" stay hidden for two days and are then fixed; what a second look set aside is final | With mailboxes of their own, staff could have watched the numbers move, and brought votes back | Claude |
 | 2026-12-24 | The paper's country, state and time zone lock with the first vote | Changing them at closing would have made foreign votes look local | Claude |
 | 2026-12-24 | The paste preview can be corrected and names every line it did not take | The second customer audit lost names without a word | Claude |
+| 2026-12-24 | A look at a rise, and the closer look at a first place, ask everybody in the category | With only some asked, mailboxes on every name showed staff whose turn it was. Costs at most one more mail per voter | Claude |
+| 2026-12-24 | Staff can set aside by hand at most a quarter of the voters the checks counted | Without a limit the few who are left are one reader's open ballot | Claude |
+| 2026-12-24 | Paper votes that count are entered before the first places are asked | Moving them afterwards measured the size of any name | Claude |
+| 2026-12-24 | Under 20 counted votes nobody gets numbers for a category, staff included | A number of one or two is a person | Claude |
+| 2026-12-24 | Row level security on every table, also those only the server reads | On Supabase a web interface stands in front of the same tables | Claude |

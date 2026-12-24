@@ -100,7 +100,7 @@ export function CountView({ b, c, where }: { b: Pick<PublicBallot, "ballot" | "p
               {r.rises.deciding ? <>In {many(r.rises.deciding, "case")}, votes for one name came in a short time and decided a place. That can be a business that asked its customers, or votes that were bought. {!r.rises.looked && "The voters were not asked again, and none of these votes were set aside for that."}</> : "No name won its place through a sudden rise."} Votes that were bought slowly, over the whole time, do not show as a rise.
               {r.rises.looked > 0 && (
                 <>
-                  <p className="mt-3">{r.rises.looked === 1 ? "For one of them" : `For ${num(r.rises.looked)} of them`} the voters were asked by mail whether they had voted, and as many other voters of the same category with them. Those who said yes:</p>
+                  <p className="mt-3">{r.rises.looked === 1 ? "For one of them" : `For ${num(r.rises.looked)} of them`} the voters were asked by mail whether they had voted, together with everybody else who voted in that category. Those who said yes:</p>
                   <ul className="mt-2 space-y-1.5">
                     {r.rises.looks.map((x, i) => <li key={i} className="border-b border-line pb-1.5">{x.early ? `${num(x.asked + x.othersAsked)} voters were asked, but the publisher finished the count before their two days to answer were over.` : `${num(x.yes)} of ${num(x.asked)} behind the rise, ${num(x.othersYes)} of ${num(x.othersAsked)} others.`} {x.aside ? "Those behind the rise who did not say yes were set aside." : "The votes stayed."}</li>)}
                   </ul>

@@ -3,11 +3,12 @@ import { and, count, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from "d
 import { z } from "zod";
 import { ASIDE_REASONS, KEEP_REASONS, type AsideReason, type KeepReason } from "@/lib/ballot";
 import { nameKey } from "@/lib/names";
+import { num } from "@/lib/words";
 import { judge } from "@/integrity/judge";
 import { findRises } from "@/integrity/rises";
 import type { Finding, Trace } from "@/integrity/types";
 import { withWorkspace, type Tx } from "../db/client";
-import { ballots, categories, nominees, orders, paperVotes, picks, publications, rises, voters } from "../db/schema";
+import { ballots, categories, nominees, orders, paperVotes, picks, publications, rises, shops, voters } from "../db/schema";
 import { Problem } from "../errors";
 import { track } from "../events";
 import { veiled } from "@/lib/mailbox";
@@ -131,10 +132,16 @@ export async function listVoters(actor: Actor, ballotId: string, filter: { show:
   });
 }
 
+/** Staff can set aside at most this part of the voters the checks counted. */
+const BY_HAND = 0.25;
 const LOOKED = "These voters were set aside because they did not confirm. The count page tells readers so, and that stays.";
-/** Keeps or sets aside voters, with a reason from the list. Undone by deciding again. What a second look settled stays settled. */
+/**
+ * Keeps or sets aside voters, with a reason from the list. Undone by deciding again. What a second look settled stays settled.
+ * There is an end to what can be set aside by hand. If only one reader were left, the winners would be that reader's ballot.
+ */
 export async function decide(actor: Actor, ballot: Ballot, ids: string[], decision: "keep" | "aside" | "undo", reason: string): Promise<number> {
-  if (decision !== "undo" && !Object.hasOwn(decision === "keep" ? KEEP_REASONS : ASIDE_REASONS, reason)) throw new Problem("Choose a reason from the list.");
+  // "Did not confirm" is what came back from the voters. Only settling a second look can say it, and it cannot be taken back.
+  if (decision !== "undo" && (reason === "no_answer" || !Object.hasOwn(decision === "keep" ? KEEP_REASONS : ASIDE_REASONS, reason))) throw new Problem("Choose a reason from the list.");
   const list = z.array(z.uuid()).min(1, "Choose at least one voter.").max(500).parse(ids);
   const n = await withWorkspace(actor.workspaceId, async (tx) => {
     onlyWhile(await hold(tx, ballot), ["vote", "settle"], "The count is finished, so voters cannot be changed any more.");
@@ -143,6 +150,12 @@ export async function decide(actor: Actor, ballot: Ballot, ids: string[], decisi
       // Keeping somebody who counts anyway changes nothing, and must not read as a decision later.
       .where(and(chosen, sql`${voters.decidedReason} is distinct from 'no_answer'`, decision === "keep" ? or(ne(voters.status, "counted"), isNotNull(voters.decision)) : undefined)).returning({ id: voters.id });
     if (!rows.length && (await tx.select({ id: voters.id }).from(voters).where(and(chosen, eq(voters.decidedReason, "no_answer"))).limit(1)).length) throw new Problem(LOOKED, "conflict");
+    if (decision === "aside") {
+      const [all] = await tx.select({ counted: count(), gone: sql<number>`count(*) filter (where ${voters.decision} = 'aside' and ${voters.decidedReason} <> 'no_answer')::int` }).from(voters).where(and(eq(voters.ballotId, ballot.id), eq(voters.phase, "vote"), eq(voters.status, "counted")));
+      const most = Math.floor(all!.counted * BY_HAND);
+      if (all!.gone && !most) throw new Problem("This ballot has too few voters to set any of them aside by hand. The few who are left could be told apart.", "limit");
+      if (all!.gone > most) throw new Problem(`Of the ${num(all!.counted)} voters whom no check doubted, you can set aside ${num(most)} by hand, a quarter. Otherwise the few who are left could be told apart. If you know of more, write to us before you finish the count.`, "limit");
+    }
     if (rows.length) await addLine(tx, ballot, "The publisher", decision === "keep" ? "kept" : decision === "aside" ? "set_aside" : "undone", { voters: rows.length, ...(decision === "undo" ? {} : { reason }) });
     return rows.length;
   });
@@ -162,12 +175,21 @@ export async function decideHeld(actor: Actor, ballot: Ballot, decision: "keep" 
 
 // ---- Paper votes and the advertiser list ----
 
+const PAPER_FIXED = "The voters of the first places were asked, so the paper votes stay as they are. They helped to decide who comes first, and so who was asked.";
+/** Paper votes that count move first places. Changing them after the question went out would show what became of a name of one's choice. */
+async function paperFixed(tx: Tx, ballot: Pick<Ballot, "id" | "rules">): Promise<boolean> {
+  if (ballot.rules.paper !== "counted") return false;
+  const [asked] = await tx.select({ n: count() }).from(rises).where(and(eq(rises.ballotId, ballot.id), eq(rises.kind, "first")));
+  return asked!.n > 0;
+}
+
 export async function savePaper(actor: Actor, ballot: Ballot, input: Record<string, number>): Promise<void> {
   if (ballot.rules.paper === "none") throw new Problem("The rules of this ballot do not allow paper votes.", "conflict");
-  const list = Object.entries(z.record(z.uuid(), z.number().int("Use whole numbers.").min(0, "Use 0 or more.").max(1_000_000)).parse(input));
+  const list = Object.entries(z.record(z.uuid(), z.number().int("Use whole numbers.").min(0, "Use 0 or more.").max(1_000_000, "A name can have up to 1,000,000 paper votes.")).parse(input));
   await withWorkspace(actor.workspaceId, async (tx) => {
     const now = await hold(tx, ballot);
     onlyWhile(now, ["vote", "settle"], now.finishedAt ? "The count is finished, so paper votes cannot be changed any more." : "Paper votes can be typed in once voting is open.");
+    if (await paperFixed(tx, now)) throw new Problem(PAPER_FIXED, "conflict");
     const own = new Map((await tx.select({ id: nominees.id, category: nominees.categoryId, name: categories.name }).from(nominees).innerJoin(categories, eq(categories.id, nominees.categoryId)).where(and(eq(nominees.ballotId, ballot.id), eq(nominees.status, "approved"), inArray(nominees.id, list.map(([x]) => x).concat("00000000-0000-0000-0000-000000000000"))))).map((n) => [n.id, n]));
     const old = new Map((await tx.select().from(paperVotes).where(eq(paperVotes.ballotId, ballot.id))).map((p) => [p.nomineeId, p.votes]));
     const touched = new Map<string, number>();
@@ -204,10 +226,10 @@ export async function progress(workspaceId: string, ballotId: string, phase: "no
   });
 }
 
-/** Everybody who bought something on a ballot, by the key of the name. */
+/** The entries of everybody who bought something on a ballot, by the key of the name. A sponsor is known by its page, not by what it calls itself in the order. */
 async function buyersOf(tx: Tx, ballotId: string): Promise<Set<string>> {
-  const paid = await tx.select({ key: nominees.nameKey, sponsor: orders.sponsorName }).from(orders).leftJoin(nominees, eq(nominees.id, orders.nomineeId)).where(and(eq(orders.ballotId, ballotId), eq(orders.status, "paid"), ne(orders.kind, "winner")));
-  return new Set(paid.flatMap((p) => [p.key, p.sponsor ? nameKey(p.sponsor) : null]).filter((k) => k !== null));
+  const paid = await tx.select({ entry: nominees.nameKey, shop: shops.name }).from(orders).innerJoin(shops, eq(shops.id, orders.shopId)).leftJoin(nominees, or(eq(nominees.id, orders.nomineeId), eq(nominees.shopId, orders.shopId))).where(and(eq(orders.ballotId, ballotId), eq(orders.status, "paid"), ne(orders.kind, "winner")));
+  return new Set(paid.flatMap((p) => [p.entry, nameKey(p.shop)]).filter((k) => k !== null));
 }
 const firstsOf = (result: Pick<CountResult, "categories">) => new Set(result.categories.flatMap((c) => c.winners.filter((w) => w.place === 1).map((w) => nameKey(w.name))));
 /** An order placed while people voted can be paid after the count. The number of winners who bought something follows, and the caller records it. */

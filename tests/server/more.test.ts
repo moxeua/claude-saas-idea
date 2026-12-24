@@ -66,6 +66,8 @@ describe("what readers can check", () => {
     const [c] = made.tree[0]!.categories;
     await readers(made, c!.id, c!.nominees[0]!.id, 2);
     const { rows } = await listVoters(actor, made.id, { show: "all", page: 0 });
+    await expect(decide(actor, await now(made.id), [rows[0]!.id], "aside", "pattern")).rejects.toThrow("too few voters");
+    await crowd(made.id, c!.nominees[0]!.id, 6);
     await decide(actor, await now(made.id), [rows[0]!.id], "aside", "pattern");
     await renameName(actor, await now(made.id), c!.nominees[0]!.id, c!.nominees[0]!.name.replace("'", "’"));
     await removeName(actor, await now(made.id), c!.nominees[2]!.id, "closed");

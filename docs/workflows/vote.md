@@ -10,7 +10,7 @@ picks ─> ticket (code sent) ─right code within 30 min─> voter + picks ─j
 
 1. The server checks phase, categories, names and the smallest number of categories.
 2. The mailbox is brought to one spelling (`+tags`, dots at Gmail) and turned into a keyed code. Throwaway domains stop here.
-3. Limits: 300 codes per network and hour (900 per block of IPv6 networks), none for the rest of the day after 50 codes of which hardly any was used, 5 per mailbox and day from one connection, 10 per mailbox on a "once" ballot, 12 per mailbox and day over all ballots. Two requests for one mailbox take turns.
+3. Limits: 300 codes per network and hour (900 per block of IPv6 networks), none for the rest of the day after 50 codes of which hardly any was used, 5 per mailbox and day from one connection, 10 per mailbox on a "once" ballot, 12 per mailbox and day over all ballots. Two requests for one mailbox take turns. The mail ceilings are charged last, so a refused request uses nothing up.
 4. The ticket stores the picks encrypted. The mail leaves after the answer; codes go before all other mail.
 5. The code (five tries) or the link's button confirms it. Voter and picks are written in one transaction, under the mailbox's lock. Same mailbox again: the picks are replaced (once) or added for the new day (daily).
 6. The browser gets a cookie for this ballot, unless "This is a shared device" was ticked. Inside another website the cookie is partitioned.

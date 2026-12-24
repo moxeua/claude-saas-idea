@@ -2,7 +2,7 @@
  * Finds the rises that decide a category: a nominee who suddenly gets far more votes than its usual share, enough to change the first places.
  *
  * A rise is not proof. A bakery that mails its customers looks the same as a bought order. So a rise never moves a vote; it asks for a
- * second look, where the same voters, and as many others from that category, are asked by mail to confirm once more.
+ * second look, where the same voters, and the others from that category, are asked by mail to confirm once more.
  */
 import type { Trace } from "./types";
 

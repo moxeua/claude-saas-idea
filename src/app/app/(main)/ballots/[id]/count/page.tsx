@@ -17,6 +17,7 @@ import { progress } from "@/server/services/count";
 import { listLooks } from "@/server/services/looks";
 import { practiceTruth } from "@/server/services/practice";
 import { loadPreview } from "@/server/services/public";
+import { withoutSmall } from "@/server/services/result";
 import { mustUpgrade, usedVoters } from "@/server/services/usage";
 
 export const metadata: Metadata = { title: "Count and winners" };
@@ -46,7 +47,8 @@ export default async function CountDeskPage({ params }: { params: Promise<{ id: 
     const votes = new Map<string, number>(rows.map((r) => [r.nomineeId, r.votes]));
     return tree.flatMap((g) => g.categories.map((x) => ({ name: x.name, names: x.nominees.map((y) => ({ ...y, votes: votes.get(y.id) ?? 0 })) })));
   })();
-  const paperPart = paper.length > 0 && <Part n={phase === "vote" ? 1 : 3} title="Paper votes" lead={b.rules.paper === "counted" ? "Type in the totals from your print edition. They count, and the count page shows what they changed." : "Type in the totals from your print edition. They are shown apart and do not count."}><Paper id={id} groups={paper} open={open || phase === "vote"} /></Part>;
+  const paperFixed = open && b.rules.paper === "counted" && firsts.length > 0;
+  const paperPart = paper.length > 0 && <Part n={phase === "vote" ? 1 : 3} title="Paper votes" lead={b.rules.paper === "counted" ? "Type in the totals from your print edition. They count, and the count page shows what they changed." : "Type in the totals from your print edition. They are shown apart and do not count."}>{paperFixed && <p className="mb-3 max-w-prose text-sm text-muted">The voters of the first places were asked, so these numbers stay as they are.</p>}<Paper id={id} groups={paper} open={(open && !paperFixed) || phase === "vote"} /></Part>;
   if (phase === "vote")
     return (
       <>
@@ -58,7 +60,8 @@ export default async function CountDeskPage({ params }: { params: Promise<{ id: 
   const undecided = rises.filter((r) => !r.outcome).length;
   const waiting = [...rises, ...firsts].filter((x) => !x.outcome && x.look?.waiting).map((x) => x.settleFrom!).sort((x, y) => y.getTime() - x.getTime())[0];
   const over = !practice && mustUpgrade(c.plan.plan, used);
-  const r = b.result;
+  const r = b.result && withoutSmall(b.result);
+  const riseLines = rises.map((x) => ({ id: x.id, category: x.category, outcome: x.outcome, look: x.look, asked: x.askedAt !== null, from: x.settleFrom && !practice ? moment(x.settleFrom, p.timezone) : null, detail: x.detail && { ...x.detail, when: `${moment(x.detail.from, p.timezone)} to ${moment(x.detail.to, p.timezone)}` } }));
   const preview = phase === "settle" ? null : await loadPreview(ws, p.slug, b.slug);
   const url = `${env().APP_URL}/${p.slug}/${b.slug}/winners`;
   return (
@@ -92,11 +95,11 @@ export default async function CountDeskPage({ params }: { params: Promise<{ id: 
             {n.voters.held > 0 && <div className="flex flex-wrap items-center gap-3"><LinkButton size="sm" href={at("/voters?show=check")}>Look at them</LinkButton><KeepHeld id={id} n={n.voters.held} /></div>}
           </Part>
           <Part n={2} title="Sudden rises" lead={rises.length ? <>{rises.length === 1 ? "One sudden rise decides a place." : `${rises.length} sudden rises decide a place.`} You see the category, not the name, so nobody can say you picked on a business.</> : "No sudden rise decides a place."}>
-            {rises.length > 0 && <Rises id={id} open rows={rises.map((x) => ({ ...x, when: `${moment(x.from, p.timezone)} to ${moment(x.to, p.timezone)}`, asked: x.askedAt !== null, from: x.settleFrom && !practice ? moment(x.settleFrom, p.timezone) : null }))} practice={practice} />}
+            {rises.length > 0 && <Rises id={id} open rows={riseLines} practice={practice} />}
           </Part>
           {paperPart}
           <Part n={paper.length > 0 ? 4 : 3} title="First places" lead={<>Votes that were bought slowly look like all others. But a bought mailbox does not answer a question, and a reader often does. So ask, best on the day voting closes: most people answer within two days.</>}>
-            <FirstPlaces id={id} open practice={practice} when={firsts[0]?.askedAt && !practice ? moment(firsts[0].askedAt, p.timezone) : null} rows={firsts.map((x) => ({ id: x.id, category: x.category, outcome: x.outcome, rest: x.rest, look: x.look!, from: x.settleFrom && !practice ? moment(x.settleFrom, p.timezone) : null }))} />
+            <FirstPlaces id={id} open practice={practice} paper={b.rules.paper === "counted"} when={firsts[0]?.askedAt && !practice ? moment(firsts[0].askedAt, p.timezone) : null} rows={firsts.map((x) => ({ id: x.id, category: x.category, outcome: x.outcome, more: x.more, look: x.look!, from: x.settleFrom && !practice ? moment(x.settleFrom, p.timezone) : null }))} />
           </Part>
           <section className="border-t-[3px] border-blue bg-blue-wash px-5 py-6 sm:px-7">
             <h2 className="text-xl">Finish the count</h2>
@@ -125,6 +128,12 @@ export default async function CountDeskPage({ params }: { params: Promise<{ id: 
             {!practice && <span className="flex flex-wrap gap-2"><DownloadLink href={`/app/export/${id}/winners`}>Spreadsheet</DownloadLink><DownloadLink href={`/app/export/${id}/print`}>Text for print</DownloadLink><DownloadLink href={`/app/export/${id}/votes`}>All votes added up</DownloadLink></span>}
           </div>
           <WinnerList b={{ ballot: b, publication: p, groups: preview.groups }} result={r} links={false} />
+        </section>
+      )}
+      {!open && rises.length > 0 && (
+        <section className="border-t-[3px] border-ink pt-5">
+          <h2 className="mb-4 text-xl">The sudden rises, now with hour and size</h2>
+          <Rises id={id} open={false} rows={riseLines} practice={practice} />
         </section>
       )}
     </>

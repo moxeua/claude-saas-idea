@@ -59,7 +59,7 @@ export function VoteForm(p: Props) {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (code && !p.demo) setStep({ at: "code", ...code });
   }, [p.ballotId, p.demo]);
-  const go = (next: Step) => { dropSecondClick(); setError(""); setStep(next); if (!p.demo) keepCode(p.ballotId, next.at === "code" ? next : null); requestAnimationFrame(() => { top.current?.scrollIntoView({ block: "start" }); top.current?.focus({ preventScroll: true }); if (p.embedded) parent.postMessage({ fairest: "top" }, "*"); }); };
+  const go = (next: Step) => { dropSecondClick(); setError(""); setStep(next); if (!p.demo) keepCode(p.ballotId, next.at === "code" ? next : null); requestAnimationFrame(() => { top.current?.scrollIntoView({ block: "start" }); (top.current?.querySelector<HTMLElement>("#email, #code") ?? top.current)?.focus({ preventScroll: true }); if (p.embedded) parent.postMessage({ fairest: "top" }, "*"); }); };
   const pick = (category: string, value: string) => {
     if (!started.current && !p.preview && !p.demo) { started.current = true; void startedAction(p.where); }
     const next = { ...kept };

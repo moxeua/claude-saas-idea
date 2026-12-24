@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { DEFAULT_RULES, type Rules } from "@/lib/ballot";
 import { toLocal } from "@/lib/dates";
 import { Vault } from "@/server/crypto";
 import { database } from "@/server/db/client";
-import { ballots, emails, nominees, picks, users, voters, workspaces } from "@/server/db/schema";
+import { ballots, emails, nominees, picks, rises, users, voters, workspaces } from "@/server/db/schema";
 import { mailSettled } from "@/server/email/send";
 import { resetEnvForTests } from "@/server/env";
 import { signUp } from "@/server/services/accounts";
@@ -74,6 +74,14 @@ export async function close(actor: Actor, id: string) {
   const { ballot, publication } = await getBallot(actor.workspaceId, id);
   await advance(ballot, publication);
   return (await getBallot(actor.workspaceId, id)).ballot;
+}
+
+/** Moves the question "Did you vote?" to three days ago, so that the time to answer is over. */
+export async function waited(id: string) {
+  const db = await database();
+  const askedAt = new Date(Date.now() - 3 * DAY);
+  await db.update(rises).set({ askedAt }).where(and(eq(rises.ballotId, id), isNotNull(rises.askedAt)));
+  await db.update(voters).set({ lookAskedAt: askedAt }).where(and(eq(voters.ballotId, id), isNotNull(voters.lookAskedAt)));
 }
 
 /** Puts voters straight into the ballot, for counts that would take too long by mail. */

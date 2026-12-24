@@ -44,7 +44,7 @@ export default function Page() {
       <ol>
         <li><b>Decide by the ballot, not by the winner.</b> Cover the column with the names while you go through doubtful ballots. It protects you from yourself.</li>
         <li><b>Never remove votes because of one sign.</b> A hotel has guests from everywhere on one connection. A nursing home votes on one tablet. Two or three signs together are a reason.</li>
-        <li><b>For a rise, ask the voters.</b> Write to those behind the rise and to as many other voters from the same category: “Did you vote? Yes or no.” Real readers should answer about equally often on both sides. Bought mailboxes are rarely read again. We expect that from how they are sold, and we have not measured it.</li>
+        <li><b>For a rise, ask the voters.</b> Write to those behind the rise and to other voters from the same category: “Did you vote? Yes or no.” Real readers should answer about equally often on both sides. Bought mailboxes are rarely read again. We expect that from how they are sold, and we have not measured it.</li>
         <li><b>Ask the voters of every first place too</b>, if you can. It is the only thing we know that finds an order spread thinly over weeks. Do it for all of them on the same day, so that nobody feels picked out.</li>
         <li><b>Write down the number and the reason</b>, and publish both with the winners.</li>
         <li><b>Do not accuse the business.</b> You know that votes were bought. You do not know by whom, and a rival or a fan can do it too. Take the votes out and leave it at that, unless you have it in writing.</li>

@@ -23,3 +23,6 @@ Read at the start of every stage. The template's lessons (repo `moxeua/ideas`, `
 - 2026-12-24 [S7] Security review by a fresh reader found a critical hole in a page with 100% of its criteria tested. → Tests prove what was thought of; a reviewer with the task "make the wrong name win" finds the rest. Do both.
 - 2026-12-24 [S7] The first security review guarded against outsiders. The second one played the customer's own staff and found six more holes in the central promise. → Write down who would like to break the promise, the customer included, and give each a review of their own.
 - 2026-12-24 [S7] A reader that shows what it understood still hides what it did not. → Every import names the lines it left out, and a test checks that no word goes missing.
+- 2026-12-24 [S7] The fix of round two opened the hole of round three: the question to the voters told staff, by who got a mail and how many, what the page hid. → After each fix, ask what the new message, number or button tells the person it was meant to stop.
+- 2026-12-24 [S7] Small ballots broke rules that held for big ones. → Try every privacy rule with one, two and five people.
+- 2026-12-24 [S7] A list pasted from Word looks like text to us and like something else to the clipboard. → Test imports with the raw HTML a program puts on the clipboard, not with what the screen shows.

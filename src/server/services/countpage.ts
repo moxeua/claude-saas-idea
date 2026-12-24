@@ -1,11 +1,11 @@
 import "server-only";
 import { and, count, eq, sql } from "drizzle-orm";
-import { MIN_SHOWN, type Phase } from "@/lib/ballot";
+import type { Phase } from "@/lib/ballot";
 import { withWorkspace } from "../db/client";
 import { advertisers, categories, nominees, picks, voters } from "../db/schema";
-import { phaseNow, type Ballot, type PublicBallot } from "./public";
+import { hold, phaseNow, type Ballot, type PublicBallot } from "./public";
 import { brokenAt, readRecord, type RecordLine } from "./record";
-import { finalStatus, type CountResult, type Sums } from "./result";
+import { finalStatus, withoutSmall, type CountResult, type Sums } from "./result";
 
 export interface CountPage {
   phase: Phase;
@@ -36,9 +36,11 @@ export function countPage(b: Pick<PublicBallot, "ballot">): Promise<CountPage> {
   return value;
 }
 
-export async function readCount(ballot: Ballot): Promise<CountPage> {
-  const phase = phaseNow(ballot);
-  return withWorkspace(ballot.workspaceId, async (tx) => {
+export async function readCount(known: Ballot): Promise<CountPage> {
+  return withWorkspace(known.workspaceId, async (tx) => {
+    // The ballot of a cached page can be a few seconds old. Next to a newer record it would look tampered with. Held, so that both are from one moment.
+    const ballot = await hold(tx, known, "share");
+    const phase = phaseNow(ballot);
     const lines = await readRecord(tx, ballot.id);
     const own = and(eq(voters.ballotId, ballot.id), eq(voters.phase, "vote"));
     const people = await tx.select({ status: voters.status, decision: voters.decision, reason: sql<string | null>`(select f ->> 'reason' from jsonb_array_elements(${voters.reasons}) f order by (f ->> 'points')::int desc limit 1)`, n: count() }).from(voters).where(own).groupBy(sql`1, 2, 3`);
@@ -68,7 +70,7 @@ function forReaders(r: CountResult | null, ballot: Ballot): CountResult | null {
   if (!r) return null;
   return {
     ...r,
-    categories: r.categories.map((c) => (c.votes < MIN_SHOWN ? { ...c, votes: -1, winners: c.winners.map((w) => ({ ...w, votes: -1, paper: -1 })) } : ballot.rules.showVotes ? c : { ...c, winners: c.winners.map((w) => ({ ...w, votes: -1, paper: -1 })) })),
+    categories: withoutSmall(r).categories.map((c) => (ballot.rules.showVotes ? c : { ...c, winners: c.winners.map((w) => ({ ...w, votes: -1, paper: -1 })) })),
     money: { ...r.money, bought: ballot.rules.showBought ? r.money.bought : -1, advertisers: ballot.rules.showAdvertisers ? r.money.advertisers : -1, near: ballot.rules.showAdvertisers ? r.money.near : 0 },
   };
 }

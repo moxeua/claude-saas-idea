@@ -25,12 +25,14 @@ Never put a key in a chat, a commit or a file in the repository.
 
 The database user must be allowed to create a role (`fairest_app`), which Supabase and Neon allow. Take the pooled address; the app does not need prepared statements.
 
+On Supabase, switch the Data API off (Project Settings, Data API). The app does not use it. The migration closes every table to it as well, so this is the second lock on the same door.
+
 ## 3. Mail
 
 1. Add the domain in Resend, copy its DNS records (SPF, DKIM), add DMARC: `_dmarc TXT "v=DMARC1; p=quarantine; rua=mailto:…"`.
 2. `EMAIL_FROM="Fairest <vote@your-domain>"`.
 3. Send a code to Gmail, Outlook, Yahoo and iCloud and look where it lands. New domains start slowly: do not open with a ballot of 50,000 readers.
-4. `MAILS_PER_DAY` (30,000 unless you change it) is the most codes that leave in a day for all publishers together. Raise it before a big ballot, and set a limit at Resend as well.
+4. `MAILS_PER_DAY` (30,000 unless you change it) is the most codes that leave in a day for all publishers together, and one account gets at most 60% of it. A City or County paper can need more on its first day. You are told when half is used. Raise it before a big ballot, and set a limit at Resend as well.
 
 ## 4. Payments
 

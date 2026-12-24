@@ -59,6 +59,20 @@ describe("nominating and tidying up", () => {
     expect((await listNames(actor.workspaceId, id)).find((c) => c.id === coffee!.id)!.names.map((n) => [n.name, n.nominations])).toEqual([["Aldo's", 1]]);
   });
 
+  it("AC30 a move that would lose nominations asks first", async () => {
+    const { id, page, tree } = await openBallot(actor, { rules: { nominations: true }, tree: EMPTY });
+    const [bakery, cafe] = tree[0]!.categories;
+    for (const i of [1, 2]) await vote(page, `both${i}@example.com`, {}, { names: { [bakery!.id]: "Flour Power", [cafe!.id]: "Cafe Uno" } });
+    await vote(page, "one@example.com", {}, { names: { [bakery!.id]: "Flour Power" } });
+    const numbers = async () => Object.fromEntries((await listNames(actor.workspaceId, id)).flatMap((c) => c.names.map((n) => [`${c.name}: ${n.name}`, n.nominations])));
+    const before = await numbers();
+    const flour = (await listNames(actor.workspaceId, id)).find((c) => c.id === bakery!.id)!.names[0]!.id;
+    expect(await moveName(actor, await now(id), flour, cafe!.id)).toEqual({ lost: 2 });
+    expect(await numbers()).toEqual(before);
+    expect(await moveName(actor, await now(id), flour, cafe!.id, true)).toEqual({ lost: 0 });
+    expect(Object.values(await numbers()).sort()).toEqual([1, 2]);
+  });
+
   it("AC31 the list is approved before voting opens, removals need a listed reason", async () => {
     const { id, publication, page, tree } = await openBallot(actor, { rules: { nominations: true, finalists: 2 }, tree: EMPTY });
     const [pizza] = tree[0]!.categories;

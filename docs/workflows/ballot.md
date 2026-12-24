@@ -13,7 +13,7 @@ draft ─publish─> soon ─> nominate ─> tidy ─staff approve─> vote ─>
 | draft, soon | change everything | |
 | nominate, tidy | approve, merge, move, remove with a listed reason, sell | change dates that have passed |
 | vote | move the closing date later, remove an entry (one that Fairest took off cannot come back, under no spelling) (its votes get their own line), correct a spelling, keep or set aside voters | change rules, see who is ahead, close earlier |
-| settle | decide on held voters, look at rises, ask for a second look, ask the voters of every first place (once), enter paper votes if the rules said so | sell, see who is ahead |
+| settle | decide on held voters, look at rises, ask for a second look, enter paper votes if the rules said so, ask the voters of every first place (once; paper votes that count are fixed from then on) | sell, see who is ahead |
 | counted | read the standings | change any voter, name or number |
 | winners | print, export, sell packages to winners, run it again | take the winners back |
 

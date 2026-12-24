@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { logInAction } from "@/app/(auth)/actions";
 import { nearest } from "@/lib/names";
 import { database } from "@/server/db/client";
-import { emails, nominees, picks, rateLimits, rises, voters } from "@/server/db/schema";
+import { emails, nominees, picks, rateLimits, voters } from "@/server/db/schema";
 import { mailSettled } from "@/server/email/send";
 import { resetEnvForTests } from "@/server/env";
 import { createPoll, createPublication, getBallot, publishWinners, saveTree, updatePublication } from "@/server/services/ballots";
@@ -17,7 +17,7 @@ import { vaultOf } from "@/server/services/public";
 import { claimShop } from "@/server/services/selling";
 import { answerLook, lookLink, requestCode } from "@/server/services/voting";
 import { updateWorkspace, type Actor } from "@/server/services/workspaces";
-import { clearCookies, close, crowd, DAY, mailTo, openBallot, paidPlan, PASSWORD, person, request, seen, setBallot, visit, vote } from "./helpers";
+import { clearCookies, close, crowd, DAY, mailTo, openBallot, paidPlan, PASSWORD, person, request, seen, setBallot, visit, vote, waited } from "./helpers";
 import { reports } from "./request";
 
 /**
@@ -59,7 +59,7 @@ describe("staff with mailboxes of their own, who want to know who is ahead", () 
     const before = await read();
     for (const v of own) { await answerLook(v, signOf(v), true); expect(await read()).toBe(before); }
     // Once the two days are over the numbers show, and an answer that comes later does not move them.
-    await (await database()).update(rises).set({ askedAt: new Date(Date.now() - 3 * DAY) }).where(eq(rises.ballotId, id));
+    await waited(id);
     const after = await read();
     for (const v of own) await answerLook(v, signOf(v), false);
     expect(await read()).toBe(after);
@@ -115,7 +115,7 @@ describe("staff who want another result than readers see", () => {
     await askFirstPlaces(actor, await now(made.id));
     const db = await database();
     await db.update(voters).set(answered).where(inArray(voters.id, real.slice(0, 30)));
-    await db.update(rises).set({ askedAt: new Date(Date.now() - 3 * DAY) }).where(eq(rises.ballotId, made.id));
+    await waited(made.id);
     return { ...made, bought, real, look: (await listLooks(actor, made.id, "first"))[0]! };
   }
   it("cannot take back what a second look set aside", async () => {
@@ -146,9 +146,9 @@ describe("staff who want another result than readers see", () => {
     for (const address of list) await eraseVoter(actor, address);
     await askFirstPlaces(actor, await now(id));
     await db.update(voters).set(answered).where(inArray(voters.id, real.filter((_, i) => i % 2 === 0)));
-    await db.update(rises).set({ askedAt: new Date(Date.now() - 3 * DAY) }).where(eq(rises.ballotId, id));
+    await waited(id);
     const [look] = await listLooks(actor, id, "first");
-    expect(look!.look).toMatchObject({ asked: 60, yes: 10, says: "fewer" });
+    expect(look!.look).toMatchObject({ yes: 17, says: "fewer" });
     expect(await settleLook(actor, await now(id), look!.id, "aside")).toBe(50);
     await finishCount(actor, await now(id));
     await publishWinners(actor, await now(id), publication);

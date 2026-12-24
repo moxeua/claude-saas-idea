@@ -1,6 +1,7 @@
--- Tables without row level security are read before a workspace is known (sign-in,
--- billing webhooks, the owner's desk). Everything a publisher stores is protected by a
--- policy on workspace_id and is only reached through the fairest_app role.
+-- Every table has row level security. What a publisher stores is reached through the
+-- fairest_app role, which sees one workspace at a time. The other tables are needed before
+-- a workspace is known (sign-in, billing webhooks, the owner's desk). They have no policy,
+-- so only the owner of the tables, which is our server, gets anything out of them.
 
 create table users (
   id uuid primary key default gen_random_uuid(),
@@ -579,6 +580,29 @@ begin
       execute 'grant select, insert on record to fairest_app';
     else
       execute format('grant select, insert, update, delete on %I to fairest_app', t);
+    end if;
+  end loop;
+end $$;
+
+-- A mail is stored in the same transaction as the change it tells about.
+create policy workspace_mail on emails to fairest_app using (workspace_id = nullif(current_setting('app.workspace_id', true), '')::uuid) with check (workspace_id = nullif(current_setting('app.workspace_id', true), '')::uuid);
+grant insert, select (id, dedupe_key) on emails to fairest_app;
+
+-- Hosts like Supabase put a web interface before the database, with roles of its own. They get nothing.
+do $$
+declare
+  t text;
+  r text;
+begin
+  for t in select tablename from pg_tables where schemaname = 'public' loop
+    execute format('alter table %I enable row level security', t);
+  end loop;
+  foreach r in array array['anon', 'authenticated'] loop
+    if exists (select from pg_roles where rolname = r) then
+      execute format('revoke all on all tables in schema public from %I', r);
+      execute format('revoke all on all sequences in schema public from %I', r);
+      execute format('revoke all on all functions in schema public from %I', r);
+      execute format('alter default privileges in schema public revoke all on tables from %I', r);
     end if;
   end loop;
 end $$;

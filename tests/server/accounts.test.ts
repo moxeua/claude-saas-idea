@@ -105,7 +105,8 @@ describe("AC49 separation between publishers", () => {
     const tables = rowsOf<{ t: string }>(await db.execute(sql`select c.table_name as t from information_schema.columns c join pg_class k on k.relname = c.table_name where c.column_name = 'workspace_id' and k.relrowsecurity`)).map((r) => r.t);
     expect(tables.length).toBeGreaterThanOrEqual(20);
     for (const table of tables) {
-      const seen = await withWorkspace(b.workspaceId, (tx) => tx.execute(sql.raw(`select count(*)::int as n from ${table} where workspace_id = '${a.workspaceId}'`)));
+      // Accounts, invites and mails are not open to this role at all.
+      const seen = await withWorkspace(b.workspaceId, (tx) => tx.execute(sql.raw(`select count(*)::int as n from ${table} where workspace_id = '${a.workspaceId}'`))).catch((e: Error & { cause?: { code?: string } }) => { expect(e.cause?.code, table).toBe("42501"); return [{ n: 0 }]; });
       expect(rowsOf<{ n: number }>(seen)[0]!.n, table).toBe(0);
     }
     expect(await withWorkspace(b.workspaceId, (tx) => tx.update(ballots).set({ title: "taken" }).where(eq(ballots.id, id)).returning())).toHaveLength(0);

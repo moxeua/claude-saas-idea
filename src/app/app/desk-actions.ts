@@ -107,8 +107,8 @@ export async function renameNameAction(id: string, nominee: string, name: string
 export async function mergeNamesAction(id: string, into: string, from: string[]): Promise<Result> {
   return did(async () => { const s = await staff(id); await names.mergeNames(s.actor, s.ballot, into, from); });
 }
-export async function moveNameAction(id: string, nominee: string, category: string): Promise<Result> {
-  return did(async () => { const s = await staff(id); await names.moveName(s.actor, s.ballot, nominee, category); });
+export async function moveNameAction(id: string, nominee: string, category: string, sure: boolean): Promise<Result<{ lost: number }>> {
+  return attempt(async () => { const s = await staff(id); return names.moveName(s.actor, s.ballot, nominee, category, sure); });
 }
 export async function removeNameAction(id: string, nominee: string, reason: string): Promise<Result> {
   return did(async () => { const s = await staff(id); await names.removeName(s.actor, s.ballot, nominee, reason); });

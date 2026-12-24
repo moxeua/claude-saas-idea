@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { ActionForm, Submit } from "@/components/forms";
 import { DownloadLink, Field, Notice, Scroll } from "@/components/ui";
+import { moment } from "@/lib/dates";
+import { listPublications } from "@/server/services/ballots";
 import { recentAudit } from "@/server/services/workspaces";
 import { requireContext } from "@/server/session";
 import { deleteWorkspaceAction, eraseVoterAction } from "../../../actions";
@@ -10,7 +12,8 @@ export const metadata: Metadata = { title: "Data" };
 export default async function DataPage() {
   const { workspace, role } = await requireContext();
   if (role === "seller") return <Notice>Only owners and editors can open this page.</Notice>;
-  const log = await recentAudit(workspace.id);
+  const [log, papers] = await Promise.all([recentAudit(workspace.id), listPublications(workspace.id)]);
+  const zone = papers[0]?.timezone ?? "UTC";
   return (
     <>
       <section className="border-t-[3px] border-ink pt-5">
@@ -35,7 +38,7 @@ export default async function DataPage() {
           <Scroll label="Last changes" className="mt-3">
             <table className="w-full min-w-lg text-sm">
               <thead className="sr-only"><tr><th>When</th><th>Who</th><th>What</th></tr></thead>
-              <tbody>{log.map((l) => <tr key={l.id} className="border-b border-line"><td className="cell w-44 pl-0 whitespace-nowrap text-muted">{l.createdAt.toISOString().slice(0, 16).replace("T", " ")} UTC</td><td className="cell w-40">{l.actor}</td><td className="cell">{l.action}{l.detail && <span className="text-muted">: {l.detail}</span>}</td></tr>)}</tbody>
+              <tbody>{log.map((l) => <tr key={l.id} className="border-b border-line"><td className="cell w-56 pl-0 whitespace-nowrap text-muted">{moment(l.createdAt, zone)}</td><td className="cell w-40">{l.actor}</td><td className="cell">{l.action}{l.detail && <span className="text-muted">: {l.detail}</span>}</td></tr>)}</tbody>
             </table>
           </Scroll>
         ) : <p className="mt-3 text-muted">Nothing yet.</p>}
