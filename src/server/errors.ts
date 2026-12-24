@@ -44,8 +44,10 @@ export function failure(e: unknown): Failure {
 
 export async function report(e: unknown, where: string): Promise<void> {
   const error = e instanceof Error ? e : new Error(String(e));
-  console.error(JSON.stringify({ level: "error", where, message: error.message, stack: error.stack?.split("\n").slice(0, 6) }));
+  // The database driver says what went wrong in the cause; the message only repeats the query.
+  const cause = error.cause instanceof Error ? error.cause.message : undefined;
+  console.error(JSON.stringify({ level: "error", where, message: error.message.slice(0, 400), cause, stack: error.stack?.split("\n").slice(0, 6) }));
   const { ERROR_WEBHOOK_URL } = env();
   if (!ERROR_WEBHOOK_URL) return;
-  await fetch(ERROR_WEBHOOK_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: `Fairest error in ${where}: ${error.message}` }), signal: AbortSignal.timeout(3000) }).catch(() => {});
+  await fetch(ERROR_WEBHOOK_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: `Fairest error in ${where}: ${cause ?? error.message.slice(0, 300)}` }), signal: AbortSignal.timeout(3000) }).catch(() => {});
 }

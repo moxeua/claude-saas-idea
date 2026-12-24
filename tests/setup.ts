@@ -1,11 +1,18 @@
 import { randomBytes } from "node:crypto";
-import { afterAll, vi } from "vitest";
-import { jar, request } from "./server/request";
+import { afterAll, afterEach, beforeEach, expect, vi } from "vitest";
+import { jar, reports, request } from "./server/request";
 
 vi.mock("next/headers", () => ({
   headers: async () => new Headers({ "user-agent": request.agent, "x-forwarded-for": request.ip, "x-vercel-ip-country": request.country, "x-vercel-ip-country-region": request.region, "x-vercel-ip-timezone": request.zone }),
   cookies: async () => ({ get: (k: string) => (jar.has(k) ? { value: jar.get(k)! } : undefined), set: (k: string, v: string) => void (v ? jar.set(k, v) : jar.delete(k)) }),
 }));
+
+/** What the app reports as an error happens behind the reader's back, such as a mail that cannot leave. No test may cause one unnoticed. */
+beforeEach(() => {
+  reports.seen = [];
+  vi.spyOn(console, "error").mockImplementation((line: unknown) => void reports.seen.push(String(line)));
+});
+afterEach(() => expect(reports.seen.filter((l) => l.includes('"level":"error"')), "errors the app reported").toEqual([]));
 
 // By default every file has its own Postgres in memory. With TEST_DATABASE_URL the same
 // tests run on a real server, each file in its own new database, as the app does in production.

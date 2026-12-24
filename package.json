@@ -19,6 +19,7 @@
     "check": "npm run typecheck && npm run lint && npm run test",
     "db:migrate": "tsx --conditions=react-server scripts/migrate.ts",
     "sample": "tsx --conditions=react-server scripts/make-sample.ts",
+    "load": "tsx --conditions=react-server scripts/load.ts",
     "seed:demo": "tsx --conditions=react-server scripts/seed-demo.ts"
   },
   "dependencies": {

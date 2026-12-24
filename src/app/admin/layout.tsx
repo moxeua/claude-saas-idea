@@ -12,7 +12,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <>
       <header className="on-ink bg-ink text-paper">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-1 px-4 py-2 sm:px-6">
-          <Link href="/admin" aria-label="Owner’s desk, start"><Logo /></Link>
+          <Link href="/admin" aria-label="Fairest, owner’s desk"><Logo /></Link>
           <nav aria-label="Owner’s desk" className="flex flex-wrap gap-x-5">{PAGES.map(([href, label]) => <Link key={href} href={href} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">{label}</Link>)}</nav>
         </div>
       </header>

@@ -21,7 +21,8 @@ import { planOf, usedVoters } from "./usage";
 
 export const CODE_MINUTES = 30;
 const PER_DAY = 5;
-const PER_BALLOT = 10;
+/** On a daily ballot somebody whose browser forgets them needs a new code each day, so only the daily limit holds there. */
+const perBallot = (b: Ballot) => (b.rules.frequency === "daily" ? 500 : 10);
 /** With "once", every pick is stored under one day, so the database itself allows only one per category. */
 const ONCE = "2000-01-01";
 
@@ -119,7 +120,7 @@ export async function requestCode(b: PublicBallot, email: string, input: VoteInp
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${ballot.id + emailCode}, 1))`);
     const dayAgo = new Date(Date.now() - 86_400_000);
     const [n] = await tx.select({ all: count(), today: sql<number>`count(*) filter (where ${gte(tickets.sentAt, dayAgo)})::int` }).from(tickets).where(and(eq(tickets.ballotId, ballot.id), eq(tickets.phase, phase), eq(tickets.emailCode, emailCode)));
-    if (n!.today >= PER_DAY || n!.all >= PER_BALLOT) throw new Problem(n!.all >= PER_BALLOT ? "This address has had all its codes for this ballot. Vote on a device that remembers you." : "This address has had five codes today. Look for the newest one in your mail, or try again tomorrow.", "limit");
+    if (n!.today >= PER_DAY || n!.all >= perBallot(ballot)) throw new Problem(n!.all >= perBallot(ballot) ? "This address has had all its codes for this ballot. Vote on a device that remembers you." : "This address has had five codes today. Look for the newest one in your mail, or try again tomorrow.", "limit");
     const [row] = await tx.insert(tickets).values({ workspaceId: ballot.workspaceId, ballotId: ballot.id, phase, email: vault.sealJson(mail.address, `ticket:${ballot.id}`), emailCode, codeHash: vault.fingerprint(`code:${emailCode}:${code}`), linkHash: sha256(link), payload }).returning({ id: tickets.id });
     return row!.id;
   });

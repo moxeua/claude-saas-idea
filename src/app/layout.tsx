@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { connection } from "next/server";
 import { env } from "@/server/env";
+import { fonts } from "./fonts";
 import "./globals.css";
 
 export function generateMetadata(): Metadata {
@@ -19,7 +20,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // Every script needs the nonce of its request, so no page can be made ahead of time.
   await connection();
   return (
-    <html lang="en">
+    <html lang="en" className={fonts}>
       <body>
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded focus:bg-paper focus:px-4 focus:py-3 focus:font-semibold">
           Skip to content

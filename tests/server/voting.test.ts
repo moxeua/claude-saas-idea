@@ -120,6 +120,12 @@ describe("voting", () => {
     for (let i = 0; i < 5; i++) await ask("many@example.com");
     await db.execute(sql`update tickets set sent_at = sent_at - interval '2 days' where ballot_id = ${page.ballot.id}`);
     await expect(ask("many@example.com")).rejects.toThrow("all its codes");
+    // Where a vote a day is allowed, a browser that forgets needs a code a day.
+    const daily = await openBallot(actor, { rules: { frequency: "daily" } });
+    for (let day = 0; day < 13; day++) {
+      await requestCode(daily.page, "daily@example.com", { picks: first(daily.tree), names: {}, visit: visit() }, { optIn: false, shared: false });
+      await db.execute(sql`update tickets set sent_at = sent_at - interval '1 day' where ballot_id = ${daily.id}`);
+    }
   });
 
   it("AC10 refuses throwaway addresses at the door", async () => {

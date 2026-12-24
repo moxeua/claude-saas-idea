@@ -27,7 +27,10 @@ async function open(): Promise<Handle> {
     const [{ default: postgres }, { drizzle }] = await Promise.all([import("postgres"), import("drizzle-orm/postgres-js")]);
     // prepare:false keeps this working behind a transaction pooler such as PgBouncer.
     const client = postgres(DATABASE_URL, { max: 10, prepare: false, idle_timeout: 20, onnotice: () => {} });
-    return { db: drizzle(client, { schema }) as unknown as Database, raw: async (run) => (await client.begin((tx) => run((s) => tx.unsafe(s) as unknown as Promise<Record<string, unknown>[]>))) as never, close: () => client.end() };
+    const db = drizzle(client, { schema }) as unknown as Database;
+    // Drizzle passes times through untouched, so a Date inside a hand-written sql`` would stop the query on a real server.
+    for (const type of ["1184", "1114", "1082"]) client.options.serializers[type as unknown as number] = (v: unknown) => (v instanceof Date ? v.toISOString() : v);
+    return { db, raw: async (run) => (await client.begin((tx) => run((s) => tx.unsafe(s) as unknown as Promise<Record<string, unknown>[]>))) as never, close: () => client.end() };
   }
   const [{ PGlite }, { drizzle }] = await Promise.all([import("@electric-sql/pglite"), import("drizzle-orm/pglite")]);
   const memory = LOCAL_DATABASE_DIR === "memory";

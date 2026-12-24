@@ -3,7 +3,7 @@ import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { businessName, readBallot, soundsLikeCategory } from "@/import/ballot";
 import { decodeText, FileProblem, MAX_COLUMNS, readCsv, readFile } from "@/import/files";
-import { linesFromText } from "@/import/lines";
+import { linesFromText, type Line } from "@/import/lines";
 import { checkOldBallot, guessLayout, readTime } from "@/import/old-ballot";
 
 const bytes = (t: string) => new TextEncoder().encode(t);
@@ -63,6 +63,12 @@ describe("last year's winners as text", () => {
     expect(businessName("Runner-up – 40 Volume Salon")).toBe("40 Volume Salon");
     expect(soundsLikeCategory("Best Pizza")).toBeGreaterThan(0.9);
     expect(soundsLikeCategory("Joe’s Diner")).toBeLessThan(0.3);
+  });
+  it("does not take the headline of the page for a group", () => {
+    const line = (text: string, style: string): Line => ({ text, style });
+    const page = [line("The Best of Quillhaven 2025", "h1"), ...["Bakery", "Florist", "Dentist", "Pizza"].flatMap((c) => [line(c, "h3"), line(`The ${c} One`, "li")])];
+    expect(readBallot(page).categories.map((c) => c.group)).toEqual(["", "", "", ""]);
+    expect(readBallot([line("Food", "h1"), ...page.slice(1)]).categories[0]!.group).toBe("Food");
   });
   it("takes nothing from a page without a list", () => {
     expect(read("We had a lovely year. Thank you to everyone who took part in our little contest.\nSee you next spring.")).toEqual([]);

@@ -128,7 +128,7 @@ show this number"; with no list it says "The publisher has not given a list".
   - AC6 Picks survive a reload before confirming.
   - AC7 The order of nominees differs between voters and does not depend on payment.
   - AC8 After closing time nothing is accepted, even from a page opened earlier.
-  - AC9 A wrong code five times, or a code sent more than 30 minutes ago, needs a new one. One address gets at most 5 codes a day and 10 in all per ballot; one network 300 an hour, then "Many people are voting from this connection. Try again in a few minutes, or use mobile data." Codes go before all other mail and no daily cap holds them.
+  - AC9 A wrong code five times, or a code sent more than 30 minutes ago, needs a new one. One address gets at most 5 codes a day, and 10 in all on a ballot that takes one vote (a daily ballot has only the daily limit, for browsers that forget); one network 300 an hour, then "Many people are voting from this connection. Try again in a few minutes, or use mobile data." Codes go before all other mail and no daily cap holds them.
   - AC10 A throwaway mail address is refused at the door with a plain sentence.
   - AC11 The newsletter box is separate, unticked, and stored with time and wording.
 - **Nominating:** type a name per category; names already proposed are suggested. Only names approved by staff are suggested to other readers. AC12 Typing "joes pizza" when "Joe's Pizza" is approved offers it. AC13 A new name is never shown to another reader before staff approve it.

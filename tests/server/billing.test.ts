@@ -10,6 +10,7 @@ import { deleteWorkspace } from "@/server/services/workspaces";
 import { finishCount } from "@/server/services/count";
 import { getBallot, publishWinners } from "@/server/services/ballots";
 import { close, DAY, mailTo, openBallot, person } from "./helpers";
+import { reported } from "./request";
 
 const SECRET = "pdl_ntfset_test";
 const sign = (body: string, ts: number, secret = SECRET) => `ts=${ts};h1=${createHmac("sha256", secret).update(`${ts}:${body}`).digest("hex")}`;
@@ -114,6 +115,7 @@ describe("AC50 plans follow the signed webhook", () => {
     expect((await load(p.workspaceId)).billingStatus).toBe("none");
     await handleWebhook(event(p.workspaceId));
     expect(await handleWebhook(event(p.workspaceId, { sub: "sub_two", at: "2026-12-09T10:00:00Z" }))).toEqual({ outcome: "second subscription" });
+    reported("no workspace", "unknown price", "second subscription");
     expect(await handleWebhook(event(p.workspaceId, { type: "transaction.completed" }))).toEqual({ outcome: "not used" });
     expect((await (await database()).select().from(billingEvents)).length).toBeGreaterThan(5);
   });
@@ -144,6 +146,7 @@ describe("AC50 plans follow the signed webhook", () => {
     await expect(changePlan(p.actor, { plan: "city", interval: "month" })).rejects.toThrow("already have");
     vi.stubGlobal("fetch", async () => new Response("no", { status: 400 }));
     await expect(changePlan(p.actor, { plan: "town", interval: "month" })).rejects.toThrow("Nothing was charged");
+    reported("Paddle 400");
     expect(await load(p.workspaceId)).toMatchObject({ plan: "city" });
   });
 });

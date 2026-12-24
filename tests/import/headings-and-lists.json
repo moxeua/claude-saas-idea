@@ -1,0 +1,51 @@
+[
+ [
+  "Food & Drink",
+  "Bakery",
+  [
+   "Two Geese Bakery",
+   "Crumb & Kettle",
+   "Marigold Bread"
+  ]
+ ],
+ [
+  "Food & Drink",
+  "Burger",
+  [
+   "Hobart’s Drive-In",
+   "The Griddle"
+  ]
+ ],
+ [
+  "Food & Drink",
+  "Coffee Shop",
+  [
+   "Quill Coffee",
+   "Depot Roasters"
+  ]
+ ],
+ [
+  "Services",
+  "Auto Repair",
+  [
+   "Garrity Auto",
+   "Lakeside Motors"
+  ]
+ ],
+ [
+  "Services",
+  "Plumber",
+  [
+   "Dunmore Plumbing",
+   "Rivet Plumbing"
+  ]
+ ],
+ [
+  "Services",
+  "Veterinarian",
+  [
+   "Paws on Pine",
+   "Barn Owl Vets"
+  ]
+ ]
+]

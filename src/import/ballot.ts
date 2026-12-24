@@ -90,7 +90,7 @@ export function readBallot(lines: Line[], example = ""): Imported {
   if (wanted && !model) return { categories: [], ignored: all.length };
   if (model) {
     const read = attempt(all, (p) => p === model || (p.style === model.style && !p.place));
-    return { categories: read.result, ignored: Math.max(0, all.length - read.used) };
+    return { categories: untitled(read.result), ignored: Math.max(0, all.length - read.used) };
   }
   const styles = [...new Set(all.map((p) => p.style))];
   let best: { score: number; result: ImportedCategory[]; used: number } = { score: 0, result: [], used: 0 };
@@ -106,8 +106,11 @@ export function readBallot(lines: Line[], example = ""): Imported {
     const read = attempt(all, look.is);
     if (read.score > best.score) best = read;
   }
-  return { categories: best.result, ignored: Math.max(0, all.length - best.used) };
+  return { categories: untitled(best.result), ignored: Math.max(0, all.length - best.used) };
 }
+
+/** The headline of the page is not a group, even though everything stands under it. */
+const untitled = (list: ImportedCategory[]) => (list.length && list.every((c) => c.group === list[0]!.group) && /\b(best of|choice|winners|awards?|20\d\d)\b/i.test(list[0]!.group) ? list.map((c) => ({ ...c, group: "" })) : list);
 
 function attempt(all: Part[], isCategory: (p: Part) => boolean) {
   const marks = all.map((p) => isCategory(p) && p.text.length <= 70);

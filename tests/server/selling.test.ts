@@ -12,6 +12,7 @@ import { eraseVoter, exportAccount, makeTable, winnersText } from "@/server/serv
 import { acceptShop, cancelOrder, claimShop, confirmShop, listOffers, listOrders, listShops, markPaid, placeOrder, saveEntry, saveOffer, saveStripeSecret, shopByToken, stripeWebhook } from "@/server/services/selling";
 import type { Actor } from "@/server/services/workspaces";
 import { clearCookies, close, mailTo, openBallot, paidPlan, person, seen, vote } from "./helpers";
+import { reported } from "./request";
 
 let actor: Actor;
 let made: Awaited<ReturnType<typeof openBallot>>;
@@ -67,6 +68,7 @@ describe("shops", () => {
     for (const bad of [null, sign(body(), "whsec_wrongwrongwrongwrong"), sign(body(), secret, 1_700_000_000)]) expect((await stripeWebhook(made.publication.id, body(), bad)).status).toBe(400);
     const cheap = body({ amount_total: 100 });
     expect((await stripeWebhook(made.publication.id, cheap, sign(cheap))).outcome).toBe("wrong amount");
+    reported("paid with another amount");
     const open = body({ payment_status: "unpaid" });
     expect((await stripeWebhook(made.publication.id, open, sign(open))).outcome).toBe("not used");
     const paidOf = async () => (await seen(actor, made.id)).page.groups[0]!.categories[0]!.nominees.find((x) => x.id === entry.id)!.paid;

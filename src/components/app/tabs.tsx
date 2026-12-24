@@ -36,7 +36,7 @@ function Row({ label, tabs, path }: { label: string; tabs: { href: string; label
       {tabs.map((t) => (
         <Link key={t.href} href={t.href} aria-current={path === t.href ? "page" : undefined} className={cx("-mb-px inline-flex min-h-11 items-center gap-2 border-b-3 px-3 whitespace-nowrap", path === t.href ? "border-blue font-semibold" : "border-transparent text-muted hover:border-line hover:text-ink")}>
           {t.label}
-          {Boolean(t.n) && <span className="rounded-full bg-gold px-2 text-xs font-bold tabular-nums" aria-label={`${t.n} waiting`}>{t.n}</span>}
+          {Boolean(t.n) && <span className="rounded-full bg-gold px-2 text-xs font-bold text-ink tabular-nums" aria-label={`${t.n} waiting`}>{t.n}</span>}
         </Link>
       ))}
     </nav>

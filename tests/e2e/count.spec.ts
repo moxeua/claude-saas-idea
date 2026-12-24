@@ -1,0 +1,119 @@
+import type { Page } from "@playwright/test";
+import { ballotPath, expect, fine, goPublic, linkIn, mail, openVoting, PAPER, pasteList, signIn, somebody, test, unique } from "./helpers";
+
+test("the evening of the count: held voters, second looks, the lock, the winners", async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  await signIn(page);
+  await page.getByRole("link", { name: "Best Holiday Shopping" }).click();
+  await page.getByRole("link", { name: "Go to the count" }).click();
+  await expect(page.getByRole("heading", { name: "Lock the count" })).toBeVisible();
+  await fine(page, "count before the lock");
+  // AC62: nothing on any screen says who is ahead.
+  const names = ["Slate Street Pizza", "Two Geese Bakery", "Dunmore Plumbing"];
+  for (const name of names) expect(await page.content()).not.toContain(name);
+  const reader = await somebody(browser);
+  await reader.page.goto(`${PAPER}/best-holiday-shopping/count`);
+  await expect(reader.page.getByText(/Nobody can see who is ahead until the count is finished/)).toBeVisible();
+  await fine(reader.page, "count page during the last checks");
+
+  const rises = page.getByRole("button", { name: "Ask for a second look" });
+  if (await rises.count()) {
+    await rises.first().click();
+    await expect(page.getByText(/said “Yes, that was me”/).first()).toBeVisible();
+  }
+  if (await page.getByRole("link", { name: "Look at them" }).count()) {
+    await page.getByRole("link", { name: "Look at them" }).click();
+    await fine(page, "held voters");
+    await page.getByRole("checkbox").nth(1).check();
+    await page.getByLabel("Reason to count them").selectOption("household");
+    await page.getByRole("button", { name: "Count", exact: true }).click();
+    await page.goBack();
+  }
+  await page.getByRole("button", { name: "Finish the count" }).click();
+  await page.getByRole("button", { name: "Finish and lock the count" }).click();
+  await expect(page.getByRole("heading", { name: "Winners", exact: true })).toBeVisible();
+  await fine(page, "count after the lock");
+  // Still a secret outside.
+  expect((await reader.page.request.get(`${PAPER}/best-holiday-shopping/winners`, { maxRedirects: 0 })).status()).not.toBe(200);
+  await page.getByRole("button", { name: "Publish the winners" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Publish the winners" }).click();
+  await expect(page.getByLabel("Link to the winners")).toBeVisible();
+  await reader.page.goto(`${PAPER}/best-holiday-shopping/winners`);
+  await expect(reader.page.getByText("First", { exact: true }).first()).toBeVisible();
+  await reader.page.getByRole("link", { name: "How the votes were counted" }).first().click();
+  await expect(reader.page.getByRole("heading", { name: "How the votes were counted" })).toBeVisible();
+  expect(reader.problems).toEqual([]);
+
+  // The lists can be downloaded, and every vote can be added up again.
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Every vote, for checking" }).click()]);
+  expect(file.suggestedFilename()).toMatch(/\.csv$/);
+});
+
+test("AC17 and AC36: a shop claims its page, orders a bigger entry, and it shows once it is paid", async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  await signIn(page);
+  const { ballot, url } = await ownBallot(page);
+  await page.goto(`${ballot}/selling`);
+  await page.getByRole("button", { name: "Offer this" }).first().click();
+  await page.getByLabel("Your payment link").fill("https://buy.stripe.com/test_example");
+  await page.getByRole("button", { name: "Put it on sale" }).click();
+  await expect(page.getByText("0 sold or reserved")).toBeVisible();
+  await fine(page, "selling");
+
+  const shop = await somebody(browser);
+  const email = `${unique("shop")}@example.com`;
+  await shop.page.goto(url);
+  await shop.page.getByRole("link", { name: "About Harbor Bakery" }).click();
+  await shop.page.getByText(/Is this your business/).click();
+  await shop.page.getByLabel("Your name").fill("Sam Ortiz");
+  await shop.page.getByLabel("Email address of the business").fill(email);
+  await shop.page.getByRole("button", { name: "This is my business" }).click();
+  await expect(shop.page.getByText(/Look in your mail/)).toBeVisible();
+  await shop.page.goto(linkIn(await mail(email, "claimConfirm"), "/shop/"));
+  await fine(shop.page, "shop confirms");
+  await shop.page.getByRole("button", { name: "This is my address" }).click();
+  await expect(shop.page.getByText("Your address is confirmed")).toBeVisible();
+  const key = shop.page.url();
+
+  await page.reload();
+  await page.getByRole("button", { name: "This is their business" }).click();
+  await mail(email, "claimAccepted");
+  await shop.page.goto(key);
+  await expect(shop.page.getByRole("heading", { name: "Stand out on the ballot" })).toBeVisible();
+  await fine(shop.page, "shop's own page");
+  await shop.page.getByRole("button", { name: "Reserve it" }).click();
+  await expect(shop.page.getByRole("link", { name: "Pay now" })).toHaveAttribute("href", /^https:\/\/buy\.stripe\.com\/test_example/);
+  await page.reload();
+  await page.getByRole("button", { name: "Mark as paid" }).click();
+  await expect(page.getByText("Paid", { exact: true }).first()).toBeVisible();
+
+  await shop.page.goto(key);
+  await shop.page.getByLabel("Text").fill("Bread from a wood oven since 1974.");
+  await shop.page.getByRole("button", { name: /^Save/ }).first().click();
+  await expect(shop.page.getByText(/Saved/).first()).toBeVisible();
+  await shop.page.getByRole("link", { name: "Poster to print" }).click();
+  await expect(shop.page.getByRole("heading", { name: /Harbor Bakery/ })).toBeVisible();
+  await fine(shop.page, "poster");
+  await shop.page.goto(url);
+  const entry = shop.page.locator("li").filter({ hasText: "Harbor Bakery" }).first();
+  await expect(entry).toContainText("Paid");
+  await expect(entry).toContainText("wood oven");
+  expect(shop.problems).toEqual([]);
+});
+
+/** A fresh public ballot of the demo paper, with nominations over and voting open. */
+async function ownBallot(page: Page) {
+  await page.goto("/app/start");
+  const title = unique("Best of the Harbor").replace(/-/g, " ");
+  await page.getByLabel("Name of the ballot").fill(title);
+  await page.getByText("An empty ballot").click();
+  await page.getByRole("button", { name: "Create the ballot" }).click();
+  const ballot = await ballotPath(page);
+  await page.goto(`${ballot}/categories`);
+  await pasteList(page, ["Bakery", "Florist", "Gym"]);
+  await openVoting(page, ballot, 1);
+  await goPublic(page, ballot);
+  await expect(page.getByRole("heading", { name: /Voting is open until/ })).toBeVisible();
+  await page.goto(`${ballot}/share`);
+  return { ballot, url: new URL(await page.getByLabel("Link to the ballot").inputValue()).pathname };
+}

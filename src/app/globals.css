@@ -1,11 +1,17 @@
 @import "tailwindcss";
-@import "@fontsource-variable/hepta-slab/index.css";
-@import "@fontsource-variable/public-sans/index.css";
+
+/* Bold Times, drawn as wide as our headings, until their font has arrived. Measured: Hepta Slab 800 runs 1.37 times as wide. */
+@font-face {
+  font-family: "Heading stand-in";
+  src: local("Times New Roman Bold"), local("TimesNewRomanPS-BoldMT"), local("Liberation Serif Bold");
+  font-weight: 100 900;
+  size-adjust: 137%;
+}
 
 /*
  * County-fair prize ribbons and a printed ballot. Blue is first prize and what you can press.
  * Votes: blue counts, gold waits, red with stripes is set aside. Pairs that carry text are
- * checked for contrast in tests/unit/design.test.ts.
+ * checked for contrast in tests/unit/basics.test.ts.
  */
 @theme {
   --color-*: initial;
@@ -30,8 +36,9 @@
   --color-own: #1b3fc4;
   --color-own-wash: #e4ebfd;
 
-  --font-sans: "Public Sans Variable", "Segoe UI", Arial, sans-serif;
-  --font-head: "Hepta Slab Variable", Rockwell, "Roboto Slab", Georgia, serif;
+  /* The files are named in src/app/fonts.ts. */
+  --font-sans: var(--font-public-more), var(--font-public-viet), var(--font-public), "Segoe UI", Arial, sans-serif;
+  --font-head: var(--font-hepta-more), var(--font-hepta-viet), var(--font-hepta), "Heading stand-in", Rockwell, "Roboto Slab", Georgia, serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
 
   --text-xs: 0.8125rem;

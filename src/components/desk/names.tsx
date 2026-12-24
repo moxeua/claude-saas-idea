@@ -62,7 +62,7 @@ function Category({ id, c, all, early, canRemove, nominated }: { c: NameCategory
             <span className="flex">
               {n.status === "proposed" && early && <Button size="sm" look="plain" disabled={pending} onClick={() => run(() => approveNamesAction(id, [n.id]))}>Approve</Button>}
               <Button size="sm" look="quiet" aria-label={`${early ? "Change" : "Spelling of"} ${n.name}`} onClick={() => start("change", n)}>{early ? "Change" : "Spelling"}</Button>
-              {canRemove && <Button size="sm" look="quiet" aria-label={`Take ${n.name} off`} onClick={() => start("remove", n)}>Take off</Button>}
+              {canRemove && <Button size="sm" look="quiet" aria-label={`Take off ${n.name}`} onClick={() => start("remove", n)}>Take off</Button>}
             </span>
           </li>
         ))}
