@@ -40,3 +40,6 @@ export function validZone(timeZone: string): boolean {
     return false;
   }
 }
+
+/** "America/New_York" as people say it: "New York". */
+export const zoneName = (timeZone: string) => timeZone.split("/").at(-1)!.replace(/_/g, " ");

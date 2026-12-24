@@ -27,7 +27,7 @@ export function Offers({ id, offers, kinds, currency }: { id: string; offers: Of
         <ul className="mb-6 border-t-[3px] border-ink">
           {offers.map((o) => (
             <li key={o.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line py-3">
-              <div className="min-w-0 flex-1 basis-64"><b>{o.name}</b> <span className="ml-1 tabular-nums">{money(o.priceCents, o.currency)}</span>{!o.open && <Tag className="ml-2">Not on sale</Tag>}<p className="text-sm text-muted">{o.places === null ? `${o.taken} sold or reserved` : `${o.taken} of ${o.places} sold or reserved`}{o.paymentLink ? ". Paid by your payment link" : ". You send an invoice"}</p></div>
+              <div className="min-w-0 flex-1 basis-64"><b>{o.name}</b> <span className="ml-1 tabular-nums">{money(o.priceCents, o.currency)}</span>{!o.open && <Tag className="ml-2">Not on sale</Tag>}<p className="text-sm text-muted">{o.places === null ? `${o.taken} sold or reserved` : `${o.taken} of ${o.places} sold or reserved`}{o.paymentLink ? ". Paid by your payment link." : ". You send an invoice."}</p></div>
               <span className="flex gap-1"><Button size="sm" look="quiet" onClick={() => start(o.kind, o)}>Change</Button><ActionButton size="sm" look="quiet" action={() => offerOpenAction(id, o.id, !o.open)}>{o.open ? "Stop selling" : "Sell again"}</ActionButton></span>
             </li>
           ))}
@@ -72,7 +72,7 @@ export function Orders({ rows, several }: { rows: OrderLine[]; several?: boolean
           <li key={o.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line py-3">
             <div className="min-w-0 flex-1 basis-72">
               <p><b>{o.shop}</b>, {o.offer}{(o.category || o.entry) && <span className="text-muted"> for {o.category ?? o.entry}</span>}</p>
-              <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-muted"><Tag tone={tone}>{state}</Tag>{o.price}, ordered {o.when}{several && `, ${o.ballot}`}, <a className="link" href={`mailto:${o.email}`}>{o.email}</a></p>
+              <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-muted"><Tag tone={tone}>{state}</Tag><span className="min-w-0 break-words">{o.price}, ordered {o.when}{several && `, ${o.ballot}`}, <a className="link" href={`mailto:${o.email}`}>{o.email}</a></span></p>
               {o.status === "late" && <p className="mt-1 text-sm">The payment came after the reservation ran out and somebody else took the place. Give the shop another place or pay it back.</p>}
             </div>
             {(o.status === "reserved" || o.status === "paid") && (
@@ -98,7 +98,7 @@ export function Shops({ rows, several }: { rows: ShopLine[]; several?: boolean }
         <li key={s.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line py-3">
           <div className="min-w-0 flex-1 basis-72">
             <p><b>{s.name}</b>{s.categories.length > 0 && <span className="text-muted">, {s.categories.join(", ")}</span>}</p>
-            <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-muted"><Tag tone={STATE[s.state][0]}>{STATE[s.state][1]}</Tag>{s.contact}, <a className="link" href={`mailto:${s.email}`}>{s.email}</a>{several && `, ${s.ballot}`}</p>
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-muted"><Tag tone={STATE[s.state][0]}>{STATE[s.state][1]}</Tag><span className="min-w-0 break-words">{s.contact}, <a className="link" href={`mailto:${s.email}`}>{s.email}</a>{several && `, ${s.ballot}`}</span></p>
           </div>
           <p className="text-sm tabular-nums sm:text-right">{s.state === "accepted" && <>{many(s.views, "view")}, {many(s.clicks, "click")}{s.bought && <span className="block font-semibold">Bought {s.bought}</span>}</>}</p>
           {s.state === "waiting" && <span className="flex gap-2"><ActionButton size="sm" action={() => acceptShopAction(s.id, true)} busy="One moment">This is their business</ActionButton><ConfirmButton size="sm" look="quiet" title={`Refuse ${s.contact}?`} text={`${s.email} will not be able to edit the entry or order anything. Somebody else can still ask for this name.`} confirm="Refuse" action={() => acceptShopAction(s.id, false)}>It is not</ConfirmButton></span>}

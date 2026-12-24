@@ -19,6 +19,7 @@ export function recordText(action: string, d: Detail): string {
     case "categories": return `Changed the categories. There are ${num(n(d, "categories"))} now.`;
     case "added": return `Added a name in ${d.category}.`;
     case "joined": return `Joined ${many(n(d, "names"), "spelling")} of one name in ${d.category}${d.nominations ? `. Together they have ${many(n(d, "nominations"), "nomination")}` : ""}.`;
+    case "respelled": return `Put the spelling of a name right in ${d.category}.`;
     case "moved": return `Moved a name from ${d.from} to ${d.to}.`;
     case "removed": return `Took a name off in ${d.category}: ${reasonOf(d)}.${"votes" in d ? ` ${d.votes === null ? "It had fewer than 20 votes" : `It had ${many(n(d, "votes"), "vote")}`}, now shown on a line of their own.` : ""}`;
     case "restored": return `Put a name back in ${d.category}.`;

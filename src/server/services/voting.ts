@@ -158,7 +158,7 @@ export async function confirmCode(b: PublicBallot, ticketId: string, typed: stri
   if (!row || !row.payload || Date.now() - row.sentAt.getTime() > CODE_MINUTES * 60_000) throw new Problem("This code is too old. Ask for a new one.", "conflict");
   if (row.attempts > 5) throw new Problem("Too many wrong codes. Ask for a new one.", "limit");
   if (code.length !== 6 || !sameText(vault.fingerprint(`code:${row.emailCode}:${code}`), row.codeHash)) throw new Problem(row.attempts >= 5 ? "That code is not right. Ask for a new one." : "That code is not right. Look for the newest mail.");
-  return useTicket(b, row, vault);
+  return redeem(b, row, vault);
 }
 /** The button in the mail does the same as the code. */
 export async function confirmLink(b: PublicBallot, token: string): Promise<Receipt> {
@@ -166,10 +166,10 @@ export async function confirmLink(b: PublicBallot, token: string): Promise<Recei
   const [row] = await withWorkspace(b.ballot.workspaceId, (tx) => tx.select().from(tickets).where(and(eq(tickets.linkHash, sha256(token)), eq(tickets.ballotId, b.ballot.id))));
   if (row?.usedAt) throw new Problem("This link was already used. Your vote is in.", "conflict");
   if (!row?.payload || Date.now() - row.sentAt.getTime() > CODE_MINUTES * 60_000) throw new Problem("This link is too old. Go back to the ballot and ask for a new code.", "conflict");
-  return useTicket(b, row, vault);
+  return redeem(b, row, vault);
 }
 
-async function useTicket(b: PublicBallot, t: typeof tickets.$inferSelect, vault: Vault): Promise<Receipt> {
+async function redeem(b: PublicBallot, t: typeof tickets.$inferSelect, vault: Vault): Promise<Receipt> {
   const phase = openPhase(b);
   if (t.phase !== phase) throw new Problem("Nominations have closed.", "conflict");
   const p = t.payload!;

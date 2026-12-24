@@ -43,7 +43,7 @@ export default async function DataPage() {
       {role === "owner" && (
         <section className="border-t-[3px] border-red pt-5">
           <h2 className="text-xl">Delete the whole account</h2>
-          <p className="mt-1 mb-5 max-w-prose text-muted">All papers, ballots, voters and results go at once and cannot come back. Links to your ballots then say &ldquo;Removed by the publisher&rdquo; with the date. <a className="link" href="/app/export/account">Download the account</a> first.</p>
+          <p className="mt-1 mb-5 max-w-prose text-muted">All papers, ballots, voters and results go at once and cannot come back. Links to your ballots then say &ldquo;Removed by the publisher&rdquo; with the date. <a className="link" href="/app/export/account" download>Download the account</a> first.</p>
           <ActionForm action={deleteWorkspaceAction} className="grid max-w-lg gap-4"><Field id="confirm" label={`Type ${workspace.name} to confirm`}><input id="confirm" name="name" className="field" autoComplete="off" required /></Field><Submit look="danger" className="w-fit" busy="Deleting">Delete everything</Submit></ActionForm>
         </section>
       )}

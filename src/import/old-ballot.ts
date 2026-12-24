@@ -68,8 +68,8 @@ export function readTime(text: string, dayFirst = false): number | null {
   const m = iso ?? local ?? word;
   if (!m) return null;
   const MONTHS = "janfebmaraprmayjunjulaugsepoctnovdec";
-  let [y, mo, d] = iso ? [m[1], m[2], m[3]].map(Number) as [number, number, number] : word && !local ? [Number(m[3]), MONTHS.indexOf(m[1]!.slice(0, 3).toLowerCase()) / 3 + 1, Number(m[2])] : [Number(m[3]), Number(m[dayFirst ? 2 : 1]), Number(m[dayFirst ? 1 : 2])];
-  if (y < 100) y += 2000;
+  const [year, mo, d] = iso ? [m[1], m[2], m[3]].map(Number) as [number, number, number] : word && !local ? [Number(m[3]), MONTHS.indexOf(m[1]!.slice(0, 3).toLowerCase()) / 3 + 1, Number(m[2])] : [Number(m[3]), Number(m[dayFirst ? 2 : 1]), Number(m[dayFirst ? 1 : 2])];
+  const y = year < 100 ? year + 2000 : year;
   if (!Number.isInteger(mo) || mo < 1 || mo > 12 || d < 1 || d > 31 || y < 1995 || y > 2100) return null;
   let h = Number(m[4] ?? 12);
   if (m[7]) h = (h % 12) + (/^p/i.test(m[7]) ? 12 : 0);

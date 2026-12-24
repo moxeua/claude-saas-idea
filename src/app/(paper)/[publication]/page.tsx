@@ -35,7 +35,7 @@ export default async function PaperPage({ params }: P) {
           </ul>
         ) : <p className="mt-6 text-muted">There is no vote here at the moment.</p>}
       </main>
-      <footer className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6"><a href="/?utm_source=paper" className="inline-flex items-center gap-2 text-sm text-muted"><Mark className="h-7 w-auto" />Votes counted by <b className="text-ink">Fairest</b></a></footer>
+      <footer className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6"><Link href="/?utm_source=paper" className="inline-flex items-center gap-2 text-sm text-muted"><Mark className="h-7 w-auto" />Votes counted by <b className="text-ink">Fairest</b></Link></footer>
     </div>
   );
 }

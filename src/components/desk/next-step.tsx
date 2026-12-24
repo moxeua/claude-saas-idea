@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { extendAction, finalistsAction, namesReadyAction, publishAction, runAgainAction } from "@/app/app/desk-actions";
+import { zoneName } from "@/lib/dates";
 import { ConfirmButton, useAction } from "../forms";
 import { Button, Field, Notice, Spinner } from "../ui";
 
@@ -38,7 +39,7 @@ export function ExtendVoting({ id, until, zone }: { id: string; until: string; z
     <details>
       <summary className="link w-fit">Keep voting open longer</summary>
       <form className="mt-4 grid max-w-md gap-4" onSubmit={(e) => { e.preventDefault(); run(() => extendAction(id, at), () => setOk(true)); }}>
-        <Field id="until" label="Voting closes" hint={`Only later is possible. Old and new date go on the public record. Time in ${zone.replace(/_/g, " ")}.`}><input id="until" type="datetime-local" className="field" min={until} value={at} onChange={(e) => { setAt(e.target.value); setOk(false); }} required aria-describedby="until-hint" /></Field>
+        <Field id="until" label="Voting closes" hint={`Only later is possible. Old and new date go on the public record. ${zoneName(zone)} time.`}><input id="until" type="datetime-local" className="field" min={until} value={at} onChange={(e) => { setAt(e.target.value); setOk(false); }} required aria-describedby="until-hint" /></Field>
         {error && <Notice kind="problem" live>{error}</Notice>}
         {ok && <Notice kind="done" live>Voting stays open until the new date.</Notice>}
         <Button type="submit" look="plain" className="w-fit" disabled={pending || at === until}>{pending && <Spinner />}Move the closing date</Button>

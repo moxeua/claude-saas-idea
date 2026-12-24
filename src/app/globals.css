@@ -73,6 +73,10 @@
     min-height: 100dvh;
     overflow-wrap: break-word;
   }
+  /* Inside a publisher's page the frame takes the height of the ballot, so the ballot must not ask for the height of the frame. */
+  body:has([data-embed]) {
+    min-height: 0;
+  }
   h1, h2, h3, h4 {
     font-family: var(--font-head);
     font-weight: 750;

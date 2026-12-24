@@ -86,7 +86,7 @@ export function Categories({ id, tree, locked, nominations, paste }: { id: strin
             {g.categories.map((c, ci) => (
               <li key={c.key} className="border-b border-line">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1">
-                  <input aria-label="Category" className="min-h-11 min-w-0 flex-1 basis-52 rounded border border-transparent bg-transparent px-2 hover:border-line focus:border-edge" value={c.name} maxLength={100} placeholder="Name of the category" onChange={(e) => cat(g.key, c.key, (x) => ({ ...x, name: e.target.value }))} autoFocus={c.name === "" && open === c.key} />
+                  <input aria-label="Category" className="min-h-11 min-w-0 flex-1 basis-32 rounded border border-transparent bg-transparent px-2 hover:border-line focus:border-edge" value={c.name} maxLength={100} placeholder="Name of the category" onChange={(e) => cat(g.key, c.key, (x) => ({ ...x, name: e.target.value }))} autoFocus={c.name === "" && open === c.key} />
                   <Button size="sm" look="quiet" aria-expanded={open === `${c.key}:names`} onClick={() => setOpen(open === `${c.key}:names` ? null : `${c.key}:names`)}>{c.nominees.length ? many(c.nominees.length, "name") : "Add names"}</Button>
                   <Mover label={c.name || "category"} up={ci > 0 || gi > 0} down={ci < g.categories.length - 1 || gi < groups.length - 1} move={(d) => {
                     const next = groups.map((x) => ({ ...x, categories: [...x.categories] }));

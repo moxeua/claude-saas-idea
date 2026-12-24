@@ -20,7 +20,7 @@ const FOR_PAPERS: [string, React.ReactNode][] = [
   ["The list I pasted looks wrong", "Categories should stand on lines of their own, with the names below. You can move, rename and delete everything in the preview before it is saved."],
   ["A vote is set aside, but we know the reader", "Open Voters on the ballot, choose the vote, and bring it back with a reason. The reason is public, the reader’s name is not."],
   ["Voting should end earlier", "It cannot, because somebody may still be planning to vote. The closing date can only move later."],
-  ["We published a wrong name", "Correct the spelling under Names. The result itself cannot change after the count. If that is wrong, write to us."],
+  ["We published a wrong name", "Put the spelling right under Names, also after the winners are out. The result itself cannot change after the count."],
 ];
 
 export default async function SupportPage({ searchParams }: { searchParams: Promise<{ topic?: string }> }) {

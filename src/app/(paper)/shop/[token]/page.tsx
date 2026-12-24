@@ -115,7 +115,7 @@ export default async function ShopPage({ params }: { params: Promise<{ token: st
           </>
         )}
       </main>
-      <footer className="mx-auto max-w-4xl px-4 py-12 text-sm text-muted sm:px-6"><a href="/?utm_source=shop" className="inline-flex items-center gap-2"><Mark className="h-7 w-auto" />Votes counted by <b className="text-ink">Fairest</b></a></footer>
+      <footer className="mx-auto max-w-4xl px-4 py-12 text-sm text-muted sm:px-6"><Link href="/?utm_source=shop" className="inline-flex items-center gap-2"><Mark className="h-7 w-auto" />Votes counted by <b className="text-ink">Fairest</b></Link></footer>
     </div>
   );
 }

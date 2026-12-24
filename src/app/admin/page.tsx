@@ -17,9 +17,9 @@ export default async function FunnelPage({ searchParams }: { searchParams: Promi
       <PageTitle lead={`Publishers who signed up in the last ${days} days, and how far they got.`} action={<nav aria-label="Period" className="flex gap-2">{DAYS.map((d) => <Link key={d} href={`/admin?days=${d}`} aria-current={d === days ? "page" : undefined} className={cx("inline-flex min-h-9 items-center rounded border px-3 text-sm font-semibold", d === days ? "border-blue bg-blue text-paper" : "border-edge")}>{d} days</Link>)}</nav>}>Funnel</PageTitle>
       <ol className="border-t-[3px] border-ink">
         {steps.map((s, i) => (
-          <li key={s.key} className="grid items-center gap-x-4 gap-y-1 border-b border-line py-2 sm:grid-cols-[14rem_minmax(0,1fr)_14rem]">
+          <li key={s.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-line py-2 sm:grid-cols-[14rem_minmax(0,1fr)_14rem]">
             <span>{s.label}</span>
-            <span className="h-4" aria-hidden="true"><span className="block h-full rounded-r-[4px] bg-blue" style={{ width: `${(s.n / top) * 100}%` }} /></span>
+            <span className="order-last col-span-2 h-4 max-sm:h-2 sm:order-none sm:col-span-1" aria-hidden="true"><span className="block h-full rounded-r-[4px] bg-blue" style={{ width: `${(s.n / top) * 100}%` }} /></span>
             <span className="text-sm tabular-nums"><b className="text-base">{num(s.n)}</b>{i > 0 && steps[i - 1]!.n > 0 && <span className="text-muted"> {Math.round((s.n / steps[i - 1]!.n) * 100)}% of the step before</span>}</span>
           </li>
         ))}

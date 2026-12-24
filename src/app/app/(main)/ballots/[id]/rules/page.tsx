@@ -33,7 +33,8 @@ export default async function RulesPage({ params }: { params: Promise<{ id: stri
   const [list] = await withWorkspace(c.workspace.id, (tx) => tx.select({ entries: advertisers.entries }).from(advertisers).where(eq(advertisers.ballotId, id)));
   const tree = await readTree(c.workspace.id, id);
   // A plan to start from: two weeks to get ready, two to nominate, one to tidy up, two to vote.
-  const day = (n: number, hour: string) => `${toLocal(new Date(Date.now() + n * DAY), p.timezone).slice(0, 10)}T${hour}`;
+  const now = new Date().getTime();
+  const day = (n: number, hour: string) => `${toLocal(new Date(now + n * DAY), p.timezone).slice(0, 10)}T${hour}`;
   const local = (d: Date | null, n: number, hour: string) => (d ? toLocal(d, p.timezone) : day(n, hour));
   return (
     <>

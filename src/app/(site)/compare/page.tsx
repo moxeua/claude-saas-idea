@@ -35,6 +35,7 @@ export default function Page() {
     <div className="mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-16">
       <h1 className="max-w-3xl text-3xl sm:text-4xl">How Fairest compares</h1>
       <p className="mt-4 max-w-prose text-lg">We make one of these, so check for yourself. Everything about the others comes from their public pages, read on December 23 and 24, 2026. What we did not find there may still exist.</p>
+      <p className="mt-8 -mb-8 text-sm text-muted sm:hidden">Swipe the table sideways to see the others.</p>
       <Scroll label="Comparison" className="mt-10 border-t-[3px] border-ink">
         <table className="w-full min-w-4xl text-sm">
           <thead>

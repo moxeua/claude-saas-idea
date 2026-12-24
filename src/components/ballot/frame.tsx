@@ -32,10 +32,10 @@ export function PaperFrame({ b, preview, phase, children }: { b: PublicBallot; p
       <main id="main" className="flex-1">{children}</main>
       <footer className="mt-20 border-t border-line">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-6 text-sm sm:px-6">
-          <a href={`/?utm_source=ballot`} className={cx("inline-flex items-center gap-2", b.free ? "text-base font-semibold" : "text-muted")}>
+          <Link href="/?utm_source=ballot" className={cx("inline-flex items-center gap-2", b.free ? "text-base font-semibold" : "text-muted")}>
             <Mark className={b.free ? "h-9 w-auto" : "h-7 w-auto"} />
             <span>Votes counted by <b className="text-ink">Fairest</b></span>
-          </a>
+          </Link>
           <span className="ml-auto flex flex-wrap gap-x-5 text-muted">
             {p.website && <a className="py-1 underline underline-offset-4" href={p.website}>{p.name}</a>}
             <Link className="py-1 underline underline-offset-4" href="/privacy#voters">What we store about voters</Link>
@@ -89,7 +89,7 @@ export function Title({ b, phase, children }: { b: PublicBallot; phase: Phase; c
       {b.ballot.kind === "ballot" && <PhaseRibbon phase={phase} nominations={b.ballot.rules.nominations} />}
       <h1 className="mt-5 max-w-3xl text-3xl sm:text-4xl">{b.ballot.title}</h1>
       <p className="mt-3 max-w-prose text-lg">{datesLine(b, phase)}</p>
-      {b.ballot.intro && <p className="mt-3 max-w-prose whitespace-pre-line text-muted">{b.ballot.intro}</p>}
+      {b.ballot.intro && ["soon", "nominate", "tidy", "vote"].includes(phase) && <p className="mt-3 max-w-prose whitespace-pre-line text-muted">{b.ballot.intro}</p>}
       {b.sponsors.length > 0 && (
         <ul className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-3 border-y border-line py-3">
           {b.sponsors.map((s, i) => <li key={i}><SponsorLine s={s} by="Presented by" /></li>)}

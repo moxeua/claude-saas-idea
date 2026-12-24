@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { advertisersAction, saveSetupAction } from "@/app/app/desk-actions";
 import type { Rules } from "@/lib/ballot";
+import { zoneName } from "@/lib/dates";
 import { Choice } from "../choice";
 import { ActionForm, Submit, useAction } from "../forms";
 import { Button, Field, Notice, Spinner } from "../ui";
@@ -26,7 +27,7 @@ export function RulesForm({ id, setup, zone, address, open, started, places }: {
         <Field id="slug" label="Address" hint={open ? "Public already, so it stays as it is." : undefined}><span className="flex flex-wrap items-center gap-1"><span className="text-muted">{address}/</span><input id="slug" className="field w-auto min-w-0 flex-1 basis-40" value={s.slug} disabled={open} onChange={(e) => put({ slug: e.target.value })} maxLength={54} /></span></Field>
       </section>
       <section className="grid gap-5">
-        <div><h2 className="text-xl">Dates</h2><p className="mt-1 text-muted">All times are {zone.replace(/_/g, " ").replace(/\//g, ", ")} time. Once voting is open, the closing date can only move later.</p></div>
+        <div><h2 className="text-xl">Dates</h2><p className="mt-1 text-muted">All times are {zoneName(zone)} time. Once voting is open, the closing date can only move later.</p></div>
         <Choice name="nominations" legend="Who puts the names on the ballot?" value={r.nominations} set={(nominations) => rule({ nominations })} disabled={started} options={[{ v: true, name: "Readers nominate first", text: "Then you check the names, and readers vote. Two rounds, twice the visits." }, { v: false, name: "We put the names on", text: "One round. Good for a first try, or with last year’s names." }]} />
         {r.nominations && <div className="grid gap-5 sm:grid-cols-2">{date("nominateFrom", "Nominations open", started)}{date("nominateUntil", "Nominations close")}</div>}
         <div className="grid gap-5 sm:grid-cols-2">{date("voteFrom", "Voting opens")}{date("voteUntil", "Voting closes")}</div>

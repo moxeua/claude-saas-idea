@@ -22,7 +22,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const subscribed = Boolean(w.paddleSubscriptionId) && w.billingStatus !== "canceled";
   const connected = billingConnected();
   const fits = planFor(used)?.id ?? "county";
-  const status = now.reason === "granted" ? (w.grantedUntil ? `Included until ${longDate(w.grantedUntil)}.` : "Included.")
+  const status = now.reason === "granted" ? (w.grantedUntil ? `Given to you by Fairest until ${longDate(w.grantedUntil)}. Nothing to pay.` : "Given to you by Fairest. Nothing to pay.")
     : now.reason === "paid" ? (w.cancelsAt || w.billingStatus === "canceled" ? `Cancelled. Works until ${longDate((w.cancelsAt ?? w.periodEndsAt)!)}, then the Free plan.` : `${w.billingInterval === "year" ? `${usd(PLANS[w.plan].yearly)} a year` : `${usd(PLANS[w.plan].monthly)} a month`} plus tax.${w.periodEndsAt ? ` Renews on ${longDate(w.periodEndsAt)}.` : ""}`)
     : "No charge, no end date.";
   return (

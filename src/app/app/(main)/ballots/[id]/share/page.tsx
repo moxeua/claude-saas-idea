@@ -30,7 +30,9 @@ export default async function SharePage({ params }: { params: Promise<{ id: stri
   const letter = nominating
     ? `Who is the best in ${p.place}? You decide.\n\nNominations for ${b.title} are open until ${day(b.nominateUntil)}. Name your favorite places and people here:\n${url}\n\nThe most nominated names go on to the vote on ${day(b.voteFrom)}.`
     : `Voting for ${b.title} is open until ${day(b.voteUntil)}.\n\nPick your favorites here:\n${url}\n\nEvery vote is confirmed by email, and after the count you can check how yours was counted.`;
-  const shop = `Hello,\n\n${nominating ? `readers of ${p.name} are nominating the best of ${p.place} at the moment` : `your name is on the ballot of ${b.title}`}. Find your category on the ballot, open your name and press "Is this your business?". You get a poster for the counter and pictures to post, for free.\n\n${url}\n\n${p.name}`;
+  const shop = nominating
+    ? `Hello,\n\nReaders of ${p.name} are nominating the best of ${p.place}. If your customers like you, ask them to name you by ${day(b.nominateUntil)}:\n\n${url}\n\nThe most nominated names go on to the vote on ${day(b.voteFrom)}. Buying an ad does not change who gets there.\n\n${p.name}`
+    : `Hello,\n\nYour name is on the ballot of ${b.title}. Find your category, open your name and press "Is this your business?". You get a poster for the counter and pictures to post, for free.\n\n${url}\n\n${p.name}`;
   return (
     <>
       {!b.publishedAt && <Notice>The ballot is not public yet. These links work from the moment you make it public.</Notice>}

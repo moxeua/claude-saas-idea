@@ -42,7 +42,7 @@ export async function townBallot(actor: Actor, p: Publication, o: { title: strin
   const rules: Rules = { ...DEFAULT_RULES, minCategories: 3, finalists: 5, showVotes: true, ...o.rules };
   const closes = o.opens + o.days * DAY;
   const local = (ms: number) => toLocal(new Date(ms), p.timezone);
-  await saveSetup(actor, await get(), p, { title: o.title, intro: "Every vote helps a neighbour. Skip whatever you do not know.", slug: "", rules, dates: { nominateFrom: rules.nominations ? local(o.opens - 20 * DAY) : "", nominateUntil: rules.nominations ? local(o.opens - 4 * DAY) : "", voteFrom: local(o.opens), voteUntil: local(closes) } });
+  await saveSetup(actor, await get(), p, { title: o.title, intro: "Every vote helps a neighbor. Skip whatever you do not know.", slug: "", rules, dates: { nominateFrom: rules.nominations ? local(o.opens - 20 * DAY) : "", nominateUntil: rules.nominations ? local(o.opens - 4 * DAY) : "", voteFrom: local(o.opens), voteUntil: local(closes) } });
   await publishBallot(actor, await get(), p);
   o.clock(o.opens - 3 * DAY + HOUR);
   await removeName(actor, await get(), (await readTree(actor.workspaceId, id))[0]!.categories[2]!.nominees.find((n) => n.name === "Sunny Side Annex")!.id, "closed");
@@ -103,16 +103,17 @@ async function sell(actor: Actor, ballotId: string, tree: SavedGroup[], clock: C
     { kind: "category" as const, category: "Teacher", name: "Coach Delgado", sponsor: "Folio & Son", cents: 35_000 },
   ];
   let i = 0;
+  const offered = new Map<string, string>();
   for (const s of list) {
     clock(opens - 2 * DAY + i++ * 3 * HOUR);
     await withWorkspace(actor.workspaceId, async (tx) => {
       const base = { workspaceId: actor.workspaceId, ballotId };
-      const [offer] = await tx.insert(offers).values({ ...base, kind: s.kind, name: s.kind === "entry" ? "Bigger entry" : "Sponsor a category", priceCents: s.cents, currency: "USD", places: s.kind === "entry" ? null : 1 }).returning();
+      if (!offered.has(s.kind)) offered.set(s.kind, (await tx.insert(offers).values({ ...base, kind: s.kind, name: s.kind === "entry" ? "Bigger entry" : "Sponsor a category", priceCents: s.cents, currency: "USD", places: s.kind === "entry" ? null : 1 }).returning())[0]!.id);
       const token = randomBytes(32).toString("base64url");
       const [shop] = await tx.insert(shops).values({ ...base, name: s.sponsor ?? s.name, contact: "Invented", email: `${randomUUID().slice(0, 8)}@shop.example`, tokenHash: sha256(token), tokenSealed: actor.vault.sealJson(token, `shop:${ballotId}`), confirmedAt: new Date(), acceptedAt: new Date() }).returning();
       const { categoryId, nomineeId } = find(s.category, s.name);
       if (s.kind === "entry") await tx.update(nominees).set({ shopId: shop!.id, about: s.about }).where(eq(nominees.id, nomineeId));
-      await tx.insert(orders).values({ ...base, offerId: offer!.id, shopId: shop!.id, kind: s.kind, nomineeId: s.kind === "entry" ? nomineeId : null, categoryId: s.kind === "category" ? categoryId : null, status: "paid", reservedUntil: new Date(Date.now() + 2 * DAY), priceCents: s.cents, currency: "USD", paidAt: new Date(), paidBy: "staff", sponsorName: s.sponsor ?? "" });
+      await tx.insert(orders).values({ ...base, offerId: offered.get(s.kind)!, shopId: shop!.id, kind: s.kind, nomineeId: s.kind === "entry" ? nomineeId : null, categoryId: s.kind === "category" ? categoryId : null, status: "paid", reservedUntil: new Date(Date.now() + 2 * DAY), priceCents: s.cents, currency: "USD", paidAt: new Date(), paidBy: "staff", sponsorName: s.sponsor ?? "" });
       const [b] = await tx.select().from(ballots).where(eq(ballots.id, ballotId));
       await addLine(tx, b!, "The publisher", "sold", { kind: s.kind });
     });

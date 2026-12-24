@@ -64,7 +64,7 @@ export function CountView({ b, c, where }: { b: Pick<PublicBallot, "ballot" | "p
               <tbody>
                 {KEY.map((k) => (
                   <tr key={k.name} className="border-t border-line">
-                    <th scope="row" className="py-2.5 pr-4 text-left font-normal"><span className={cx("mr-3 inline-block h-4 w-6 align-[-2px]", k.swatch)} aria-hidden="true" /><b>{k.name}</b><span className="block pl-9 text-sm text-muted sm:inline sm:pl-2">{k.says}</span></th>
+                    <th scope="row" className="py-2.5 pr-4 text-left font-normal"><span className={cx("mr-3 inline-block h-4 w-6 align-[-2px]", k.swatch)} aria-hidden="true" /><b>{k.name}</b><span className="block pl-9 text-sm text-muted sm:inline sm:pl-2">{k.tone === "gold" && !r ? "not decided yet" : k.says}</span></th>
                     <td className="py-2.5 text-right font-bold">{num(of(k.tone))}</td>
                     <td className="py-2.5 pl-4 text-right text-muted">{pct(of(k.tone), all)}</td>
                   </tr>

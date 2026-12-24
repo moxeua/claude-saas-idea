@@ -12,10 +12,11 @@ export default async function NewPollPage() {
   const { workspace } = await requireStaff();
   const papers = await listPublications(workspace.id);
   if (!papers.length) redirect("/app/start");
+  const inAWeek = new Date(new Date().getTime() + 7 * 86_400_000);
   return (
     <>
       <PageTitle lead="One question, up to twelve answers. Counted like a ballot: a confirmed mailbox per vote, the same checks, a count page.">New poll</PageTitle>
-      <PollForm papers={papers.map((p) => ({ id: p.id, name: p.name, zone: p.timezone }))} until={`${toLocal(new Date(Date.now() + 7 * 86_400_000), papers[0]!.timezone).slice(0, 10)}T20:00`} />
+      <PollForm papers={papers.map((p) => ({ id: p.id, name: p.name, zone: p.timezone }))} until={`${toLocal(inAWeek, papers[0]!.timezone).slice(0, 10)}T20:00`} />
     </>
   );
 }

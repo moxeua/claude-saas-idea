@@ -27,8 +27,8 @@ export default async function NamesPage({ params }: { params: Promise<{ id: stri
           <div className="flex flex-wrap items-center gap-3"><FinalistsButton id={id} n={b.rules.finalists} />{waiting === 0 && <NamesReadyButton id={id} empty={empty} late={b.voteFrom! <= new Date()} />}</div>
         </section>
       )}
-      {!early && phase !== "vote" && <Notice>Voting has closed, so the names stay as they are.</Notice>}
-      {phase === "vote" && <Notice>Voting is open. A name can still be taken off with a reason, and put back until voting closes.</Notice>}
+      {!early && phase !== "vote" && <Notice>Voting has closed, so the names stay. You can still put a spelling right.</Notice>}
+      {phase === "vote" && <Notice>Voting is open. A name can still be taken off with a reason, and put back until voting closes. You can put a spelling right.</Notice>}
       <Names id={id} categories={all} early={early} canRemove={early || phase === "vote"} nominated={b.rules.nominations && phase !== "draft" && phase !== "soon"} />
       <p><DownloadLink href={`/app/export/${id}/names`}>Download as a spreadsheet</DownloadLink></p>
     </>

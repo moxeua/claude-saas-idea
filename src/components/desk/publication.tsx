@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useState } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
 import { COUNTRIES, REGIONS } from "@/lib/countries";
 import { contrast, readable } from "@/lib/colour";
 import { PictureField } from "../picture-field";
@@ -8,16 +8,17 @@ import { Field } from "../ui";
 export interface PublicationValues { name: string; place: string; country: string; region: string; timezone: string; color: string; website: string; replyTo: string; logoId: string | null }
 const zones = () => { try { return Intl.supportedValuesOf("timeZone"); } catch { return []; } };
 
+const never = () => () => {};
+
 /** Name, town and clock of a paper. The clock decides when a ballot closes. */
 export function PublicationFields({ value, more }: { value?: PublicationValues; more?: boolean }) {
   const [country, setCountry] = useState(value?.country ?? "US");
-  const [zone, setZone] = useState(value?.timezone ?? "");
+  const [picked, setZone] = useState(value?.timezone);
   const [colour, setColour] = useState(value?.color ?? "#1b3fc4");
-  const [all, setAll] = useState<string[]>(value ? [value.timezone] : []);
-  useEffect(() => {
-    setAll(zones());
-    if (!value) setZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
-  }, [value]);
+  // The list of zones and the reader's own zone are only known in the browser.
+  const browser = useSyncExternalStore(never, () => true, () => false);
+  const zone = picked ?? (browser ? Intl.DateTimeFormat().resolvedOptions().timeZone : "");
+  const all = browser ? zones() : [];
   const regions = REGIONS[country];
   // Several papers can stand on one page, so every field needs an id of its own.
   const at = useId();

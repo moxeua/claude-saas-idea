@@ -9,12 +9,13 @@ const when = (d: Date) => `${d.toISOString().slice(0, 16).replace("T", " ")} UTC
 export default async function SystemPage() {
   await requireAdmin();
   const [m, s] = [await money(), await systemState()];
+  const now = new Date().getTime();
   return (
     <>
       <PageTitle>Money and mail</PageTitle>
       {!billingConnected() && <Notice kind="warning">Billing is not connected, so nobody can buy a plan. See docs/deploy.md.</Notice>}
       {!emailConnected() && <Notice kind="warning">Email is not connected. Messages are kept below as held and are not sent. See docs/deploy.md.</Notice>}
-      <div className="grid gap-7 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-7 lg:grid-cols-[repeat(2,minmax(0,1fr))]">
         <section className="border-t-[3px] border-ink pt-5">
           <h2 className="text-lg">Subscriptions</h2>
           <p className="mt-2">
@@ -25,7 +26,7 @@ export default async function SystemPage() {
         </section>
         <section className="border-t-[3px] border-ink pt-5">
           <h2 className="text-lg">Email</h2>
-          {s.oldest && Date.now() - s.oldest.getTime() > 600_000 && <Notice kind="warning" className="mt-3">The oldest waiting mail is from {when(s.oldest)}. Is the scheduled job running?</Notice>}
+          {s.oldest && now - s.oldest.getTime() > 600_000 && <Notice kind="warning" className="mt-3">The oldest waiting mail is from {when(s.oldest)}. Is the scheduled job running?</Notice>}
           <p className="mt-2">{s.mail.map((x) => `${x.n} ${x.status}`).join(", ") || "Nothing sent yet."}</p>
           <h3 className="mt-5 text-base">Not sent</h3>
           <Table label="Emails that were not sent" rows={s.problems.map((e) => [when(e.createdAt), e.template, e.error ?? e.status])} />
@@ -38,7 +39,7 @@ function Table({ label, rows }: { label: string; rows: string[][] }) {
   if (!rows.length) return <p className="mt-2 text-muted">None.</p>;
   return (
     <Scroll label={label} className="mt-2">
-      <table className="w-full text-sm">
+      <table className="w-full min-w-md text-sm">
         <tbody>
           {rows.map((r, i) => (
             <tr key={i} className="border-b border-line">

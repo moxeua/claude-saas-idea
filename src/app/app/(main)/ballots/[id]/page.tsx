@@ -20,14 +20,14 @@ import { redirect } from "next/navigation";
 
 export const metadata: Metadata = { title: "Overview" };
 
-function Step({ done, title, children, href, action }: { done?: boolean; title: string; children?: React.ReactNode; href?: string; action?: React.ReactNode }) {
+function Step({ done, title, children, href, go, action }: { done?: boolean; title: string; children?: React.ReactNode; href?: string; go?: string; action?: React.ReactNode }) {
   return (
     <li className="flex gap-4 border-b border-line py-4">
       <span className="oval mt-1" data-on={done || undefined} aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <h3 className={cx("text-lg", done && "font-semibold")}>{href ? <Link className="underline-offset-4 hover:underline" href={href}>{title}</Link> : title}{done && <span className="sr-only"> (done)</span>}</h3>
         {children && <div className="mt-0.5 text-muted">{children}</div>}
-        {action && <div className="mt-3">{action}</div>}
+        {(action || (href && go)) && <div className="mt-3">{action ?? <LinkButton size="sm" look={done ? "quiet" : "plain"} className={done ? "-ml-3" : undefined} href={href!}>{go}</LinkButton>}</div>}
       </div>
     </li>
   );
@@ -47,6 +47,7 @@ export default async function OverviewPage({ params }: { params: Promise<{ id: s
   const m = (d: Date | null) => (d ? moment(d, p.timezone) : "a date to be set");
   const [tree, numbers, nominating, traffic, reports, used] = await Promise.all([readTree(c.workspace.id, id), progress(c.workspace.id, id), progress(c.workspace.id, id, "nominate"), daily(c.workspace.id, id, p.timezone), listReports(c.workspace.id, id), usedVoters(c.workspace.id)]);
   const cats = tree.flatMap((g) => g.categories);
+  const named = cats.reduce((n, x) => n + x.nominees.length, 0);
   const left = missing(b, tree);
   const over = used > c.plan.plan.voters && c.plan.plan.id !== "county";
   const first = b.rules.nominations ? `Nominations open on ${longDate(b.nominateFrom ?? new Date(), p.timezone)}.` : `Voting opens on ${longDate(b.voteFrom ?? new Date(), p.timezone)}.`;
@@ -59,10 +60,10 @@ export default async function OverviewPage({ params }: { params: Promise<{ id: s
           <section>
             <h2 className="text-2xl">Before readers see it</h2>
             <ol className="mt-3 border-t-[3px] border-ink">
-              <Step done={cats.length > 0} title="Categories" href={at("/categories")}>{cats.length ? `${many(cats.length, "category", "categories")} in ${many(tree.length, "group")}, ${many(cats.reduce((n, x) => n + x.nominees.length, 0), "name")}` : "Take a ready list, or paste last year’s."}</Step>
-              <Step done={Boolean(b.voteFrom)} title="Rules and dates" href={at("/rules")}>{b.voteFrom ? <>{b.rules.nominations && <>Nominations {m(b.nominateFrom)} to {m(b.nominateUntil)}<br /></>}Voting {m(b.voteFrom)} to {m(b.voteUntil)}</> : "When it opens and closes, and how winners are announced."}</Step>
+              <Step done={cats.length > 0} title="Categories" href={at("/categories")} go={cats.length ? "Change the categories" : "Choose the categories"}>{cats.length ? `${many(cats.length, "category", "categories")} in ${many(tree.length, "group")}, ${named ? many(named, "name") : "no names yet"}` : "Take a ready list, or paste last year’s."}</Step>
+              <Step done={Boolean(b.voteFrom)} title="Rules and dates" href={at("/rules")} go={b.voteFrom ? "Change the rules and dates" : "Set the dates"}>{b.voteFrom ? <>{b.rules.nominations && <>Nominations {m(b.nominateFrom)} to {m(b.nominateUntil)}<br /></>}Voting {m(b.voteFrom)} to {m(b.voteUntil)}</> : "When it opens and closes, and how winners are announced."}</Step>
               <Step title="Try a count first" action={<PracticeButton id={id}>Start a practice run</PracticeButton>}>Fills a private copy with 1,200 invented voters, some of them bought. You see what gets caught, what does not, and what readers can check.</Step>
-              <Step title="Sell entries and sponsors" href={at("/selling")}>Optional. Shops can buy a bigger entry from you. Their votes do not change.</Step>
+              <Step title="Sell entries and sponsors" href={at("/selling")} go="Set your prices">Optional. Shops can buy a bigger entry from you. Their votes do not change.</Step>
             </ol>
           </section>
           <div className="grid justify-items-start gap-3">
@@ -95,7 +96,7 @@ export default async function OverviewPage({ params }: { params: Promise<{ id: s
       {phase === "winners" && (
         <Head title="The winners are public">
           <p>Every winner with a page got a mail with a badge and a poster. The count page stays online, so anybody can still check it.</p>
-          <p className="flex flex-wrap items-start gap-3"><LinkButton href={at("/count")}>Winners and lists</LinkButton>{b.kind === "ballot" && <RunAgain id={id} year={b.year + 1} />}</p>
+          <div className="flex flex-wrap items-start gap-3"><LinkButton href={at("/count")}>Winners and lists</LinkButton>{b.kind === "ballot" && <RunAgain id={id} year={b.year + 1} />}</div>
         </Head>
       )}
       {["vote", "settle", "counted", "winners"].includes(phase) && (

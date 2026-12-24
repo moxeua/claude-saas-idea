@@ -6,12 +6,11 @@ import { Rosette } from "../rosette";
 import { Button } from "../ui";
 
 export function ReceiptCard({ receipt, paper, title, url, daily, phase, shared, closes, onMore }: { receipt: Shown; paper: string; title: string; url: string; daily: boolean; phase: "nominate" | "vote"; shared: boolean; closes: string; onMore?: () => void }) {
-  const what = phase === "vote" ? "vote" : "nomination";
   return (
     <div className="slide-in grid items-start gap-x-12 gap-y-8 md:grid-cols-[minmax(0,1fr)_19rem]" role="status">
       <div>
         <h2 className="text-3xl">Your {phase === "vote" ? "ballot is" : "names are"} in</h2>
-        <p className="mt-3 max-w-prose text-lg">{phase === "vote" ? `We counted ${many(receipt.categories, "vote")} for ${title}.` : `We passed ${many(receipt.categories, "nomination")} on to ${paper}. They check the names before voting opens.`}</p>
+        <p className="mt-3 max-w-prose text-lg">{phase === "vote" ? `You voted in ${many(receipt.categories, "category", "categories")} of ${title}.` : `We passed ${many(receipt.categories, "nomination")} on to ${paper}. They check the names before voting opens.`}</p>
         <p className="mt-3 max-w-prose text-muted">{daily ? "This ballot takes one vote a day. Come back tomorrow." : phase === "vote" ? `You can change your choice until ${closes}.` : "You can still add names or change them."} {shared && "This browser does not remember you. To change something, use the same email address again."}</p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Share url={url} title={title} />

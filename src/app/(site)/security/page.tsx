@@ -36,7 +36,7 @@ export default function SecurityPage() {
         <li>Connections use HTTPS. Passwords are stored as scrypt hashes. Changing a password signs out all other devices.</li>
         <li>Owners, editors and sellers have different rights. Sellers see shops and orders, not voters.</li>
         <li>Repeated wrong passwords and codes are slowed down, and so are floods of votes.</li>
-        <li>Pages of a publisher can be embedded on its own website only where the publisher allows it. All other pages refuse to be framed.</li>
+        <li>Only the ballot itself can be shown inside another website, because publishers put it into theirs. All other pages refuse to be framed.</li>
       </ul>
 
       <h2>What we do not have yet</h2>

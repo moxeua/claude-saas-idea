@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { cx } from "../ui";
 
@@ -24,8 +25,14 @@ export function MainNav({ seller, waiting }: { seller: boolean; waiting: number 
 }
 
 function Row({ label, tabs, path }: { label: string; tabs: { href: string; label: string; n?: number }[]; path: string }) {
+  const row = useRef<HTMLElement>(null);
+  // On a phone the row scrolls. The page one is on must be in sight.
+  useEffect(() => {
+    const here = row.current?.querySelector<HTMLElement>("[aria-current]");
+    if (here) row.current!.scrollLeft = here.offsetLeft - row.current!.offsetLeft - 48;
+  }, [path]);
   return (
-    <nav aria-label={label} className="flex gap-x-1 overflow-x-auto border-b border-line [scrollbar-width:thin]">
+    <nav ref={row} aria-label={label} className="flex gap-x-1 overflow-x-auto border-b border-line [scrollbar-width:thin]">
       {tabs.map((t) => (
         <Link key={t.href} href={t.href} aria-current={path === t.href ? "page" : undefined} className={cx("-mb-px inline-flex min-h-11 items-center gap-2 border-b-3 px-3 whitespace-nowrap", path === t.href ? "border-blue font-semibold" : "border-transparent text-muted hover:border-line hover:text-ink")}>
           {t.label}

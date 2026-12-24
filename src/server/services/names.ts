@@ -2,7 +2,7 @@ import "server-only";
 import { and, count, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { phaseOf, REMOVE_REASONS, type RemoveReason } from "@/lib/ballot";
-import { lookalikes, nameKey } from "@/lib/names";
+import { likeness, lookalikes, nameKey } from "@/lib/names";
 import { withWorkspace, type Tx } from "../db/client";
 import { ballots, categories, nominees, orders, picks, reports, shops } from "../db/schema";
 import { Problem } from "../errors";
@@ -99,14 +99,23 @@ export async function addName(actor: Actor, ballot: Ballot, categoryId: string, 
   });
   forget(ballot.id);
 }
+/** Once people have voted, only the spelling can be put right. Otherwise votes for one shop could be handed to another. */
 export async function renameName(actor: Actor, ballot: Ballot, nomineeId: string, typed: string): Promise<void> {
-  mustBeEarly(ballot);
+  const opened = !early.includes(phaseOf(ballot));
   const name = z.string().trim().min(1, "Write a name.").max(100).parse(typed);
   await withWorkspace(actor.workspaceId, async (tx) => {
     const [me] = await tx.select().from(nominees).where(and(eq(nominees.id, id.parse(nomineeId)), eq(nominees.ballotId, ballot.id)));
     if (!me) throw new Problem("This name does not exist.", "not_found");
     const [other] = await tx.select({ id: nominees.id }).from(nominees).where(and(eq(nominees.categoryId, me.categoryId), eq(nominees.nameKey, nameKey(name)), inArray(nominees.status, ["proposed", "approved"]), sql`${nominees.id} <> ${me.id}`));
-    if (other) throw new Problem("Another name in this category is the same. Merge the two instead.", "conflict");
+    if (other) throw new Problem(opened ? "Another name in this category is the same." : "Another name in this category is the same. Merge the two instead.", "conflict");
+    if (opened && name !== me.name) {
+      const rivals = await tx.select({ name: nominees.name }).from(nominees).where(and(eq(nominees.categoryId, me.categoryId), inArray(nominees.status, ["approved", "removed"]), sql`${nominees.id} <> ${me.id}`));
+      const near = likeness(me.name, name);
+      if (near < 0.6 || rivals.some((r) => likeness(r.name, name) >= near)) throw new Problem("After voting has opened only the spelling can be put right. This looks like a different name.", "conflict");
+      const [b] = await tx.select({ result: ballots.result }).from(ballots).where(eq(ballots.id, ballot.id)).for("update");
+      if (b?.result) await tx.update(ballots).set({ result: { ...b.result, categories: b.result.categories.map((c) => ({ ...c, winners: c.winners.map((w) => (w.nomineeId === me.id ? { ...w, name } : w)) })) } }).where(eq(ballots.id, ballot.id));
+      await addLine(tx, ballot, "The publisher", "respelled", { category: await categoryName(tx, me.categoryId) });
+    }
     await tx.update(nominees).set({ name, nameKey: nameKey(name) }).where(eq(nominees.id, me.id));
   });
   forget(ballot.id);

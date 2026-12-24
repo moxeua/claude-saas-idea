@@ -66,7 +66,7 @@ export default async function CountDeskPage({ params }: { params: Promise<{ id: 
         {open ? <p className="max-w-prose">Voting has closed and every voter was compared with all others once more. Go through the parts below, then lock the count. <b>Until then nobody knows who is ahead, and that is the point.</b></p>
           : r && (
           <dl className="grid gap-2">
-            {[[num(r.votes.counted), "votes counted"], [String(r.staff.places), "places changed by your decisions"], [String(r.heldCategories), "categories where held votes could have changed a place"], ...(r.paper.votes ? [[String(r.paper.places), "places changed by paper votes"]] : [])].map(([x, t]) => <div key={t} className="flex items-baseline gap-3 border-b border-line pb-2"><dd className="order-1 min-w-16 font-head text-xl font-bold tabular-nums">{x}</dd><dt className="order-2">{t}</dt></div>)}
+            {[[num(r.votes.counted), "votes counted"], [String(r.staff.places), `${r.staff.places === 1 ? "place" : "places"} changed by your decisions`], [String(r.heldCategories), `${r.heldCategories === 1 ? "category" : "categories"} where held votes could have changed a place`], ...(r.paper.votes ? [[String(r.paper.places), "places changed by paper votes"]] : [])].map(([x, t]) => <div key={t} className="flex items-baseline gap-3 border-b border-line pb-2"><dd className="order-1 min-w-16 font-head text-xl font-bold tabular-nums">{x}</dd><dt className="order-2">{t}</dt></div>)}
           </dl>
         )}
       </div>

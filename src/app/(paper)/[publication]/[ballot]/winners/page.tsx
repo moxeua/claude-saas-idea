@@ -30,7 +30,7 @@ export default async function WinnersPage({ params }: P) {
     <div className="mx-auto max-w-5xl px-4 pt-8 sm:px-6 sm:pt-12">
       {b.ballot.kind === "ballot" && <PhaseRibbon phase="winners" nominations={b.ballot.rules.nominations} />}
       <h1 className="mt-5 max-w-3xl text-3xl sm:text-4xl">{b.ballot.kind === "poll" ? b.ballot.title : `The winners of ${b.ballot.title}`}</h1>
-      <p className="mt-3 max-w-prose text-lg">{num(result.voters.counted)} readers in {num(result.votes.counted)} counted votes. Voting closed on {moment(b.ballot.voteUntil!, b.publication.timezone)}. <Link className="link" href={`${pathOf(b)}/count`}>How the votes were counted</Link></p>
+      <p className="mt-3 max-w-prose text-lg">{num(result.voters.counted)} readers and {num(result.votes.counted)} votes are in this result. Voting closed on {moment(b.ballot.voteUntil!, b.publication.timezone)}. <Link className="link" href={`${pathOf(b)}/count`}>How the votes were counted</Link></p>
       <div className="mt-5"><Share url={`${env().APP_URL}${pathOf(b)}/winners`} title={`Winners of ${b.ballot.title}`} label="Share the winners" /></div>
       {b.sponsors.length > 0 && <ul className="mt-6 flex flex-wrap gap-x-8 gap-y-3 border-y border-line py-3">{b.sponsors.map((s, i) => <li key={i}><SponsorLine s={s} by="Presented by" /></li>)}</ul>}
       <WinnerList b={b} result={result} />
