@@ -1,9 +1,9 @@
 import "server-only";
-import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
-import { phaseOf, PHASE_NAMES } from "@/lib/ballot";
+import { and, asc, eq, gt, inArray, isNotNull } from "drizzle-orm";
+import { phaseOf, PHASE_NAMES, ASIDE_REASONS, KEEP_REASONS, REASON_TEXT } from "@/lib/ballot";
 import { isoDay } from "@/lib/dates";
 import { database, withWorkspace } from "../db/client";
-import { auditLog, ballots, categories, memberships, publications, users, voters, workspaces } from "../db/schema";
+import { auditLog, ballots, categories, memberships, nominees, picks, publications, users, voters, workspaces } from "../db/schema";
 import { Problem } from "../errors";
 import { track } from "../events";
 import { readMailbox } from "@/lib/mailbox";
@@ -11,6 +11,7 @@ import type { Ballot } from "./public";
 import { listOffers, listOrders, listShops } from "./selling";
 import { listNames } from "./names";
 import { readRecord } from "./record";
+import { finalStatus } from "./result";
 import { audit, type Actor } from "./workspaces";
 
 export interface Table {
@@ -101,4 +102,33 @@ export async function eraseVoter(actor: Actor, typed: string): Promise<{ ballots
   await audit(actor, "Erased a voter’s address", `${n} ballots`);
   await track("voter_erased", actor);
   return { ballots: n };
+}
+
+const COUNTS = { counted: "Counted", check: "Held", aside: "Set aside" };
+/**
+ * Every single vote with what became of it and why, so that anyone can add it up again. No addresses, and a random word for each ballot
+ * in place of the receipt. Read in pages, because a big ballot has more than a million lines.
+ */
+export async function* voteLines(actor: Actor, b: Ballot): AsyncGenerator<{ headers: string[]; rows: string[][] }> {
+  mustBeCounted(b);
+  const headers = ["Ballot", "Day", "Category", "Name", "Result", "Reason"];
+  const names = await withWorkspace(actor.workspaceId, async (tx) => ({
+    categories: new Map((await tx.select({ id: categories.id, name: categories.name }).from(categories).where(eq(categories.ballotId, b.id))).map((c) => [c.id, c.name])),
+    nominees: new Map((await tx.select({ id: nominees.id, name: nominees.name }).from(nominees).where(eq(nominees.ballotId, b.id))).map((n) => [n.id, n.name])),
+  }));
+  let after = "00000000-0000-0000-0000-000000000000";
+  for (;;) {
+    const { people, votes } = await withWorkspace(actor.workspaceId, async (tx) => {
+      const people = await tx.select({ id: voters.id, status: voters.status, decision: voters.decision, decidedReason: voters.decidedReason, reasons: voters.reasons }).from(voters).where(and(eq(voters.ballotId, b.id), eq(voters.phase, "vote"), gt(voters.id, after))).orderBy(asc(voters.id)).limit(1_000);
+      const votes = people.length ? await tx.select({ voterId: picks.voterId, categoryId: picks.categoryId, nomineeId: picks.nomineeId, day: picks.day }).from(picks).where(inArray(picks.voterId, people.map((p) => p.id))).orderBy(asc(picks.voterId), asc(picks.day)) : [];
+      return { people, votes };
+    });
+    const about = new Map(people.map((p) => {
+      const words = p.decision ? { ...KEEP_REASONS, ...ASIDE_REASONS }[p.decidedReason!] : p.status === "counted" ? "" : [...p.reasons].sort((x, y) => y.points - x.points).map((r) => REASON_TEXT[r.reason] ?? r.reason).join("; ");
+      return [p.id, { result: COUNTS[finalStatus(p.status, p.decision)], reason: p.decision ? `Staff: ${words}` : words }];
+    }));
+    yield { headers, rows: votes.map((v) => [v.voterId.slice(0, 8), v.day, names.categories.get(v.categoryId) ?? "", names.nominees.get(v.nomineeId) ?? "Removed name", about.get(v.voterId)!.result, about.get(v.voterId)!.reason]) };
+    if (people.length < 1_000) return;
+    after = people.at(-1)!.id;
+  }
 }

@@ -39,7 +39,7 @@ export function PublicationFields({ value, more }: { value?: PublicationValues; 
         <>
           <Field id={`${at}website`} label="Website" optional><input id={`${at}website`} name="website" className="field" defaultValue={value?.website} placeholder="https://" maxLength={300} /></Field>
           <Field id={`${at}replyTo`} label="Email for answers" optional hint="Readers and shops who answer a mail reach this address."><input id={`${at}replyTo`} name="replyTo" type="email" className="field" defaultValue={value?.replyTo} maxLength={254} aria-describedby={`${at}replyTo-hint`} /></Field>
-          <Field id={`${at}color`} label="Your colour" hint={contrast(colour, "#ffffff") < 4.5 ? "White text is hard to read on this colour, so pages use a darker shade of it." : "Used for buttons and ribbons on your pages."}>
+          <Field id={`${at}color`} label="Your color" hint={contrast(colour, "#ffffff") < 4.5 ? "White text is hard to read on this color, so pages use a darker shade of it." : "Used for buttons and ribbons on your pages."}>
             <span className="flex items-center gap-3">
               <input id={`${at}color`} name="color" type="color" value={colour} onChange={(e) => setColour(e.target.value)} className="h-12 w-20 rounded border border-edge bg-paper p-1" aria-describedby={`${at}color-hint`} />
               <span className="tail px-4 py-2 pr-7 text-sm font-semibold text-paper" style={{ background: readable(colour) }}>Vote for us</span>

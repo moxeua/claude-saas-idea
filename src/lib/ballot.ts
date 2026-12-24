@@ -70,7 +70,7 @@ export const REASON_TEXT: Record<string, string> = {
   same_device: "Many voters on one device",
   twin_devices: "Many voters on one connection with identical devices",
   crowded_network: "Many voters on one connection",
-  data_center: "Sent from a data centre, not a home or phone",
+  data_center: "Sent from a data center, not a home or phone",
   private_domain: "Many addresses at one unusual mail domain",
   rushed: "Filled in faster than a person can read",
   abroad: "Sent from another country",

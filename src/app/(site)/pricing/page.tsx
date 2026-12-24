@@ -1,26 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PricingPlans } from "@/components/site/plan-table";
-import { Notice, Scroll } from "@/components/ui";
-import { PLAN_LIST, PLANS, REFUND_DAYS } from "@/lib/plans";
+import { Notice } from "@/components/ui";
+import { PLANS, REFUND_DAYS } from "@/lib/plans";
 import { num } from "@/lib/words";
 import { billingConnected } from "@/server/services/billing";
 
 export const metadata: Metadata = { title: "Pricing", description: `Free up to ${PLANS.free.voters} voters a year. From $${PLANS.town.yearly / 12} a month, paid yearly, with selling included and no share of your sales.`, alternates: { canonical: "/pricing" } };
 
-type P = (typeof PLAN_LIST)[number];
-const ROWS: [string, (p: P) => string][] = [
-  ["Categories and names", () => "No limit*"],
-  ["Nominations, voting, winners pages", () => "Yes"],
-  ["Count page, record, check my vote", () => "Yes"],
-  ["Checks and second looks", () => "Yes"],
-  ["Practice runs", () => "Yes"],
-  ["Posters, pictures and badges for shops", () => "Yes"],
-  ["On your own website", () => "Yes"],
-  ["Downloads of everything", () => "Yes"],
-  ["Bigger entries and sponsors", (p) => (p.selling ? "Yes, we take no share" : "No")],
-  ["Our name at the foot of the ballot", (p) => (p.id === "free" ? "Large" : "Small")],
-  ["Over the voter limit", (p) => (p.stop ? `Stops at ${num(p.stop)} voters` : p.id === "county" ? "Never held back" : "Votes count, winners wait for the next plan")],
+const EVERYWHERE = [
+  "As many categories and names as you need, up to 500 categories with 200 names each",
+  "Nominations, voting and winners pages, at our address and on your own website",
+  "The count page, the public record, and “check my vote”",
+  "All checks, and second looks by mail",
+  "Practice runs with invented voters",
+  "Posters, pictures and badges for every shop",
+  "Downloads of everything, down to the single vote",
 ];
 const FAQ: [string, React.ReactNode][] = [
   ["What is a voter?", "One mailbox that confirmed its ballot, counted once per ballot. Somebody who votes every day for three weeks is one voter. Voters that are set aside do not use up your limit, so a flood of false votes costs you nothing."],
@@ -39,26 +34,24 @@ export default function PricingPage() {
       <p className="mt-4 mb-9 max-w-prose text-lg">Every plan has the whole ballot and the whole count. You pay for more voters, more papers, and for selling entries and sponsors.</p>
       {!billingConnected() && <Notice className="mb-8" title="Paid plans are not on sale yet">These are the planned prices. You can use the Free plan now, and nobody can be charged.</Notice>}
       <PricingPlans />
-      <h2 className="mt-24 text-2xl">What is in each plan</h2>
-      <Scroll label="Plans compared" className="mt-5 border-t-[3px] border-ink">
-        <table className="w-full min-w-3xl text-sm">
-          <thead>
-            <tr className="border-b border-line">
-              <th className="cell pl-0"><span className="sr-only">Feature</span></th>
-              {PLAN_LIST.map((p) => <th key={p.id} className="cell font-head text-base">{p.name}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {ROWS.map(([label, value]) => (
-              <tr key={label} className="border-b border-line">
-                <th scope="row" className="cell pl-0 font-normal">{label}</th>
-                {PLAN_LIST.map((p) => <td key={p.id} className={value(p) === "No" ? "cell text-muted" : "cell font-semibold"}>{value(p)}</td>)}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Scroll>
-      <p className="mt-3 text-sm text-muted">* Up to 500 categories with 200 names each, to keep the page usable for readers.</p>
+      <div className="mt-24 grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <section>
+          <h2 className="text-2xl">In every plan, also the free one</h2>
+          <ul className="mt-5 border-t-[3px] border-ink">
+            {EVERYWHERE.map((x) => <li key={x} className="border-b border-line py-3">{x}</li>)}
+          </ul>
+        </section>
+        <section>
+          <h2 className="text-2xl">What you pay for</h2>
+          <dl className="mt-5 border-t-[3px] border-ink">
+            {([
+              ["More voters", `Free stops at ${num(PLANS.free.stop!)}. On Town and City votes go on past the limit, and the winners go up when you are on the plan that fits. County is never held back.`],
+              ["Selling", "Bigger entries for shops and sponsors for categories, on every paid plan. We take no share."],
+              ["A smaller mark", "“Counted with Fairest” stands large at the foot of a free ballot and small on a paid one."],
+            ] as const).map(([name, text]) => <div key={name} className="border-b border-line py-3"><dt className="font-semibold">{name}</dt><dd className="mt-0.5 text-muted">{text}</dd></div>)}
+          </dl>
+        </section>
+      </div>
       <div className="mt-24 grid gap-x-16 gap-y-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
         <h2 className="text-2xl">Questions about paying</h2>
         <dl className="border-t-[3px] border-ink">

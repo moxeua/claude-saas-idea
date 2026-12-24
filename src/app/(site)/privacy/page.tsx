@@ -5,108 +5,78 @@ import { DraftNotice, Operator, operatorName } from "@/components/site/operator"
 import { Scroll } from "@/components/ui";
 import { processors } from "@/server/processors";
 
-export const metadata: Metadata = { title: "Privacy notice", description: "What personal data Fairest stores, why, for how long, and your rights.", alternates: { canonical: "/privacy" } };
+export const metadata: Metadata = { title: "Privacy notice", description: "What Fairest stores about voters, shops and publishers, why, for how long, and your rights.", alternates: { canonical: "/privacy" } };
+
+function Kept({ label, rows }: { label: string; rows: [string, string, string][] }) {
+  return (
+    <Scroll label={label}>
+      <table className="min-w-xl">
+        <thead><tr><th>Data</th><th>Why</th><th>How long</th></tr></thead>
+        <tbody>{rows.map(([data, why, long]) => <tr key={data}><td>{data}</td><td>{why}</td><td>{long}</td></tr>)}</tbody>
+      </table>
+    </Scroll>
+  );
+}
 
 export default function PrivacyPage() {
   return (
-    <Article title="Privacy notice" lead="What we store about you, why, and for how long.">
+    <Article title="Privacy notice" lead={<>What we store, why, and for how long. Did you just vote? Go to <a className="link" href="#voters">the part about voters</a>.</>}>
       <DraftNotice />
       <h2>Who is responsible</h2>
       <Operator />
-      <p>
-        For your account and your visit, {operatorName()} decides how data is used. For the leads that customers upload, the customer decides, and we process them on the customer’s instructions under the <Link href="/dpa">data processing agreement</Link>. If you are in someone’s lead file and want to know more or be deleted, write to the company that contacted you. If you write to us, we pass it on to the customer, if we can tell who it is.
-      </p>
+      <p>For votes, nominations and shop pages, the publisher who runs the ballot decides. Its name is at the top of the ballot. We store and count the votes for it, under a <Link href="/dpa">data processing agreement</Link>. For publishers’ accounts and visits to this website, {operatorName()} decides.</p>
 
-      <h2>When you visit the website</h2>
-      <p>We count page views without cookies. For the count we turn your IP address, your browser’s name and the date into a code that cannot be turned back. It changes every day, so it cannot follow you from one day to the next. The free tools read files in your browser. We only learn that a tool was used and rounded counts, never what is in the file. Legal basis: our interest in knowing which pages are useful (Art. 6(1)(f) GDPR).</p>
+      <h2 id="voters" className="scroll-mt-6">When you vote or nominate</h2>
+      <p>You need no account. To make sure that one person has one ballot, we store this:</p>
+      <Kept label="Data about voters" rows={[
+        ["Your email address, encrypted, and a one-way code of it", "To send you the code, to stop a second ballot, and to ask you once more if a sudden rise is checked", "Until 180 days after the winners"],
+        ["Your choices, with the day", "To count them", "Without a time limit. After 180 days nothing leads from them to you"],
+        ["A one-way code of your internet address, with the country, the state and the time zone it belongs to", "To see many votes from one connection, or from far away", "Until 180 days after the winners"],
+        ["A random number kept in your browser, and a one-way code made of screen size, language and similar settings", "To see many votes from one device", "Until 180 days after the winners"],
+        ["The time zone of your device, and how long the page was open", "To find votes made by a program", "Until 180 days after the winners"],
+        ["The kind of address you use, such as “seven letters at gmail.com”", "To find addresses made in series", "Until 180 days after the winners"],
+      ]} />
+      <p>If a ballot never gets its winners, the 180 days are 270 days after voting closed. A vote that you do not confirm is forgotten the next day.</p>
+      <p><b>What the publisher sees:</b> that somebody voted, when, and why a vote looks odd. Not your address next to your choices, and not which name an odd vote helped. If you tick the box for the newsletter, the publisher gets your address for that, until you tell the publisher to stop.</p>
+      <p><b>What everybody sees:</b> numbers. If a category has fewer than 20 votes, we print none.</p>
+      <p><b>Mail:</b> the code, and at most one question whether you voted. We send voters nothing else and never pass on addresses.</p>
+      <p><b>Your rights:</b> write to the publisher, who can erase your address in the app. Your anonymous vote stays in the count. If you write to us, we pass it on. The legal basis is the interest of the publisher and its readers in a fair vote, and your consent for a newsletter (Art. 6(1)(f) and (a) GDPR).</p>
+
+      <h2>When you claim your shop’s page</h2>
+      <p>We store your name, your email address, and what you put on the page: a text, a link, a picture, your orders. The publisher sees all of it. The page is public. It is kept as long as the ballot is online. A claim that you do not confirm is deleted after 14 days. We count how often your entry was opened and clicked, without knowing by whom.</p>
+
+      <h2>When you visit this website</h2>
+      <p>We count page views without cookies. For the count we turn your internet address, your browser’s name and the date into a code that cannot be turned back. It changes every day, so it cannot follow you from one day to the next. The free tools work in your browser. We learn that a tool was used and a rough size, never what is in the file.</p>
 
       <h2>When you have an account</h2>
-      <Scroll label="Data in your account">
-        <table className="min-w-xl">
-          <thead>
-            <tr>
-              <th>Data</th>
-              <th>Why</th>
-              <th>How long</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Name, email, password (as a hash)</td>
-              <td>To sign you in and send necessary emails (contract)</td>
-              <td>Until you delete the account</td>
-            </tr>
-            <tr>
-              <td>Sign-ins with the browser’s name</td>
-              <td>To keep you signed in and protect the account (contract, security)</td>
-              <td>30 days after the sign-in</td>
-            </tr>
-            <tr>
-              <td>History of changes in the workspace, with your name</td>
-              <td>So colleagues can see who changed what (contract)</td>
-              <td>Until the workspace is deleted</td>
-            </tr>
-            <tr>
-              <td>What was done in the product, such as “file checked”, without contents</td>
-              <td>To see where people get stuck (our interest in improving the product)</td>
-              <td>400 days</td>
-            </tr>
-            <tr>
-              <td>Emails we sent you: address, subject, time</td>
-              <td>To find problems with delivery (security)</td>
-              <td>90 days</td>
-            </tr>
-            <tr>
-              <td>Support messages</td>
-              <td>To answer you (contract)</td>
-              <td>One year after the matter is closed</td>
-            </tr>
-            <tr>
-              <td>Codes made from IP addresses</td>
-              <td>To slow down repeated attempts (security)</td>
-              <td>2 days</td>
-            </tr>
-          </tbody>
-        </table>
-      </Scroll>
-      <p>Tips for getting started are sent at most once. You can switch them off in your account or with the link in the email.</p>
+      <Kept label="Data in your account" rows={[
+        ["Name, email, password (as a hash)", "To sign you in and send necessary emails (contract)", "Until you delete the account"],
+        ["Sign-ins with the browser’s name", "To keep you signed in and protect the account (contract, security)", "30 days after the sign-in"],
+        ["What you and your colleagues changed", "So that you can see who changed what, and for the public record of a ballot, which names roles and not people (contract)", "Until the account is deleted"],
+        ["What was done in the product, such as “ballot created”, without contents", "To see where people get stuck (our interest in improving the product)", "400 days"],
+        ["Emails we sent you: address, subject, time. The text for two days", "To find problems with delivery (security)", "400 days"],
+        ["Support messages", "To answer you (contract)", "One year after the matter is closed"],
+        ["Codes made from internet addresses", "To slow down repeated attempts (security)", "2 days"],
+      ]} />
+      <p>Tips for getting started are sent at most once each. You can switch them off in your account or with the link in the email.</p>
 
-      <h2>When you open a delivery from one of our customers</h2>
-      <p>The sender sees when the page was first opened, how often, when the file was downloaded, the name you enter and your decisions. We store this for the sender.</p>
-
-      <h2>Cookies</h2>
-      <p>Only necessary ones: one to keep you signed in, and one that remembers for 12 hours that you entered a passcode. There are no advertising or tracking cookies, so there is no banner to click away. The free tools keep your spec in your browser’s storage, so you can use it after signing up.</p>
+      <h2>Cookies and storage in your browser</h2>
+      <p>Only what is needed. Publishers get a cookie that keeps them signed in. Voters get a cookie that brings back their ballot, for 120 days, and the random number from the table above. Choices that you have not sent yet stay in your browser. So does what you prepare in a free tool, for a week. There are no advertising or tracking cookies, so there is no banner to click away.</p>
 
       <h2>Who else handles data</h2>
       <Scroll label="Companies that process data for us">
         <table className="min-w-xl">
-          <thead>
-            <tr>
-              <th>Company</th>
-              <th>What it does</th>
-              <th>Which data</th>
-            </tr>
-          </thead>
-          <tbody>
-            {processors().map((p) => (
-              <tr key={p.name}>
-                <td>{p.name}</td>
-                <td>{p.does}</td>
-                <td>{p.data}</td>
-              </tr>
-            ))}
-          </tbody>
+          <thead><tr><th>Company</th><th>What it does</th><th>Which data</th></tr></thead>
+          <tbody>{processors().map((p) => <tr key={p.name}><td>{p.name}</td><td>{p.does}</td><td>{p.data}</td></tr>)}</tbody>
         </table>
       </Scroll>
-      <p>If a company outside the European Economic Area handles data, it does so under an adequacy decision or the EU’s standard contractual clauses. We do not sell data.</p>
+      <p>If a company outside the European Economic Area handles data, it does so under an adequacy decision or the EU’s standard contractual clauses. We do not sell data, and we do not compare voters of different publishers.</p>
 
       <h2>Your rights</h2>
-      <p>
-        You can ask for a copy of your data, have it corrected or deleted, object to its use, and take it elsewhere. Most of it you can do yourself in the app. For the rest, <Link href="/support">write to us</Link>. You can also complain to the data protection authority where you live.
-      </p>
+      <p>You can ask for a copy of your data, have it corrected or deleted, object to its use, and take it elsewhere. Publishers can do most of it in the app. For the rest, <Link href="/support">write to us</Link>. You can also complain to the data protection authority where you live.</p>
       <h2>Changes</h2>
       <p>If this notice changes in a way that matters to you, account holders get an email before it applies.</p>
-      <p className="text-sm text-muted">Version of 23 December 2026</p>
+      <p className="text-sm text-muted">Version of December 24, 2026</p>
     </Article>
   );
 }

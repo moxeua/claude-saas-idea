@@ -1,8 +1,10 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createBallotAction, createPublicationAction } from "@/app/app/desk-actions";
+import { bringNothing, readBrought, type Brought } from "@/lib/bring";
 import { SETS } from "@/lib/ready";
+import { many } from "@/lib/words";
 import { ActionForm, Submit, useAction } from "../forms";
 import { Button, cx, Field, Notice, Spinner } from "../ui";
 import { PublicationFields } from "./publication";
@@ -21,7 +23,15 @@ export function Start({ papers, first }: { papers: Paper[]; first: boolean }) {
   const [place, setPlace] = useState("");
   const [title, setTitle] = useState<string | null>(null);
   const [way, setWay] = useState("town");
+  const [brought, setBrought] = useState<Brought | null>(null);
   const { pending, error, run } = useAction();
+  useEffect(() => {
+    // Only the browser knows what was prepared in a free tool before signing up.
+    const b = readBrought();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (b) { setBrought(b); setWay("tool"); }
+  }, []);
+  const ways = brought ? [{ id: "tool", name: `What you prepared: ${brought.from}`, text: many(brought.tree.reduce((n, g) => n + g.categories.length, 0), "category", "categories") }, ...WAYS] : WAYS;
   const year = new Date().getFullYear() + (new Date().getMonth() > 9 ? 1 : 0);
   if (!paper)
     return (
@@ -41,13 +51,13 @@ export function Start({ papers, first }: { papers: Paper[]; first: boolean }) {
       {first && <p className="text-sm font-semibold text-muted">Step 2 of 2</p>}
       <h1 className="mt-1 text-3xl">What do readers vote on?</h1>
       <p className="mt-2 mb-7 text-muted">Nothing is public yet. You can change everything on the next page.</p>
-      <form className="grid gap-6" onSubmit={(e) => { e.preventDefault(); run(() => createBallotAction({ publicationId: paper.id, title: name, year, set: way }), (r) => router.push(`/app/ballots/${r.data.id}${way === "paste" ? "/categories?paste=1" : way === "type" ? "/categories" : ""}`)); }}>
+      <form className="grid gap-6" onSubmit={(e) => { e.preventDefault(); run(() => createBallotAction({ publicationId: paper.id, title: name, year, set: way, brought: way === "tool" ? brought?.tree : undefined }), (r) => { if (way === "tool") bringNothing(); router.push(`/app/ballots/${r.data.id}${way === "paste" ? "/categories?paste=1" : way === "type" ? "/categories" : ""}`); }); }}>
         {papers.length > 1 && <Field id="paper" label="Paper"><select id="paper" className="field" value={paper.id} onChange={(e) => setPaper(papers.find((p) => p.id === e.target.value)!)}>{papers.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>}
         <Field id="title" label="Name of the ballot"><input id="title" className="field" value={name} onChange={(e) => setTitle(e.target.value)} required maxLength={90} /></Field>
         <fieldset>
           <legend className="mb-2 font-semibold">Start with</legend>
           <div className="border-t border-line">
-            {WAYS.map((w) => (
+            {ways.map((w) => (
               <label key={w.id} className={cx("flex cursor-pointer items-center gap-4 border-b border-line px-2 py-3", way === w.id ? "bg-blue-wash" : "hover:bg-field")}>
                 <input type="radio" name="way" className="sr-only" checked={way === w.id} onChange={() => setWay(w.id)} />
                 <span className="oval" aria-hidden="true" />

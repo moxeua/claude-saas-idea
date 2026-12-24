@@ -8,7 +8,25 @@ import type { Table } from "./services/exports";
 export const harmless = (v: string | number) => (typeof v === "string" && /^[\s]*[=+\-@\t\r]/.test(v) ? `'${v}` : v);
 export const csvOf = (t: Pick<Table, "headers" | "rows">) => `\ufeff${Papa.unparse({ fields: t.headers, data: t.rows.map((r) => r.map(harmless)) }, { newline: "\r\n" })}`;
 
-export function fileResponse(name: string, body: string, kind: "csv" | "txt" | "json"): Response {
+/** The first part is made before the answer starts, so that a refusal still arrives as a refusal. */
+export async function csvStream(name: string, parts: AsyncGenerator<Pick<Table, "headers" | "rows">>): Promise<Response> {
+  const text = new TextEncoder();
+  const first = await parts.next();
+  let waiting: string | null = first.done ? "" : csvOf(first.value);
+  const body = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      if (waiting !== null) { controller.enqueue(text.encode(waiting)); waiting = null; return; }
+      const part = await parts.next();
+      if (part.done) return controller.close();
+      if (part.value.rows.length) controller.enqueue(text.encode(`\r\n${Papa.unparse(part.value.rows.map((r) => r.map(harmless)), { newline: "\r\n" })}`));
+      else controller.enqueue(new Uint8Array(0));
+    },
+    async cancel() { await parts.return(undefined); },
+  });
+  return fileResponse(name, body, "csv");
+}
+
+export function fileResponse(name: string, body: string | ReadableStream<Uint8Array>, kind: "csv" | "txt" | "json"): Response {
   const file = `${name.replace(/[\\/:*?"<>|\r\n]+/g, " ").trim().slice(0, 120) || "Fairest"}.${kind}`;
   return new Response(body, {
     headers: {

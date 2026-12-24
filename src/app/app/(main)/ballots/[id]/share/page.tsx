@@ -41,7 +41,7 @@ export default async function SharePage({ params }: { params: Promise<{ id: stri
       </Part>
       {!poll && (
         <>
-          <Part title="Pictures to post" lead="In your colour, with the date.">
+          <Part title="Pictures to post" lead="In your color, with the date.">
             <div className="flex flex-wrap items-end gap-5">
               {(["wide", "square", "story"] as const).map((s) => (
                 <a key={s} href={`/api/picture/${path}?shape=${s}&download`} download={`${b.slug}-${s}.png`} className="grid gap-1.5 text-sm font-semibold underline underline-offset-4">

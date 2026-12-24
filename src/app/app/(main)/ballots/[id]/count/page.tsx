@@ -117,7 +117,7 @@ export default async function CountDeskPage({ params }: { params: Promise<{ id: 
         <section>
           <div className="flex flex-wrap items-center justify-between gap-4 border-t-[3px] border-ink pt-5">
             <h2 className="text-2xl">Winners</h2>
-            {!practice && <span className="flex flex-wrap gap-2"><DownloadLink href={`/app/export/${id}/winners`}>Spreadsheet</DownloadLink><DownloadLink href={`/app/export/${id}/print`}>Text for print</DownloadLink></span>}
+            {!practice && <span className="flex flex-wrap gap-2"><DownloadLink href={`/app/export/${id}/winners`}>Spreadsheet</DownloadLink><DownloadLink href={`/app/export/${id}/print`}>Text for print</DownloadLink><DownloadLink href={`/app/export/${id}/votes`}>Every vote, for checking</DownloadLink></span>}
           </div>
           <WinnerList b={{ ballot: b, publication: p, groups: preview.groups }} result={r} links={false} />
         </section>

@@ -42,7 +42,7 @@ export default async function PapersPage() {
       <section className="border-t-[3px] border-ink pt-5">
         <h2 className="text-xl">Add a paper</h2>
         {papers.length < plan.plan.publications ? (
-          <details className="mt-2"><summary className="link w-fit">Another title with its own ballots and colours</summary><ActionForm className="mt-5 grid gap-5" action={async (previous, d) => { "use server"; const r = await createPublicationAction(previous, d); return r.ok ? { ok: true } : r; }} done="Added." clear><PublicationFields /><Submit className="w-fit">Add it</Submit></ActionForm></details>
+          <details className="mt-2"><summary className="link w-fit">Another title with its own ballots and colors</summary><ActionForm className="mt-5 grid gap-5" action={async (previous, d) => { "use server"; const r = await createPublicationAction(previous, d); return r.ok ? { ok: true } : r; }} done="Added." clear><PublicationFields /><Submit className="w-fit">Add it</Submit></ActionForm></details>
         ) : <Notice className="mt-3" action={<LinkButton size="sm" look="plain" href="/app/settings/billing">See plans</LinkButton>}>The {plan.plan.name} plan covers {plan.plan.publications} {plan.plan.publications === 1 ? "paper" : "papers"}.</Notice>}
       </section>
       {role === "owner" && (

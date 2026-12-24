@@ -4,7 +4,7 @@
  "held": 944,
  "aside": 1465,
  "worst": 0.006333122229259025,
- "rises": 1282,
+ "rises": 985,
  "wronglyFewer": 1,
  "answer": {
   "honest": 0.4,
@@ -56,7 +56,7 @@
    "caught": 6772,
    "contests": 28,
    "stolen": 28,
-   "seen": 1,
+   "seen": 0,
    "agreed": 0,
    "right": 28,
    "looked": 28

@@ -1,10 +1,11 @@
 import type { MetadataRoute } from "next";
-import { GUIDES } from "./(site)/guides/list";
 import { env } from "@/server/env";
+import { GUIDES } from "./(site)/guides/list";
 
 export const dynamic = "force-dynamic";
 
+const PAGES = ["/", "/sample", "/sample/winners", "/sample/count", "/how-the-count-works", "/pricing", "/compare", "/tools", "/tools/check-a-ballot", "/tools/categories", "/tools/rules", "/tools/poster", "/guides", ...GUIDES.map((g) => `/guides/${g.slug}`), "/security", "/support", "/privacy", "/terms", "/dpa"];
+
 export default function sitemap(): MetadataRoute.Sitemap {
-  const pages = ["/", "/backtest", "/check", "/tools/job-title-level", "/pricing", "/compare", "/guides", ...GUIDES.map((g) => `/guides/${g.slug}`), "/docs/api", "/security", "/support", "/privacy", "/terms", "/dpa", "/signup"];
-  return pages.map((p) => ({ url: `${env().APP_URL}${p === "/" ? "" : p}` }));
+  return PAGES.map((p) => ({ url: `${env().APP_URL}${p === "/" ? "" : p}` }));
 }

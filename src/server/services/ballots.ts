@@ -101,7 +101,7 @@ async function ballotSlug(tx: Tx, publicationId: string, wanted: string): Promis
   }
 }
 
-export async function createBallot(actor: Actor, input: { publicationId: string; title: string; year: number; tree: TreeGroup[]; way: "ready" | "paste" | "type" | "copy" }): Promise<string> {
+export async function createBallot(actor: Actor, input: { publicationId: string; title: string; year: number; tree: TreeGroup[]; way: "ready" | "paste" | "type" | "copy" | "tool" }): Promise<string> {
   const title = titleField.parse(input.title);
   const tree = treeSchema.parse(input.tree);
   const id = await withWorkspace(actor.workspaceId, async (tx) => {

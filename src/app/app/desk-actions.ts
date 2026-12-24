@@ -32,12 +32,13 @@ export async function createPublicationAction(_: unknown, d: FormData): Promise<
 export async function savePublicationAction(id: string, _: unknown, d: FormData): Promise<Result> {
   return did(async () => ballots.updatePublication(actorOf(await requireRole("owner", "editor")), id, publicationOf(d), d.get("logo")));
 }
-export async function createBallotAction(input: { publicationId: string; title: string; year: number; set: string }): Promise<Result<{ id: string }>> {
+export async function createBallotAction(input: { publicationId: string; title: string; year: number; set: string; brought?: ballots.TreeGroup[] }): Promise<Result<{ id: string }>> {
   return attempt(async () => {
     const actor = actorOf(await requireRole("owner", "editor"));
     await limit(`ballots:${actor.workspaceId}`, 40, 86_400);
     const ready = Object.hasOwn(SETS, input.set);
-    const id = await ballots.createBallot(actor, { publicationId: input.publicationId, title: input.title, year: input.year, tree: ready ? ballots.treeFromSet(input.set as SetId) : [], way: ready ? "ready" : input.set === "paste" ? "paste" : "type" });
+    const brought = input.set === "tool" && input.brought;
+    const id = await ballots.createBallot(actor, { publicationId: input.publicationId, title: input.title, year: input.year, tree: brought || (ready ? ballots.treeFromSet(input.set as SetId) : []), way: brought ? "tool" : ready ? "ready" : input.set === "paste" ? "paste" : "type" });
     return { id };
   });
 }

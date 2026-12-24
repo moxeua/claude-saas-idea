@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Poster } from "@/components/shop/poster";
 import { Out } from "@/components/site/article";
 import { Earn } from "@/components/site/earn";
+import { SecondLook } from "@/components/site/second-look";
 import { TryRace } from "@/components/site/try-race";
 import { Rosette } from "@/components/rosette";
 import { cx, LinkButton } from "@/components/ui";
@@ -16,7 +17,6 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 const own = ownStyle(sample.b.publication.color);
 const all = sample.count.total.voters;
-const rise = sample.rises.find((r) => r.outcome === "aside")!;
 const coffee = sample.b.groups.flatMap((g) => g.categories).find((c) => c.name === "Coffee Shop")!;
 
 /** What the sample's count page answers, in the order in which people ask. */
@@ -32,7 +32,7 @@ const FAQ: [string, React.ReactNode][] = [
   ["What if the numbers look bad for us?", "You can switch off the two lines about money before voting opens. The page then says that you chose not to show them. Everything else is shown for every ballot."],
   ["Does it work on our own website?", "Yes. One line of code puts the ballot on any page of your site. Our address works too, for posters and social media."],
   ["We already have a list from last year.", <>Paste it from your website, a Word file or a spreadsheet. You see what we understood and fix it before anything is saved. It reads most lists well, not all of them.</>],
-  ["Can chambers of commerce or radio stations use it?", "Yes. Anyone who asks a town to vote for its favourites can. It is not made for elections, and the terms forbid them."],
+  ["Can chambers of commerce or radio stations use it?", "Yes. Anyone who asks a town to vote for its favorites can. It is not made for elections, and the terms forbid them."],
 ];
 
 function Wide({ children, className, ...rest }: React.ComponentProps<"section">) {
@@ -189,31 +189,5 @@ export default function Home() {
         <p className="mt-6 text-sm text-muted">Every plan can be cancelled in your account. Your first payment comes back in full within {REFUND_DAYS} days, as long as no winners were published and nothing was sold on the plan. <Link className="link" href="/pricing">Pricing</Link></p>
       </Wide>
     </>
-  );
-}
-
-/** The rise of the sample that turned out to be bought, as the publisher sees it. */
-function SecondLook() {
-  const rows = [
-    { name: "Voters in the rise", yes: rise.look.yes, asked: rise.look.asked, tone: "bg-red" },
-    { name: "Other voters in the category", yes: rise.look.othersYes, asked: rise.look.othersAsked, tone: "bg-blue" },
-  ];
-  return (
-    <figure className="sheet p-5 sm:p-6">
-      <figcaption>
-        <p className="font-head text-lg font-extrabold">{rise.category}: a sudden rise</p>
-        <p className="mt-1 text-sm text-muted">{num(rise.votes)} votes for one name where {num(rise.usual)} were usual. It decides the first place.</p>
-      </figcaption>
-      <p className="mt-5 mb-3 font-semibold">&ldquo;Yes, I voted&rdquo;</p>
-      <dl className="grid gap-4">
-        {rows.map((r) => (
-          <div key={r.name}>
-            <dt className="flex justify-between gap-4 text-sm"><span>{r.name}</span><span className="tabular-nums">{r.yes} of {r.asked}</span></dt>
-            <dd className="mt-1 h-5 bg-field"><span className={cx("block h-full rounded-r-[4px]", r.tone)} style={{ width: `${Math.max(1, (r.yes / r.asked) * 100)}%` }} aria-hidden="true" /></dd>
-          </div>
-        ))}
-      </dl>
-      <p className="mt-5 border-t border-line pt-4 text-sm">Far fewer answered than elsewhere, so the editor of our invented paper set the silent ones aside. A shop that had only asked its customers would have kept its votes.</p>
-    </figure>
   );
 }
