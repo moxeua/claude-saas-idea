@@ -1,4 +1,4 @@
-/** Real winners pages found by searching the web on 2026-12-23. The reader was tuned on FIRST, then met SECOND (8 of 12 usable), was mended, then met THIRD (6 of 12), was mended, then met FOURTH (7 of 9), was mended, then met FIFTH (7 of 9), was mended, then met SIXTH. */
+/** Real winners pages found by searching the web on 2026-12-23. The reader was tuned on FIRST, then met SECOND (8 of 12 usable), was mended, then met THIRD (6 of 12), was mended, then met FOURTH (7 of 9), was mended, then met FIFTH (7 of 9), was mended, then met SIXTH, was mended, then met SEVENTH. */
 export const FIRST = `https://www.newstribune.com/news/2026/apr/23/news-tribune-hands-out-readers-choice-awards-at/
 https://lakewood.advocatemag.com/best-of-2026-winners/
 https://www.bocogold.com/2026/2026-boulder-county-gold-winners/
@@ -111,6 +111,34 @@ https://wilmingtonncmagazine.com/wilmington-magazine-readers-choice-awards
 https://litchfieldmagazine.com/?p=44050`.split("\n");
 export const TUNING = [...FIRST, ...SECOND, ...THIRD];
 /** The reader was mended after FIFTH, so only SIXTH is a first meeting. */
-export const UNSEEN = [...SIXTH, ...FIFTH, ...FOURTH];
+export const SEVENTH = `https://www.kitsapdailynews.com/2025/09/15/results-are-in-for-best-of-north-south-kitsap/
+https://coloradosun.com/?p=377046
+https://www.nhmagazine.com/?p=115445
+https://www.wcmessenger.com/articles/winners-announced-for-wise-county-readers-choice-contest
+https://www.centralmaine.com/2026/01/29/morning-sentinel-readers-choice-2026/
+https://www.fwweekly.com/?p=412637
+https://renonr.com/?p=126705
+https://www.sfbg.com/?p=386526
+https://www.tryondailybulletin.com/2025/07/14/tryon-daily-bulletin-announces-results-of-2025-favorites-of-the-foothills-readers-choice-awards
+https://riverbendnews.org/community-shines-during-inaugural-best-of-riverbend-gala/
+https://single.capecoralbreeze.com/?p=774077
+https://clarksvillenow.com/?p=536435
+https://www.405magazine.com/2025-best-of-the-405-winners/
+https://www.5280.com/top-of-the-town-denver/
+https://www.miaminewtimes.com/?p=40558971
+https://nsnews.com/local-news/these-are-the-winners-of-the-2025-north-shore-readers-choice-awards-10220915
+https://www.stalbertgazette.com/st-albert-readers-choice/2025-readers-choice-news/the-wisdom-of-the-st-albert-crowd-10858653
+https://www.thewalleye.ca/bestof2025
+https://niagaranow.com/?p=143753
+https://coxohio-journal-news-prod.cdn.arcpublishing.com/news/best-of-butler-county-2025-winners-health-wellness-category/AFMSSNRY6REHRAQIJBWIJDJU3Q
+https://www.trussvilletribune.com/2024/11/21/2024-tribune-readers-choice-awards-finalists-and-winners-announced/
+https://www.dailyherald.com/?p=1307342
+https://discoverourcoast.com/?p=1218
+https://napervillemagazine.com/best-of-naperville-2024/
+https://woodburymag.com/lets-celebrate-the-best-of-woodbury-2024/
+https://northforker.com/?p=180867
+https://lakehighlands.advocatemag.com/?p=116635
+https://www.hobokengirl.com/best-of-hoboken-jersey-city-2024-winners-announced/`.split("\n");
+export const UNSEEN = [...SEVENTH, ...SIXTH];
 /** Pages whose lines are printed as well, to see why the reader went wrong. */
-export const LOOK = ["clevelandmagazine.com", "squamishchief.com", ...SIXTH];
+export const LOOK = ["valleyrecord.com", "360westmagazine.com", "orlandoweekly.com", "clevelandmagazine.com", ...SEVENTH];

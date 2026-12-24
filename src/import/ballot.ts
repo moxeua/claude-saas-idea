@@ -48,7 +48,8 @@ export function soundsLikeCategory(text: string): number {
   if (/^(best|favou?rite|top|most|friendliest|cutest|coolest|greatest)\b/i.test(text) && w.length > 1) return 1;
   if (/['’]s\b(?! (clothing|store|shop|boutique|apparel|shoes|wear|care|health|gym|camp|book|activit|birthday|party|toy))/i.test(text) || /\b(inc|llc|ltd|co|corp|pllc|md|dds|dmd|dvm)\b\.?$/i.test(text)) return 0.05;
   if (/\d/.test(text)) return 0.1;
-  return w.filter((x) => CATEGORY_WORDS.has(x) || CATEGORY_WORDS.has(x.replace(/s$/, ""))).length / w.filter((x) => x.length > 2 || w.length === 1).length || 0;
+  // "DJ E-V" has one word of two letters that counts and none that is longer: that is not an endless likeness.
+  return Math.min(1, w.filter((x) => CATEGORY_WORDS.has(x) || CATEGORY_WORDS.has(x.replace(/s$/, ""))).length / Math.max(1, w.filter((x) => x.length > 2 || w.length === 1).length));
 }
 
 /** "Joe's Diner, 12 Main St., 555-0134, joesdiner.com" is Joe's Diner. */
@@ -77,13 +78,16 @@ const base = (style: string) => style.replace(/[*^]/g, "");
 /** "A Greek dining experience that's equal parts elegance and flavor" describes a place; it does not name one. */
 export const isSentence = (t: string) => { const w = t.split(" "); return /[“”"].{25,}/.test(t) || (w.length > 6 && w.filter((x) => /^[a-z]/.test(x)).length / w.length > 0.55); };
 /** ", Winner" or "– Finalist" after the name says the same as "Winner:" before it. */
-const TAIL = /\s*(?:[,–—|-]\s*|\s)\(?(?:gold |silver |bronze |platinum )?(?:winner|finalist|favou?rite|runner[- ]?up|(?:1st|2nd|3rd|first|second|third) place|nominee)\)?$/i;
+const TAIL = /\s*(?:(?:[,–—|-]\s*|\s)\(?(?:gold |silver |bronze |platinum )?(?:winner|finalist|favou?rite|runner[- ]?up|(?:1st|2nd|3rd|first|second|third) place|nominee)|[–—|(-]\s*[\w'’]+ (?:choice|pick|fave|favou?rite|winner))\)?(?:\s*\(tied?\)?)?$/i;
+/** "Best Birria Winner: Las Carretas Finalists: Black Bean Deli, Taqueria Ameca" is a whole category on one line. */
+const WHOLE = /^(?:.{0,200}?\s(?=best\s))?(.{3,70}?)\s+winners?\s*:\s+(.+?)(?:\s+((?:finalists?|runners?[- ]?up|honou?rable mentions?)\s*:\s+.+?))?(?:\s+(?:credit\s*:|photos? (?:by|via|courtesy)\b).*)?$/i;
 export const usable = (name: string) => !isSentence(name) && name.length > 1 && name.length <= 80 && /[a-z]/i.test(name) && !JUNK.test(name) && name.split(" ").length <= 11;
 const tidy = (t: string) => t.replace(/^["“\s]+|["”\s:.–—-]+$/g, "").replace(/\s+/g, " ");
 /** Shouted headings read badly on a ballot. */
 const calm = (t: string) => (/[a-z]/.test(t) ? t : t.toLowerCase().replace(/(^|[\s(/&-])([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase()).replace(/\b(Bbq|Hvac|Cbd|Atv|Rv|Tv|Dj|Cpa|Ymca|Obgyn|Ob\/gyn)\b/gi, (m) => m.toUpperCase()));
 export const categoryName = (t: string) => calm(tidy(t)).replace(/^best (?!of\b)(?=\S+)/i, (m, at: number) => (at === 0 ? "" : m)).replace(/^./, (c) => c.toUpperCase());
 
+const BEST_LINE = /^(?:the )?(?:best|favou?rite)\b/i;
 const pattern = (t: string) => t.toLowerCase().replace(/\d+/g, "#");
 
 type Part = { text: string; style: string; place: boolean; title?: boolean; gap?: boolean };
@@ -94,6 +98,11 @@ function parts(lines: Line[]): Part[] {
   // One "Podiatrist: William Duke" could be anything. Twenty of them are a list.
   const listed = lines.filter((l) => l.text.length < 160 && !PLACE.test(l.text) && soundsLikeCategory(PAIR.exec(l.text)?.[1] ?? "") >= 0.5).length;
   const pairs = listed >= 8 && listed > lines.length * 0.1;
+  // Where the names say "(Winner)" and "(Finalist)" themselves, a line that says nothing is a category.
+  const told = lines.filter((l) => !BEST_LINE.test(l.text) && TAIL.test(l.text)).length;
+  const tails = told >= 8 && told >= lines.length * 0.2;
+  const whole = (t: string) => { const m = BEST_LINE.test(t) || /\bfinalists?\s*:/i.test(t) ? WHOLE.exec(t) : null; return m && !PLACE.test(t) ? m : null; };
+  const wholes = lines.filter((l) => whole(l.text)).length >= 3;
   let next = false;
   let gap = true;
   for (const { text: raw, style, gap: before } of lines) {
@@ -102,11 +111,15 @@ function parts(lines: Line[]): Part[] {
     const bare = raw.replace(NUMBER, "");
     if (JUNK.test(bare) || !/[a-z]{2}/i.test(raw)) continue;
     // "1. Best Burger" is a category with a number before it. "2. Moe's" is second place, and businessName takes care of that.
-    const text = /^(?:the )?(?:best|favou?rite)\b/i.test(bare) ? bare : raw;
+    const text = BEST_LINE.test(bare) ? bare : raw;
+    const one = wholes ? whole(bare) : null;
+    if (one) { out.push({ text: one[1]!, style: "whole", place: false, gap }, ...one.slice(2, 4).filter(Boolean).map((t) => ({ text: t, style: "whole-names", place: true }))); gap = next = false; continue; }
+    // "WINNERS: FOOD AND DRINK" over a list whose names say for themselves who won is a heading.
+    if (tails && style.endsWith("^") && !TAIL.test(bare)) { out.push({ text: bare.replace(PLACE, "") || bare, style: "h3", place: false, gap }); gap = next = false; continue; }
     // "Winner:" on a line of its own says what the next line is.
     if (/^\W*$/.test(text.replace(PLACE, ""))) { next = true; continue; }
     // Some pages put "Bronze" after the name, right before the next "Best …".
-    const place = PLACE.test(text) || (next && !/^(?:the )?(?:best|favou?rite)\b/i.test(text));
+    const place = PLACE.test(text) || (tails && !BEST_LINE.test(text) && TAIL.test(text)) || (next && !BEST_LINE.test(text));
     next = false;
     const first = gap;
     gap = false;
@@ -118,7 +131,7 @@ function parts(lines: Line[]): Part[] {
   return out;
 }
 
-const BEST = (p: Part) => /^(?:the )?(?:best|favou?rite)\b/i.test(p.text) && !p.place && p.text.split(" ").length <= 12;
+const BEST = (p: Part) => BEST_LINE.test(p.text) && !p.place && p.text.split(" ").length <= 12;
 
 /**
  * Some papers write the name first: "TD Canada Trust", then "Best Banking Service" below it. Read from the top, every name would land in the next category.

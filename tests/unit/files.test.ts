@@ -98,6 +98,26 @@ describe("last year's winners as text", () => {
     expect(readPasted({ page: spots, text: "" }).categories).toHaveLength(24);
   });
 
+  it("AC27 reads names that say themselves who won, and leaves that out of the name", () => {
+    const line = (style: string, text: string) => ({ style, text });
+    const shops = ["Artist", "Kids Activity", "Thai / Teriyaki", "Bakery", "Dinner", "Winery"];
+    const page = [line("p*^", "WINNERS: FOOD AND DRINK"), ...shops.slice(0, 4).flatMap((c, i) => [line("p", c), line("p", `Alder ${i} (Winner)`), line("p", `Birch ${i} (Finalist)`)]), line("p*^", "WINNERS: HEALTH AND FITNESS"), ...shops.slice(4).flatMap((c, i) => [line("p", c), line("p", `Cedar ${i} (Winner)`), line("p", `Doug ${i} (Finalist)`)])];
+    expect(readPasted({ page, text: "" }).categories.map((c) => [c.group, c.name, ...c.nominees])).toEqual([
+      ...shops.slice(0, 4).map((c, i) => ["Food and Drink", c, `Alder ${i}`, `Birch ${i}`]), ...shops.slice(4).map((c, i) => ["Health and Fitness", c, `Cedar ${i}`, `Doug ${i}`])].map(([g, ...c]) => [g!.replace(" and ", " And "), ...c]));
+    const choice = ["Burgers", "Steaks", "Tacos", "Dry Cleaner", "Florist"].flatMap((c, i) => [line("p*", c), line("p", `Alder ${"ABCDE"[i]} – Readers’ Choice (TIE)`), line("p", `Birch ${"ABCDE"[i]} – 76107 Fave`)]);
+    expect(readPasted({ page: choice, text: "" }).categories.map((c) => c.nominees)).toEqual([..."ABCDE"].map((x) => [`Alder ${x}`, `Birch ${x}`]));
+    expect(businessName("The People's Choice")).toBe("The People's Choice");
+  });
+
+  it("AC27 reads a whole category on one line, and is not thrown off by a name of two letters", () => {
+    const line = (style: string, text: string) => ({ style, text });
+    const page = [line("h1", "Orlando’s best restaurants"), line("p", "Best Birria Winner: Las Carretas Finalists: Black Bean Deli, Taqueria Ameca Credit: Photo via Las Carretas/Facebook"), line("p", "Best Ramen Winner: Domu Finalists: Jinya Ramen Bar, Ramen Takagi"), line("p", "Best Lunch Winner: Beefy King Finalists: The Glass Knife, À La Cart Photo by Rob Bartlett"), line("p", "Sign up for our newsletter")];
+    expect(readPasted({ page, text: "" }).categories.map((c) => [c.name, ...c.nominees])).toEqual([["Birria", "Las Carretas", "Black Bean Deli", "Taqueria Ameca"], ["Ramen", "Domu", "Jinya Ramen Bar", "Ramen Takagi"], ["Lunch", "Beefy King", "The Glass Knife", "À La Cart"]]);
+    expect(soundsLikeCategory("DJ E-V")).toBeLessThanOrEqual(1);
+    const picks = ["Burgers", "Tacos", "Pizza", "Sushi", "DJ", "Chef"].flatMap((c, i) => [line("p*", `${c}:`), line("p", ["Boss Chick N Beer", "Cilantro Taqueria", "Angelo’s", "Ginko", "DJ E-V", "Doug Katz"][i]!)]);
+    expect(readPasted({ page: picks, text: "" }).categories.map((c) => c.name)).toEqual(["Burgers", "Tacos", "Pizza", "Sushi", "DJ", "Chef"]);
+  });
+
   it("AC27 reads rows from a spreadsheet, whichever way round they are, and bare category names", () => {
     const pasted = (text: string, example = "") => readPasted({ page: [], text }, example).categories.map((c) => [c.group, c.name, ...c.nominees]);
     expect(pasted("Bakery\tMill\tFox\nFlorist\tBloom\tPetal\nDentist\tDr. Hall\t")).toEqual([["", "Bakery", "Mill", "Fox"], ["", "Florist", "Bloom", "Petal"], ["", "Dentist", "Dr. Hall"]]);

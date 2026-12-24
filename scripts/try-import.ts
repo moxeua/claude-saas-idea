@@ -1,5 +1,4 @@
 // Feasibility test 1: opens real winners pages, takes the text blocks a person would copy, and prints the ballot we make of them.
-import { appendFileSync } from "node:fs";
 import { build } from "esbuild";
 import { chromium } from "playwright";
 import { readBallot } from "../src/import/ballot";
@@ -14,6 +13,8 @@ const agent = `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like G
 const report: string[] = [];
 for (const url of PAGES.filter((_, i) => i % shards === shard)) {
   const page = await browser.newPage({ userAgent: agent });
+  // A page that keeps its own scripts busy never answers. It is closed, and the next one gets its turn.
+  const late = setTimeout(() => { page.close().catch(() => undefined); }, 60_000);
   try {
     const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30_000 });
     await page.waitForTimeout(3000);
@@ -28,8 +29,8 @@ for (const url of PAGES.filter((_, i) => i % shards === shard)) {
     const step = Math.max(1, Math.floor(categories.length / 14));
     for (const c of categories.filter((_, i) => i % step === 0).slice(0, 15)) report.push(`- [${c.group.slice(0, 30)}] ${c.name}: ${c.nominees.slice(0, 4).join(" / ").slice(0, 130)}`);
   } catch (error) { report.push(`\n## ${url}`, `ERROR ${String(error).split("\n")[0]}`); }
-  await page.close();
+  clearTimeout(late);
+  await Promise.race([page.close().catch(() => undefined), new Promise((r) => setTimeout(r, 5000))]);
+  console.log(report.splice(0).join("\n"));
 }
-await browser.close();
-console.log(report.join("\n"));
-if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, report.join("\n"));
+process.exit(0);
