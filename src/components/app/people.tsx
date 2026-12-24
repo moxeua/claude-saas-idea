@@ -58,7 +58,7 @@ function RolePicker({ id, name, role }: { id: string; name: string; role: Role }
         ))}
       </select>
       {error && (
-        <span role="alert" className="text-sm font-semibold text-pink-ink">
+        <span role="alert" className="text-sm font-semibold text-red-ink">
           {error}
         </span>
       )}

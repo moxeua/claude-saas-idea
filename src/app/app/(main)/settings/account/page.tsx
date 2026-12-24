@@ -18,7 +18,7 @@ export default async function AccountPage() {
             <input id="name" name="name" className="field max-w-md" defaultValue={user.name} required maxLength={80} autoComplete="name" />
           </Field>
           <label className="flex min-h-8 items-start gap-3">
-            <input type="checkbox" name="tips" defaultChecked={!user.tipsOptOut} className="mt-1 size-5 accent-action" />
+            <input type="checkbox" name="tips" defaultChecked={!user.tipsOptOut} className="mt-1 size-5 accent-blue" />
             <span>Send me tips for getting started</span>
           </label>
           <Submit className="w-fit">Save</Submit>

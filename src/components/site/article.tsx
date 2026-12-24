@@ -24,7 +24,6 @@ export function TryIt({ title, text, href, label }: { title: string; text: strin
         </div>
         <LinkButton href={href}>{label}</LinkButton>
       </div>
-      <div className="perforated" aria-hidden="true" />
     </aside>
   );
 }

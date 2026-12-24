@@ -44,7 +44,7 @@ export default function PricingPage() {
       )}
       <PricingPlans />
       <h2 className="mt-20 text-2xl">Compare the plans</h2>
-      <Scroll label="Plans compared" className="mt-5 border border-line bg-sheet">
+      <Scroll label="Plans compared" className="mt-5 border border-line bg-paper">
         <table className="w-full min-w-2xl text-sm">
           <thead>
             <tr className="border-b border-ink">

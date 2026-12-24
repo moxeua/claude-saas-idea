@@ -60,8 +60,9 @@ describe("AC65 every mail at its moment, once", () => {
     await run(age(4));
     expect(await count("noBallot")).toBe(1);
     const { id, publication } = await openBallot(actor);
-    await run(age(3));
-    await run(age(3));
+    await setBallot(id, { createdAt: age(-3) });
+    await run();
+    await run();
     expect(await count("tryPractice")).toBe(1);
     const link = new URL(/https?:\S+unsubscribe\?\S+/.exec((await mailTo(owner, "tryPractice"))[0]!.body)![0]);
     await finishCount(actor, await close(actor, id));

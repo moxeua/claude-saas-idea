@@ -9,7 +9,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   await requireAdmin();
   return (
     <>
-      <header className="border-b border-line bg-sheet">
+      <header className="border-b border-line bg-paper">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-1 px-4 py-2 sm:px-6">
           <Link href="/admin" aria-label="Admin, start">
             <Logo />
@@ -22,7 +22,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               ["/admin/system", "Money and mail"],
               ["/app", "Back to the app"],
             ].map(([href, label]) => (
-              <Link key={href} href={href!} className="inline-flex min-h-11 items-center rounded px-3 hover:bg-desk">
+              <Link key={href} href={href!} className="inline-flex min-h-11 items-center rounded px-3 hover:bg-field">
                 {label}
               </Link>
             ))}

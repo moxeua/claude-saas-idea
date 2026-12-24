@@ -21,7 +21,7 @@ export default async function WorkspacesPage({ searchParams }: { searchParams: P
       {rows.length === 0 && <p className="text-muted">No workspace found.</p>}
       <ul className="grid gap-px border border-line bg-line">
         {rows.map((w) => (
-          <li key={w.id} className="grid gap-x-8 gap-y-3 bg-sheet p-4 text-sm sm:p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+          <li key={w.id} className="grid gap-x-8 gap-y-3 bg-paper p-4 text-sm sm:p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
             <div className="min-w-0">
               <p className="flex flex-wrap items-center gap-2 text-base font-semibold">
                 {w.name} {w.suspendedAt && <Tag tone="pink">Suspended</Tag>}

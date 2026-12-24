@@ -19,7 +19,7 @@ export default async function FunnelPage({ searchParams }: { searchParams: Promi
         action={
           <nav aria-label="Period" className="flex gap-2">
             {DAYS.map((d) => (
-              <Link key={d} href={`/admin?days=${d}`} aria-current={d === days ? "true" : undefined} className={cx("inline-flex min-h-10 items-center rounded border px-3.5 text-sm font-semibold", d === days ? "border-ink bg-ink text-white" : "border-edge bg-white")}>
+              <Link key={d} href={`/admin?days=${d}`} aria-current={d === days ? "true" : undefined} className={cx("inline-flex min-h-10 items-center rounded border px-3.5 text-sm font-semibold", d === days ? "border-ink bg-ink text-paper" : "border-edge bg-paper")}>
                 {d} days
               </Link>
             ))}
@@ -33,8 +33,8 @@ export default async function FunnelPage({ searchParams }: { searchParams: Promi
           {steps.map((s, i) => (
             <li key={s.key} className="grid items-center gap-x-4 gap-y-1 sm:grid-cols-[13rem_minmax(0,1fr)_9rem]">
               <span>{s.label}</span>
-              <span className="h-5 bg-desk-deep" aria-hidden="true">
-                <span className="block h-full bg-action" style={{ width: top ? `${(s.n / top) * 100}%` : 0 }} />
+              <span className="h-5 bg-field-deep" aria-hidden="true">
+                <span className="block h-full bg-blue" style={{ width: top ? `${(s.n / top) * 100}%` : 0 }} />
               </span>
               <span className="text-sm tabular-nums">
                 <b className="text-base">{s.n}</b>

@@ -16,7 +16,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const openRefusals = await withWorkspace(workspace.id, async (tx) => (await tx.select({ n: count() }).from(leads).where(and(eq(leads.status, "refused"), eq(leads.response, "open"))))[0]!.n);
   return (
     <>
-      <header className="border-b border-line bg-sheet no-print">
+      <header className="border-b border-line bg-paper no-print">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="flex min-h-15 items-center justify-between gap-4">
             <Link href="/app" aria-label="Fairest, campaigns">

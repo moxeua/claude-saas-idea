@@ -6,7 +6,7 @@ import { Button } from "../ui";
 export function CopyText({ text, label }: { text: string; label: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="border border-line bg-sheet">
+    <div className="border border-line bg-paper">
       <div className="flex items-center justify-between gap-4 border-b border-line px-4 py-2 text-sm">
         <span className="font-semibold">{label}</span>
         <Button

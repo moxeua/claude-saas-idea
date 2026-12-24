@@ -81,7 +81,7 @@ export function ActionButton({ action, children, busy, then, ...rest }: Omit<Com
         {pending && busy ? busy : children}
       </Button>
       {error && (
-        <span role="alert" className="text-sm font-semibold text-pink-ink">
+        <span role="alert" className="text-sm font-semibold text-red-ink">
           {error}
         </span>
       )}
@@ -117,7 +117,7 @@ export function ConfirmButton({ action, children, title, text, confirm, then, ..
 
 export function Dialog({ ref, title, children }: { ref: React.Ref<HTMLDialogElement>; title: string; children: ReactNode }) {
   return (
-    <dialog ref={ref} aria-label={title} className="m-auto w-[min(34rem,calc(100vw-2rem))] border border-ink bg-sheet p-0 text-left whitespace-normal shadow-lift">
+    <dialog ref={ref} aria-label={title} className="m-auto w-[min(34rem,calc(100vw-2rem))] border border-ink bg-paper p-0 text-left whitespace-normal shadow-lift">
       <div className="grid gap-4 p-6">
         <h2 className="text-lg">{title}</h2>
         {children}

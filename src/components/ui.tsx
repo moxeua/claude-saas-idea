@@ -1,13 +1,16 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import { Mark } from "./rosette";
 
 export const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(" ");
 
 const LOOK = {
-  primary: "bg-action text-white hover:bg-action-deep border-action hover:border-action-deep",
-  plain: "bg-white text-ink border-edge hover:bg-wash hover:border-ink",
-  quiet: "bg-transparent text-action border-transparent hover:bg-action-wash",
-  danger: "bg-white text-pink-ink border-pink-ink hover:bg-pink-wash",
+  primary: "bg-blue text-paper hover:bg-blue-deep border-blue hover:border-blue-deep",
+  plain: "bg-paper text-ink border-ink hover:bg-ink hover:text-paper",
+  quiet: "bg-transparent text-blue border-transparent hover:bg-blue-wash",
+  danger: "bg-paper text-red-ink border-red-ink hover:bg-red-wash",
+  /** In the publisher's colour, on public pages. */
+  own: "bg-own text-paper border-own hover:brightness-90",
 } as const;
 const SIZE = { md: "min-h-11 px-4.5 text-base", sm: "min-h-9 px-3 text-sm", lg: "min-h-13 px-6 text-lg" } as const;
 type Look = { look?: keyof typeof LOOK; size?: keyof typeof SIZE };
@@ -30,28 +33,28 @@ export function Spinner() {
   );
 }
 
-export type Tone = "white" | "canary" | "pink" | "green" | "blue" | "grey";
+export type Tone = "blue" | "gold" | "red" | "grey" | "white" | "ink";
 const TONES: Record<Tone, string> = {
-  white: "bg-white text-ink border-edge",
-  canary: "bg-canary text-canary-ink border-canary",
-  pink: "bg-pink text-pink-ink border-pink",
-  green: "bg-green text-green-ink border-green",
-  blue: "bg-action-wash text-action-deep border-action-wash",
-  grey: "bg-desk-deep text-ink border-desk-deep",
+  blue: "bg-blue-wash text-blue-deep",
+  gold: "bg-gold-wash text-gold-ink",
+  red: "bg-red-wash text-red-ink",
+  grey: "bg-field text-ink",
+  white: "bg-paper text-ink ring-1 ring-edge ring-inset",
+  ink: "bg-ink text-paper",
 };
 export function Tag({ tone = "grey", children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
-  return <span className={cx("inline-flex w-fit items-center rounded border px-2 py-0.5 text-xs font-semibold whitespace-nowrap", TONES[tone], className)}>{children}</span>;
+  return <span className={cx("inline-flex w-fit items-center rounded px-2 py-0.5 text-xs font-semibold whitespace-nowrap", TONES[tone], className)}>{children}</span>;
 }
 
 const NOTICE: Record<string, string> = {
-  info: "bg-action-wash border-action/30",
-  warning: "bg-canary-wash border-canary-ink/30",
-  problem: "bg-pink-wash border-pink-ink/40",
-  done: "bg-green-wash border-green-ink/30",
+  info: "bg-blue-wash border-blue",
+  warning: "bg-gold-wash border-gold",
+  problem: "bg-red-wash border-red",
+  done: "bg-blue-wash border-blue",
 };
 export function Notice({ kind = "info", title, children, action, className, live }: { kind?: keyof typeof NOTICE; title?: ReactNode; children?: ReactNode; action?: ReactNode; className?: string; live?: boolean }) {
   return (
-    <div className={cx("rounded border px-4 py-3 text-sm", NOTICE[kind], className)} role={live ? (kind === "problem" ? "alert" : "status") : undefined}>
+    <div className={cx("border-t-3 px-4 py-3 text-sm", NOTICE[kind], className)} role={live ? (kind === "problem" ? "alert" : "status") : undefined}>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div className="min-w-0 max-w-prose flex-1 basis-64">
           {title && <p className="font-semibold">{title}</p>}
@@ -77,7 +80,7 @@ export function Field({ label, hint, error, id, children, optional }: { label: R
       )}
       {children}
       {error && (
-        <p id={`${id}-error`} className="text-sm font-semibold text-pink-ink">
+        <p id={`${id}-error`} className="text-sm font-semibold text-red-ink">
           {error}
         </p>
       )}
@@ -95,7 +98,7 @@ export function Sheet({ children, className, as: As = "section", ...rest }: { ch
 
 export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="grid justify-items-start gap-3 border border-dashed border-edge px-5 py-8 sm:px-8">
+    <div className="grid justify-items-start gap-3 border-2 border-dashed border-line px-5 py-8 sm:px-8">
       <h2 className="text-lg">{title}</h2>
       {children && <div className="max-w-prose text-muted">{children}</div>}
       {action && <div className="mt-1 flex flex-wrap gap-3">{action}</div>}
@@ -116,7 +119,7 @@ export function PageTitle({ children, lead, action }: { children: ReactNode; lea
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
       <div className="min-w-0 max-w-prose">
-        <h1 className="text-2xl">{children}</h1>
+        <h1 className="text-2xl sm:text-3xl">{children}</h1>
         {lead && <p className="mt-1 text-muted">{lead}</p>}
       </div>
       {action && <div className="flex flex-wrap gap-3">{action}</div>}
@@ -126,13 +129,8 @@ export function PageTitle({ children, lead, action }: { children: ReactNode; lea
 
 export function Logo({ className }: { className?: string }) {
   return (
-    <span className={cx("inline-flex items-center gap-2.5 font-head text-lg font-bold tracking-tight [font-stretch:115%]", className)}>
-      <svg viewBox="0 0 34 34" className="size-8 shrink-0" aria-hidden="true">
-        <path d="M11 2.5h19v23H11z" fill="#f8cdd5" stroke="#17191d" strokeWidth="1.6" />
-        <path d="M7.500 5.500h19v23h-19z" fill="#fbeb9b" stroke="#17191d" strokeWidth="1.6" />
-        <path d="M4 8.500h19v23H4z" fill="#fff" stroke="#17191d" strokeWidth="1.6" />
-        <path d="m8.700 20 3.800 3.800 6.300-8" fill="none" stroke="#2b3fd1" strokeWidth="2.800" />
-      </svg>
+    <span className={cx("inline-flex items-center gap-2 font-head text-xl font-extrabold tracking-tight", className)}>
+      <Mark className="h-9 w-auto shrink-0" />
       Fairest
     </span>
   );

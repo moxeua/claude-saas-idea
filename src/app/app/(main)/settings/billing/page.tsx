@@ -54,8 +54,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           <p>
             <b className="font-head text-2xl tabular-nums">{used.toLocaleString("en-US")}</b> <span className="text-muted">of {now.leads.toLocaleString("en-US")} leads checked this month</span>
           </p>
-          <div className="mt-2 h-3 bg-desk-deep" role="img" aria-label={`${Math.round(share * 100)}% used`}>
-            <div className={share >= 1 ? "h-full bg-pink-ink" : "h-full bg-action"} style={{ width: `${share * 100}%` }} />
+          <div className="mt-2 h-3 bg-field-deep" role="img" aria-label={`${Math.round(share * 100)}% used`}>
+            <div className={share >= 1 ? "h-full bg-red" : "h-full bg-blue"} style={{ width: `${share * 100}%` }} />
           </div>
           <p className="mt-2 text-sm text-muted">
             Starts again on {longDate(nextPeriodStart())}. A person counts once per campaign, however often you check them.

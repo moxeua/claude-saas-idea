@@ -1,0 +1,153 @@
+@import "tailwindcss";
+@import "@fontsource-variable/hepta-slab/index.css";
+@import "@fontsource-variable/public-sans/index.css";
+
+/*
+ * County-fair prize ribbons and a printed ballot. Blue is first prize and what you can press.
+ * Votes: blue counts, gold waits, red with stripes is set aside. Pairs that carry text are
+ * checked for contrast in tests/unit/design.test.ts.
+ */
+@theme {
+  --color-*: initial;
+  --color-paper: #ffffff;
+  --color-field: #eaf0fb;
+  --color-field-deep: #d8e2f6;
+  --color-ink: #10162b;
+  --color-muted: #4c5570;
+  --color-line: #cdd6ea;
+  --color-edge: #7b86a3;
+  --color-blue: #1b3fc4;
+  --color-blue-deep: #122c8f;
+  --color-blue-wash: #e4ebfd;
+  --color-red: #c4232f;
+  --color-red-wash: #fde9ea;
+  --color-red-ink: #93141f;
+  --color-gold: #f6b826;
+  --color-gold-deep: #d99a05;
+  --color-gold-wash: #fff3d1;
+  --color-gold-ink: #6a4700;
+  /* The publisher's own colour on public pages. Set on .public, darkened until white text is readable on it. */
+  --color-own: var(--own, #1b3fc4);
+  --color-own-wash: var(--own-wash, #e4ebfd);
+
+  --font-sans: "Public Sans Variable", "Segoe UI", Arial, sans-serif;
+  --font-head: "Hepta Slab Variable", Rockwell, "Roboto Slab", Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.2rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.4rem;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.625rem;
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: 1.7rem;
+  --text-xl: 1.4375rem;
+  --text-xl--line-height: 1.85rem;
+  --text-2xl: 1.875rem;
+  --text-2xl--line-height: 2.25rem;
+  --text-3xl: 2.5rem;
+  --text-3xl--line-height: 2.8rem;
+  --text-4xl: 3.375rem;
+  --text-4xl--line-height: 3.6rem;
+
+  --radius-*: initial;
+  --radius: 3px;
+  --radius-full: 999px;
+  --shadow-*: initial;
+  --shadow-lift: 0 20px 44px -22px rgb(16 22 43 / 0.55);
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    color-scheme: light;
+    scroll-padding-top: 6rem;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    min-height: 100dvh;
+    overflow-wrap: break-word;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-head);
+    font-weight: 750;
+    letter-spacing: -0.022em;
+    text-wrap: balance;
+  }
+  p, li, dd { text-wrap: pretty; }
+  button, [role="button"], summary, label[for], select { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible {
+    outline: 3px solid var(--color-blue);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  ::selection { background: var(--color-gold); color: var(--color-ink); }
+  fieldset { min-width: 0; }
+  dialog { color: inherit; }
+  dialog::backdrop { background: rgb(16 22 43 / 0.5); }
+  table { font-variant-numeric: tabular-nums; }
+  summary::-webkit-details-marker { display: none; }
+}
+
+@layer components {
+  /* A printed form: a hairline box with a heavy rule on top. */
+  .sheet { background: var(--color-paper); border: 1px solid var(--color-line); border-top: 3px solid var(--color-ink); }
+  .plain { background: var(--color-paper); border: 1px solid var(--color-line); }
+  .link { color: var(--color-blue); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .link:hover { color: var(--color-blue-deep); text-decoration-thickness: 2px; }
+  .field {
+    width: 100%;
+    min-height: 46px;
+    border: 1px solid var(--color-edge);
+    border-radius: 3px;
+    background: var(--color-paper);
+    padding: 10px 12px;
+    font-size: 1.0625rem;
+    line-height: 1.5rem;
+  }
+  .field::placeholder { color: #626c88; }
+  .field[aria-invalid="true"] { border-color: var(--color-red); box-shadow: inset 0 0 0 1px var(--color-red); }
+  .field:disabled { background: var(--color-field); color: var(--color-muted); }
+  .cell { padding: 10px 12px; text-align: left; vertical-align: top; }
+
+  /* The oval of a printed ballot. Choosing fills it with ink. */
+  .oval { flex: none; width: 30px; height: 19px; border: 2px solid var(--color-ink); border-radius: 50%; background: var(--color-paper); position: relative; }
+  .oval::after { content: ""; position: absolute; inset: 1.5px; border-radius: 50%; background: var(--color-ink); clip-path: ellipse(0 0 at 50% 50%); }
+  :checked ~ .oval::after, .oval[data-on]::after { clip-path: ellipse(52% 52% at 50% 50%); }
+  :focus-visible ~ .oval { outline: 3px solid var(--color-own); outline-offset: 3px; }
+
+  /* A ribbon end, cut like a swallow's tail. */
+  .tail { clip-path: polygon(0 0, 100% 0, calc(100% - 11px) 50%, 100% 100%, 0 100%); }
+  /* Set-aside votes carry stripes, so the colour is never the only sign. */
+  .striped { background-image: repeating-linear-gradient(135deg, var(--color-red) 0 4px, #e9949a 4px 8px); }
+
+  .prose > * + * { margin-top: 1rem; }
+  .prose > h2 { font-size: var(--text-xl); line-height: var(--text-xl--line-height); margin-top: 2.75rem; }
+  .prose > h3 { font-size: var(--text-lg); line-height: var(--text-lg--line-height); margin-top: 1.75rem; }
+  .prose ul { list-style: disc; padding-left: 1.4rem; }
+  .prose ol { list-style: decimal; padding-left: 1.5rem; }
+  .prose li + li { margin-top: 0.4rem; }
+  .prose a:not([class]) { color: var(--color-blue); text-decoration: underline; text-underline-offset: 3px; }
+  .prose table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); line-height: var(--text-sm--line-height); }
+  .prose th, .prose td { border-bottom: 1px solid var(--color-line); padding: 10px 14px 10px 0; text-align: left; vertical-align: top; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .oval::after { transition: clip-path 160ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .slide-in { animation: slide-in 220ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+  @keyframes slide-in { from { opacity: 0; transform: translateY(6px); } }
+  .spin { animation: spin 900ms linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  /* The rosette opens like a pleated ribbon, once, on the receipt and the count. */
+  .unfold { animation: unfold 700ms cubic-bezier(0.2, 0.8, 0.2, 1); transform-origin: center; }
+  @keyframes unfold { from { transform: rotate(-50deg) scale(0.6); opacity: 0; } }
+}
+@media print {
+  .no-print { display: none !important; }
+}

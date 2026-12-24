@@ -5,7 +5,7 @@ export function PlanTable({ yearly = false, action }: { yearly?: boolean; action
   return (
     <ul className="grid border-t border-l border-line sm:grid-cols-2 lg:grid-cols-4">
       {PLAN_LIST.map((p) => (
-        <li key={p.id} className={cx("flex flex-col border-r border-b border-line bg-sheet p-6", p.id === "team" && "bg-action-wash")}>
+        <li key={p.id} className={cx("flex flex-col border-r border-b border-line bg-paper p-6", p.id === "team" && "bg-blue-wash")}>
           <h3 className="text-lg">{p.name}</h3>
           <p className="mt-0.5 min-h-11 text-sm text-muted">{p.for}</p>
           <p className="mt-3">

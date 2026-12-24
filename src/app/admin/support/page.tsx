@@ -16,7 +16,7 @@ export default async function SupportInboxPage() {
           {rows.map((m) => (
             <li key={m.id} className="grid gap-2 p-5">
               <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-                <Tag tone={m.status === "open" ? "canary" : "grey"}>{m.status === "open" ? "Open" : "Closed"}</Tag>
+                <Tag tone={m.status === "open" ? "gold" : "grey"}>{m.status === "open" ? "Open" : "Closed"}</Tag>
                 <b>{m.topic}</b>
                 <a className="link" href={`mailto:${m.email}?subject=${encodeURIComponent(`Fairest: ${m.topic}`)}`}>
                   {m.email}

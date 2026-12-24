@@ -14,14 +14,14 @@ const NAV = [
 export async function SiteHeader() {
   const user = await currentUser();
   return (
-    <header className="border-b border-line bg-sheet no-print">
+    <header className="border-b border-line bg-paper no-print">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-1 px-4 py-2.5 sm:px-6">
         <Link href="/" className="mr-auto py-1.5" aria-label="Fairest, home">
           <Logo />
         </Link>
         <nav aria-label="Main" className="hidden gap-1 md:flex">
           {NAV.map(([href, label]) => (
-            <Link key={href} href={href} className="inline-flex min-h-10 items-center rounded px-3 hover:bg-desk">
+            <Link key={href} href={href} className="inline-flex min-h-10 items-center rounded px-3 hover:bg-field">
               {label}
             </Link>
           ))}
@@ -33,7 +33,7 @@ export async function SiteHeader() {
             </LinkButton>
           ) : (
             <>
-              <Link href="/login" className="hidden min-h-10 items-center rounded px-3 font-semibold hover:bg-desk md:inline-flex">
+              <Link href="/login" className="hidden min-h-10 items-center rounded px-3 font-semibold hover:bg-field md:inline-flex">
                 Sign in
               </Link>
               <LinkButton href="/signup" size="sm">
@@ -57,7 +57,7 @@ const FOOTER: [string, [string, string][]][] = [
 
 export function SiteFooter() {
   return (
-    <footer className="mt-24 border-t border-line bg-sheet no-print">
+    <footer className="mt-24 border-t border-line bg-paper no-print">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[16rem_1fr]">
         <div>
           <Logo />
