@@ -41,3 +41,4 @@
 | 2026-12-24 | Paper votes that count are entered before the first places are asked | Moving them afterwards measured the size of any name | Claude |
 | 2026-12-24 | Under 20 counted votes nobody gets numbers for a category, staff included | A number of one or two is a person | Claude |
 | 2026-12-24 | Row level security on every table, also those only the server reads | On Supabase a web interface stands in front of the same tables | Claude |
+| 2026-12-24 | Fairest is dropped, the code stays saved | The owner's message of 05:21 UTC, after the final report. No reason given | Owner |

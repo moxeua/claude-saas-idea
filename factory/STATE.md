@@ -1,5 +1,7 @@
 # State
 
+**Dropped by the owner on 2026-12-24, after the final report.** The product is finished as described below and was never online. The code stays as it is.
+
 **Product:** Fairest (working name). "Best of" votes for local publishers, with a reason for every vote that counts or does not.
 **Stage:** S7 Verify, everything done that needs no account and no person. Built and tested; not online yet. The gate table is in [07-launch-gate.md](07-launch-gate.md), the plan for reaching papers in [08-launch.md](08-launch.md).
 
@@ -23,6 +25,6 @@
 | S7, real pages | 7 sets | 73% on the last set, bar 80% | | Judged by a fresh reviewer. Below the bar, so pasting stays a helper with a preview |
 | S8, launch plan | | | | Written, not reviewed by a critic, nothing sent |
 
-**Waiting on the owner:** a yes to putting it online for a test and the accounts for it (see [docs/deploy.md](../docs/deploy.md)), who runs the service, and a yes before any publisher is contacted.
+**What it would need, should it be picked up again:** a yes to putting it online for a test and the accounts for it (see [docs/deploy.md](../docs/deploy.md)), who runs the service, and a yes before any publisher is contacted.
 
 **Next, once it is online:** the canary against the site for three nights, one real mail to four mailboxes, a vote on an iPhone, a restore from a backup.
