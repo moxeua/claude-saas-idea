@@ -2,6 +2,8 @@
 
 **Dropped by the owner on 2026-12-24, after the final report.** The product is finished as described below and was never online. The code stays as it is.
 
+**After that, on 2026-12-24:** three other marketing ideas were shown to the owner as short write-ups (podcast ad checker, calendar marketing, competitor email archive). He turned all three down as too ordinary. Nothing was built for them; the notes are in [research/2026-12-24-marketing-candidates.md](research/2026-12-24-marketing-candidates.md). The search for an idea continues in another project thread.
+
 **Product:** Fairest (working name). "Best of" votes for local publishers, with a reason for every vote that counts or does not.
 **Stage:** S7 Verify, everything done that needs no account and no person. Built and tested; not online yet. The gate table is in [07-launch-gate.md](07-launch-gate.md), the plan for reaching papers in [08-launch.md](08-launch.md).
 
