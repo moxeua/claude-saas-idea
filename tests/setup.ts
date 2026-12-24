@@ -32,7 +32,8 @@ if (server) {
   await admin.unsafe("select pg_advisory_unlock(726701)");
   afterAll(async () => {
     await closeDatabase();
-    // Not "with (force)": that would end the server's own vacuum as well, which our role may not. Without it Postgres waits for both.
+    // Not "with (force)": that would end the server's own vacuum as well, which our role may not. Postgres waits for the vacuum by itself, and what is still open from this file is closed here.
+    await admin.unsafe(`select pg_terminate_backend(pid) from pg_stat_activity where datname = '${name}' and usename = current_user and backend_type = 'client backend'`);
     await admin.unsafe(`drop database ${name}`);
     await admin.end();
   });
