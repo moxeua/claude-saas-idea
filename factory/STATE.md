@@ -1,7 +1,7 @@
 # State
 
 **Product:** Fairest (working name). "Best of" votes for local publishers, with a reason for every vote that counts or does not.
-**Stage:** S7 Verify. Built and tested; not online yet.
+**Stage:** S7 Verify, everything done that needs no account and no person. Built and tested; not online yet. The gate table is in [07-launch-gate.md](07-launch-gate.md), the plan for reaching papers in [08-launch.md](08-launch.md).
 
 | Stage | Round | Score | Blocking | Note |
 |---|---|---|---|---|
@@ -20,5 +20,9 @@
 | S7, security | 3 | | 0 critical, 3 high | A fresh reviewer went for what the second round had added: the questions after closing, small ballots, mail ceilings, access to the tables. All 16 fixed; the attacks are tests in `attacks-sealed.test.ts` |
 | S7, customer audit | 3 | | 2 high | Pasting lists from Word and websites, words on receipts and the count page, focus and time zones. Fixed; 13 shapes of lists are now tests |
 | S7, outside view | 1 | 24 as a business, 8 for reaching customers | | 21 points. Answered in the product: call list, price list, packages for winners, link to a prepared ballot, question to the first places, calm main sample, "who runs this". Left to the owner: offer to the first papers, price for one ballot, whether polls count towards the limit |
+| S7, real pages | 7 sets | 73% on the last set, bar 80% | | Judged by a fresh reviewer. Below the bar, so pasting stays a helper with a preview |
+| S8, launch plan | | | | Written, not reviewed by a critic, nothing sent |
 
-**Waiting on the owner:** accounts for going online (see [docs/deploy.md](../docs/deploy.md)), and a yes before any publisher is contacted.
+**Waiting on the owner:** a yes to putting it online for a test and the accounts for it (see [docs/deploy.md](../docs/deploy.md)), who runs the service, and a yes before any publisher is contacted.
+
+**Next, once it is online:** the canary against the site for three nights, one real mail to four mailboxes, a vote on an iPhone, a restore from a backup.

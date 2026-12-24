@@ -1,4 +1,4 @@
-/** Real winners pages found by searching the web on 2026-12-23. The reader was tuned on FIRST, then met SECOND (8 of 12 usable), was mended, then met THIRD (6 of 12), was mended, then met FOURTH (7 of 9), was mended, then met FIFTH (7 of 9), was mended, then met SIXTH, was mended, then met SEVENTH. */
+/** Real winners pages found by searching the web on 2026-12-23. The reader was tuned on FIRST, then met SECOND (8 of 12 usable), was mended, then met THIRD (6 of 12), was mended, then met FOURTH (7 of 9), was mended, then met FIFTH (7 of 9), was mended, then met SIXTH (2 of 5), was mended, then met SEVENTH (8 of 11). */
 export const FIRST = `https://www.newstribune.com/news/2026/apr/23/news-tribune-hands-out-readers-choice-awards-at/
 https://lakewood.advocatemag.com/best-of-2026-winners/
 https://www.bocogold.com/2026/2026-boulder-county-gold-winners/
@@ -141,4 +141,4 @@ https://lakehighlands.advocatemag.com/?p=116635
 https://www.hobokengirl.com/best-of-hoboken-jersey-city-2024-winners-announced/`.split("\n");
 export const UNSEEN = [...SEVENTH, ...SIXTH];
 /** Pages whose lines are printed as well, to see why the reader went wrong. */
-export const LOOK = ["valleyrecord.com", "360westmagazine.com", "orlandoweekly.com", "clevelandmagazine.com", ...SEVENTH];
+export const LOOK = ["nhmagazine.com", "fwweekly.com"];

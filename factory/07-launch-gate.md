@@ -18,9 +18,9 @@ Checked on 2026-12-24 on the code of the branch `claude/project-thread-ij3zty`. 
 | 8 | Website, prices, terms, privacy, data agreement, support | FAIL | The pages are there. Who runs the service is not, so the legal texts call themselves drafts | **yes** |
 | 9 | Customer audit: no critical or high finding open | PASS | [three rounds](qa/): 3, 3 and 2 high ones found, all fixed but the operator's name (row 8) | |
 | 10 | Security review: no critical or high finding open | PASS | [three rounds](qa/s7-security.md) | |
-| 11 | Real data: reading winners pages the code has never seen, bar 80% | FAIL | @@IMPORT@@ | no: a person corrects the preview, and the ready set of 175 categories is the main way in |
+| 11 | Real data: reading winners pages the code has never seen, bar 80% | FAIL | 8 of 11 pages in the last set (73%), judged by a fresh reviewer; 38 of 58 over all unseen sets (66%). [Numbers and runs](qa/s1-feasibility.md) | no: a person corrects the preview, and the ready set of 175 categories is the main way in |
 | 12 | Core mechanic: bought votes are caught | PASS against careless cheats, FAIL against a flawless one | Simulation, 252 contests ([numbers](../src/site/measured.json)): scripts 100%, a shop's tablet 98.3%, click farm 97.7%, throwaway mail 97.4%, one Gmail account 97.3%, a careful seller 62.5%, a flawless one 0%. Asking the voters found the flawless one 28 of 28 times, a slow one 27 of 28, under the guess that 40% of readers and 5% of sellers answer | no: the site says so in the same numbers |
-| 13 | Load | PASS on one machine | 6,000 readers in 300 seconds, none lost; again on the newest code 2,000 in 100 seconds, none lost ([testing.md](../docs/testing.md)) | measure once on the real host |
+| 13 | Load | PASS on one machine | 6,000 readers in 300 seconds, none lost; again on 2026-12-24 with 2,000 in 100 seconds, none lost ([testing.md](../docs/testing.md)) | measure once on the real host |
 | 14 | Canary green three nights in a row | NOT RUN | There is no site. Against a local copy: all green | **yes** |
 | 15 | No unresolved errors in production | NOT RUN | There is no production | |
 | 16 | A real payment and a real refund | NOT RUN | Needs Paddle and the owner's yes | **yes**, before selling |

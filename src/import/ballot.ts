@@ -64,12 +64,12 @@ export function businessName(raw: string): string {
 /** After these words come several names in one line. */
 const LISTED = /^(runners[- ]?up|finalists|winners|nominees|honou?rable mentions|[^:]{0,20}\bties?\b)[^:]*:/i;
 /** Several names on one line: "A; B", "A • B", and after "Runners-up:" also "A, B and C". */
-function split(text: string): string[] {
+function split(text: string, slashes = true): string[] {
   const rest = text.replace(PLACE, "");
   const pieces = rest.split(/,\s+/);
   // "Joe's, Tony's, Slice House" are three. "Joe's Diner, 12 Main St" and "Joe's Diner, Dallas, TX" are one.
   const many = LISTED.test(text) || (pieces.length > 2 && !/[\d;•|]/.test(rest) && pieces.every((x) => x.length > 2 && /^(?:and |& )?["“]?\p{Lu}/u.test(x)));
-  return (many ? rest.split(/\s*;\s*|,\s+(?!(?:inc|llc|ltd|pllc|p\.?c|pa|co|corp|md|m\.d|dds|d\.d\.s|dmd|dvm|cpa|lcpc|psy\.?d|ph\.?d|esq|jr|sr)\b)(?:and |& )?|\s+[•|]\s+/i) : rest.split(/\s*[;•]\s+|\s+[•|/]\s+/)).map(businessName).filter(Boolean);
+  return (many ? rest.split(/\s*;\s*|,\s+(?!(?:inc|llc|ltd|pllc|p\.?c|pa|co|corp|md|m\.d|dds|d\.d\.s|dmd|dvm|cpa|lcpc|psy\.?d|ph\.?d|esq|jr|sr)\b)(?:and |& )?|\s+[•|]\s+/i) : rest.split(slashes ? /\s*[;•]\s+|\s+[•|/]\s+/ : /\s*[;•]\s+|\s+[•|]\s+/)).map(businessName).filter(Boolean);
 }
 /** "Best of Harborton 2026" over a list is its title. */
 const TITLE = /^(?:the )?(?:best of\b|.{0,40}(?:readers|people|reader|community)['’]?s?['’]? choice\b).*\b(?:19|20)\d\d\b|^(?:the )?(?:19|20)\d\d\b.{0,60}\b(?:best of|choice|winners|awards?)\b/i;
@@ -213,6 +213,8 @@ function attempt(all: Part[], isCategory: (p: Part) => boolean, most = 10, least
   for (const [style, n] of placed) if (n >= 3 && n >= marks.filter(Boolean).length * 0.3) entries.add(style);
   // Among names in small letters, a shouted "SERVICES" right before a category is a heading.
   const shouted = all.filter((p, i) => !marks[i] && p.style.endsWith("^")).length <= all.length * 0.15;
+  // "Joe’s / Tony’s" are two where a page writes its names like that. "Radiant Plumbing / Air Conditioning", once in a long list, is one.
+  const slashes = all.filter((p, i) => !marks[i] && /\s\/\s/.test(p.text)).length >= marks.filter(Boolean).length * 0.3;
   const result: ImportedCategory[] = [];
   const rest: Unread[] = [];
   const nothing = { score: 0, result: [], used: 0, rest: [] };
@@ -245,7 +247,7 @@ function attempt(all: Part[], isCategory: (p: Part) => boolean, most = 10, least
     if (p.title) { used++; return; }
     if (shouted && p.style.endsWith("^") && !p.place && marks[i + 1] && soundsLikeCategory(p.text) === 1 && p.text.split(" ").length <= 5) { head(p.text); return; }
     if (current && (entries.has(base(p.style)) || p.place)) {
-      const all = split(p.text);
+      const all = split(p.text, slashes);
       const names = all.filter(usable);
       for (const n of all) if (!usable(n) && n.length > 1) leave(all.length > 1 ? n : p.text.replace(PLACE, "").trim(), (!LISTED.test(p.text) && isSentence(n)) || JUNK.test(n) || !/[a-z]/i.test(n));
       if (!all.length) leave(p.text, true);

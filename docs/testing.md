@@ -36,6 +36,8 @@ Each invented reader opens the ballot, asks for a code, types it, and gets a rec
 | Ask for a code | 19 ms | 77 ms | 582 ms |
 | Confirm | 46 ms | 141 ms | 914 ms |
 
+Run again the same day, after the last changes to the checks: 2,000 readers in 100 seconds, 2,000 receipts, 2,000 voters, no error.
+
 The time of the network and of the mail provider is not in these numbers. On a hosted database each query travels, so measure once more there.
 
 ## Not tested, and why

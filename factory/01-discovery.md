@@ -112,8 +112,8 @@ patterns. Votes confirmed by email are on sale at about $20 per 100 on a site th
 4. **A practice run.** One click fills a private copy with invented voters, honest and cheating, marked as practice on every page. The publisher sees which votes counted, why others did not, and the count page
    a critic would see.
 
-Ready categories are the main door. Pasting is the shortcut: over three sets of unseen pages it gave a usable ballot at first try on 21 of 33 pages that had a readable list (the last set, after the most mending: 7 of 9), and on 21 of 47 pages tried, because
-14 had no readable list or blocked the robot ([results](qa/s1-feasibility.md)). A publisher pastes their own document, so blocking does not apply to them; a printed magazine without a list does.
+Ready categories are the main door. Pasting is the shortcut: over six sets of unseen pages it gave a usable ballot at first try on 38 of 58 pages that had a readable list (the last set: 8 of 11), and on 38 of 127 pages tried, because
+69 had no readable list or blocked the robot ([results](qa/s1-feasibility.md)). A publisher pastes their own document, so blocking does not apply to them; a printed magazine without a list does.
 
 ## 5b. What it depends on
 

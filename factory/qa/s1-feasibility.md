@@ -1,8 +1,8 @@
-# Feasibility tests, results (2026-12-23)
+# Feasibility tests, results (2026-12-23 and 24)
 
 The rules were written first: [spike-rubric.md](../spike-rubric.md).
 
-## Test 1: last year's winners become this year's ballot. NOT PASSED: 78% on the last set, 64% over all unseen sets, bar 80%
+## Test 1: last year's winners become this year's ballot. NOT PASSED: 73% on the last set, 66% over all unseen sets, bar 80%
 
 Code: `src/import/`, run by `scripts/try-import.ts` in GitHub Actions on live pages. Pages come from web searches
 (`scripts/winners-pages.ts`). Verdicts by eye from the printed ballots. After each set the reader was mended and then met pages it
@@ -13,15 +13,28 @@ had never seen, so only first meetings count.
 | 1, tuning | 8 | 1 | 0 | 7 | (tuned on these: 7) | | 51457430782 |
 | 2 | 14 | 0 | 2 | 12 | 8 (67%) | 57% | 51457674657 |
 | 3 | 16 | 3 | 1 | 12 | 6 (50%) | 38% | 51458311003 |
-| 4 | 17 | 3 | 5 | 9 | **7 (78%)** | 41% | 51458857314 |
+| 4 | 17 | 3 | 5 | 9 | 7 (78%) | 41% | 51458857314 |
+| 5 | 24 | 5 | 10 | 9 | 7 (78%) | 29% | 51511398198 |
+| 6 | 28 | 4 | 19 | 5 | 2 (40%) | 7% | 51512312819 and, for the part that hung, 51513218728 |
+| 7 | 28 | 9 | 8 | 11 | **8 (73%)** | 29% | 51513218728 |
+| 2 to 7 together | 127 | 24 | 45 | 58 | 38 (66%) | 30% | |
+
+Set 7 was judged by a fresh reviewer who saw only the rules and the printouts. Two of its verdicts are close calls. Reno News & Review is a page of thanks from ten winners;
+counted as a page without a list, the share is 8 of 10. The Trussville Tribune marks the winner in the middle of an alphabetical list, and our ballot has the names but not who won; counted as a miss, it is 7 of 11.
+So the share lies between 64% and 80%, and the bar counts as not passed.
+
+What the sets 5 to 7 taught the reader: categories that end in a colon, names above their category, "(Winner)" and "– Readers’ Choice" after the name, a whole category on one line, a bar inside a business name.
+One was a plain mistake: a name of two letters ("DJ E-V") counted as an endless likeness to a category and spoiled its whole page. Valley Record, 360 West, Orlando Weekly, La Mesa and Squamish came out usable when they were read again; that is a repair, not a first meeting.
+
+Still wrong: New Hampshire Magazine (four lines for each entry: section, category with region, name, town), Fort Worth Weekly (some winners inside an article), and pages without any list, where the reader now and then makes three to ten junk categories out of the menu instead of saying that it found nothing.
 
 Of the ten pages in sets 2 and 3 that failed at first, seven came out usable once the reader was mended, one never will (SRQ Magazine writes its
 winners into jokes), and two were mended last and not opened again (FFXnow, Idaho Mountain Express). So the reader can learn; that does not say it will manage the next page.
 
 What it means for the product:
-- About one page in four needs a person's help. The import therefore always ends in a preview where a person can fix, merge and delete, and can
+- About one page in three needs a person's help. The import therefore always ends in a preview where a person can fix, merge and delete, and can
   point at one category name when the reading went wrong ("this is what a category looks like here").
-- Of 47 unseen pages, 14 had no readable list or refused the robot. A ready-made set of categories is therefore the main door, and pasting is a shortcut.
+- Of 127 unseen pages, 69 had no readable list or refused the robot. A ready-made set of categories is therefore the main door, and pasting is a shortcut.
 
 ## Test 2: bought and faked votes. Checks PASSED against careless cheats; NOT PASSED against a flawless one. Simulation only
 
