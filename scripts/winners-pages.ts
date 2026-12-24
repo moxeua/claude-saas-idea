@@ -83,3 +83,5 @@ https://www.franklincountycitizen.com/newsletter/franklins-best-announced`.split
 export const TUNING = [...FIRST, ...SECOND, ...THIRD];
 /** The reader was mended after FOURTH, so only FIFTH is a first meeting. */
 export const UNSEEN = [...FIFTH, ...FOURTH];
+/** Pages whose lines are printed as well, to see why the reader went wrong. */
+export const LOOK = ["clevelandmagazine.com", "squamishchief.com", "timesofsandiego.com", "tampamagazines.com"];

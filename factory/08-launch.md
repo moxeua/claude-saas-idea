@@ -113,7 +113,7 @@ There are about 5,400 American newspapers and 900 independent news sites (verifi
 - **Radio stations, city magazines, tourism offices, trade magazines:** the same ballot. Numbers not collected.
 - **Weekly polls** (athlete of the week, question of the week) keep an account alive between two yearly votes. They are in the product.
 
-With chambers, a thousand is about one in fourteen (estimate). At today's average price that is $77,000 a month. No plan depends on it. The owner's first goal, $3,500 a month, needs 46 customers.
+With chambers, a thousand is about one in fourteen (estimate). At today's average price that is $77,000 a month. No plan depends on it. The owner's first goal, $3,500 a month, needs 46 customers who pay by the year. If papers pay for the three months around their vote and leave ($177 a year), the same goal needs 237. Which of the two happens is the first thing the pilots have to show.
 
 ## 6. Decisions only the owner can make
 
