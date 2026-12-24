@@ -17,4 +17,4 @@ export function readable(hex: string): string {
 }
 export const wash = (hex: string): string => toHex(parts(hex).map((v) => 255 - (255 - v) * 0.1));
 /** Style of a public page: the colour of the paper it belongs to. */
-export const ownStyle = (hex: string) => ({ "--own": readable(hex), "--own-wash": wash(readable(hex)) }) as Record<string, string>;
+export const ownStyle = (hex: string) => ({ "--color-own": readable(hex), "--color-own-wash": wash(readable(hex)) }) as Record<string, string>;

@@ -74,7 +74,7 @@ export const REASON_TEXT: Record<string, string> = {
   private_domain: "Many addresses at one unusual mail domain",
   rushed: "Filled in faster than a person can read",
   abroad: "Sent from another country",
-  wrong_clock: "The device's clock belongs to another part of the world",
+  wrong_clock: "The device’s clock belongs to another part of the world",
   out_of_region: "Sent from another state or region",
   night: "Sent in the middle of the night",
   steady_rhythm: "Votes arrived at even intervals, like a machine",

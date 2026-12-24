@@ -26,9 +26,9 @@
   --color-gold-deep: #d99a05;
   --color-gold-wash: #fff3d1;
   --color-gold-ink: #6a4700;
-  /* The publisher's own colour on public pages. Set on .public, darkened until white text is readable on it. */
-  --color-own: var(--own, #1b3fc4);
-  --color-own-wash: var(--own-wash, #e4ebfd);
+  /* The publisher's own colour. Public pages set it anew (src/lib/colour.ts), darkened until white text is readable on it. */
+  --color-own: #1b3fc4;
+  --color-own-wash: #e4ebfd;
 
   --font-sans: "Public Sans Variable", "Segoe UI", Arial, sans-serif;
   --font-head: "Hepta Slab Variable", Rockwell, "Roboto Slab", Georgia, serif;

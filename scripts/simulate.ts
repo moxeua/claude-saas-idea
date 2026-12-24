@@ -1,4 +1,5 @@
 // Feasibility test 2: made-up ballots with awkward honest voters and seven kinds of cheating. A simulation, not real voters.
+import { writeFileSync } from "node:fs";
 import { judge } from "../src/integrity/judge";
 import { findRises } from "../src/integrity/rises";
 import { readLook } from "../src/integrity/second-look";
@@ -93,7 +94,7 @@ const CHEATS = ["script", "throwaway", "one_gmail", "shop_tablet", "click_farm",
 type Tally = { all: number; aside: number; held: number; contests: number; stolen: number; alarm: number; look: number; right: { counted: number; struck: number; kept: number; looked: number } };
 const caught = new Map<string, Tally>();
 const why = new Map<string, number>();
-let honest = 0, held = 0, aside = 0, guests = 0, guestsTouched = 0, falseAlarms = 0, slowest = 0, worst = 0;
+let honest = 0, held = 0, aside = 0, guests = 0, guestsTouched = 0, falseAlarms = 0, wronglyFewer = 0, slowest = 0, worst = 0;
 const contests = Number(process.argv[2] ?? 200);
 const first = Number(process.argv[3] ?? 1);
 /** How many answer a second look. Guesses: nobody has measured this. Set the seller's share from the command line. */
@@ -131,7 +132,7 @@ for (let i = 0; i < contests; i++) {
     const own = answers(rise.voters);
     const finding = readLook({ asked: rise.voters.length, answered: own.length, othersAsked: others.length, othersAnswered: answers(others.map((v) => v.id)).length });
     const bought = Boolean(target && rise.category === target[0] && rise.nominee === target[1]);
-    if (!bought) falseAlarms++;
+    if (!bought) { falseAlarms++; if (finding === "fewer") wronglyFewer++; }
     if (bought) { const c = caught.get(cheat!)!; c.alarm++; if (finding === "fewer") c.look++; }
     if (finding === "fewer") for (const id of rise.voters) if (!own.includes(id)) struck.add(id);
   }
@@ -149,5 +150,8 @@ console.log(`${contests} made-up contests, ${honest} honest votes: set aside ${p
 console.log(`honest rises that asked for a second look: ${(falseAlarms / contests).toFixed(1)} per contest; seller answers ${pc(ANSWER.seller, 1)} of second looks, honest voters ${pc(ANSWER.honest, 1)} (both guessed)`);
 console.log("cheat | votes | set aside | held | caught | stolen if nobody checks | rise seen | second look agrees | right winner: held kept / held struck / after second look");
 for (const [k, c] of caught) console.log(`${k} | ${c.all} | ${pc(c.aside, c.all)} | ${pc(c.held, c.all)} | ${pc(c.aside + c.held, c.all)} | ${c.stolen}/${c.contests} | ${c.alarm}/${c.contests} | ${c.look}/${c.contests} | ${c.right.kept} / ${c.right.struck} / ${c.right.looked} of ${c.contests}`);
+console.log(`honest rises wrongly called bought by the second look: ${wronglyFewer} of ${falseAlarms}`);
 console.log(`slowest contest ${slowest.toFixed(0)} ms`);
 console.log("honest votes touched because of:", [...why].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `${k} ${v}`).join(", "));
+// For the page that says how much gets through: raw counts, added up by scripts/measured.mjs.
+if (process.env.JSON_OUT) writeFileSync(process.env.JSON_OUT, JSON.stringify({ contests, honest, held, aside, worst, guests, guestsTouched, falseAlarms, wronglyFewer, answer: ANSWER, caught: Object.fromEntries(caught) }));

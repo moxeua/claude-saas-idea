@@ -61,7 +61,7 @@ export default async function EntryPage({ params }: P) {
             <div className="border-t border-line p-5"><ClaimForm where={[publication, ballot]} nominee={nominee} paper={b.publication.name} /></div>
           </details>
           <details className="plain">
-            <summary className="min-h-12 px-5 py-3 font-semibold">Something wrong, or don&apos;t want to be listed?</summary>
+            <summary className="min-h-12 px-5 py-3 font-semibold">Something wrong, or don’t want to be listed?</summary>
             <div className="border-t border-line p-5"><ReportForm where={[publication, ballot]} nominee={nominee} paper={b.publication.name} /></div>
           </details>
         </div>

@@ -3,8 +3,8 @@ import { randomInt, randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { nameKey } from "@/lib/names";
 import { moment } from "@/lib/dates";
-import { CHEATS, INVENTED, inventVoters, type Invented } from "@/integrity/invent";
-import { database, withWorkspace } from "../db/client";
+import { CHEATS, INVENTED, inventVoters, type Invented, type InventedVoter } from "@/integrity/invent";
+import { database, withWorkspace, type Tx } from "../db/client";
 import { ballots, categories, events, groups, nominees, picks, voters } from "../db/schema";
 import { Problem } from "../errors";
 import { track } from "../events";
@@ -16,6 +16,18 @@ import { readTree } from "./ballots";
 import type { Actor } from "./workspaces";
 
 const DAY = 86_400_000;
+
+/** Puts invented voters into a ballot, with the same facts that are kept about real ones. */
+export async function writeInvented(tx: Tx, actor: Actor, ballotId: string, people: InventedVoter[], receipt: (id: string) => string): Promise<void> {
+  const base = { workspaceId: actor.workspaceId, ballotId };
+  const rows = people.map((p) => ({ p, id: randomUUID() }));
+  for (let i = 0; i < rows.length; i += 400) {
+    const part = rows.slice(i, i + 400);
+    await tx.insert(voters).values(part.map(({ p, id }) => ({ ...base, id, phase: "vote" as const, email: actor.vault.sealJson(p.mail.box, `voter:${ballotId}`), emailCode: `invented:${p.mail.box}`, receipt: receipt(id), trace: { opened: Math.round(p.opened), activeMs: p.activeMs, mail: { ...p.mail, box: "" }, net: p.net, device: p.device }, country: p.net.country, region: p.net.region, invented: p.kind, createdAt: new Date(p.confirmed) })));
+    const chosen = part.flatMap(({ p, id }) => Object.entries(p.picks).map(([categoryId, nomineeId]) => ({ ...base, voterId: id, categoryId, nomineeId, day: "2000-01-01", createdAt: new Date(p.confirmed) })));
+    for (let k = 0; k < chosen.length; k += 1_000) await tx.insert(picks).values(chosen.slice(k, k + 1_000));
+  }
+}
 
 /** A private copy of the ballot, full of invented voters, with voting just closed. The one before it is thrown away. */
 export async function startPractice(actor: Actor, ballot: Ballot, publication: Publication, seed = randomInt(1, 2 ** 31)): Promise<string> {
@@ -46,13 +58,7 @@ export async function startPractice(actor: Actor, ballot: Ballot, publication: P
     await addLine(tx, copy!, "The calendar", "opened", { names: n.length, frequency: r.frequency, at_least: r.minCategories, places: r.places, paper: r.paper, votes_shown: r.showVotes, bought_shown: r.showBought, advertisers_shown: r.showAdvertisers, closes: moment(until, publication.timezone) }, from);
 
     const people = inventVoters(c.map((x) => ({ id: x.id, names: n.filter((y) => y.categoryId === x.id).map((y) => y.id) })), { country: publication.country, region: publication.region, zone: publication.timezone }, from.getTime(), until.getTime(), seed);
-    const rows = people.map((p) => ({ p, id: randomUUID() }));
-    for (let i = 0; i < rows.length; i += 400) {
-      const part = rows.slice(i, i + 400);
-      await tx.insert(voters).values(part.map(({ p, id: voterId }) => ({ ...base, id: voterId, phase: "vote" as const, email: actor.vault.sealJson(p.mail.box, `voter:${id}`), emailCode: `invented:${p.mail.box}`, receipt: `PRACTICE-${voterId.slice(0, 18)}`, trace: { opened: Math.round(p.opened), activeMs: p.activeMs, mail: { ...p.mail, box: "" }, net: p.net, device: p.device }, country: p.net.country, region: p.net.region, invented: p.kind, createdAt: new Date(p.confirmed) })));
-      const chosen = part.flatMap(({ p, id: voterId }) => Object.entries(p.picks).map(([categoryId, nomineeId]) => ({ ...base, voterId, categoryId, nomineeId, day: "2000-01-01", createdAt: new Date(p.confirmed) })));
-      for (let k = 0; k < chosen.length; k += 1_000) await tx.insert(picks).values(chosen.slice(k, k + 1_000));
-    }
+    await writeInvented(tx, actor, id, people, (n) => `PRACTICE-${n.slice(0, 18)}`);
     return copy!;
   });
   await closeVoting(made, new Date(now));

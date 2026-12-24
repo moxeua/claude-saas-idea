@@ -27,6 +27,8 @@ interface Props {
   /** A preview shows everything and sends nothing. */
   preview?: boolean;
   poll?: boolean;
+  /** The sample on our website: the whole way of a voter, without sending or storing anything. */
+  demo?: { code: string; mark: string };
 }
 type Step = { at: "pick" } | { at: "address" } | { at: "code"; ticket: string; to: string } | { at: "done"; receipt: Shown };
 
@@ -52,7 +54,7 @@ export function VoteForm(p: Props) {
   useEffect(startClock, []);
   const go = (next: Step) => { setError(""); setStep(next); requestAnimationFrame(() => { top.current?.scrollIntoView({ block: "start" }); top.current?.focus({ preventScroll: true }); if (p.embedded) parent.postMessage({ fairest: "top" }, "*"); }); };
   const pick = (category: string, value: string) => {
-    if (!started.current && !p.preview) { started.current = true; void startedAction(p.where); }
+    if (!started.current && !p.preview && !p.demo) { started.current = true; void startedAction(p.where); }
     const next = { ...kept };
     if (value) next[category] = value; else delete next[category];
     save(next);
@@ -72,12 +74,14 @@ export function VoteForm(p: Props) {
   const payload = () => (voting ? { picks: chosen, names: {} } : { picks: {}, names: chosen });
   const send = () => start(async () => {
     setError("");
+    if (p.demo) return go({ at: "code", ticket: "", to: form.email.replace(/^(.)[^@]*/, "$1…") });
     const r = await sendCodeAction(p.where, { ...payload(), visit: visit(), ...form });
     if (!r.ok) return setError(r.error);
     go({ at: "code", ...r.data });
   });
   const confirm = (ticket: string, code: string) => start(async () => {
     setError("");
+    if (p.demo) return code.replace(/\D/g, "") === p.demo.code ? go({ at: "done", receipt: { receipt: "SAMPLE-7K3M-Q9", mark: p.demo.mark, categories: n, remembered: true } as Shown }) : setError(`In this sample the code is always ${p.demo.code}.`);
     const r = await confirmCodeAction(p.where, ticket, code, Boolean(p.embedded));
     if (!r.ok) return setError(r.error);
     clear();
@@ -108,7 +112,7 @@ export function VoteForm(p: Props) {
           </div>
         </form>
       )}
-      {step.at === "code" && <CodeStep to={step.to} pending={pending} problem={problem} onCode={(c) => confirm(step.ticket, c)} onAgain={() => go({ at: "address" })} />}
+      {step.at === "code" && <CodeStep to={step.to} demo={p.demo?.code} pending={pending} problem={problem} onCode={(c) => confirm(step.ticket, c)} onAgain={() => go({ at: "address" })} />}
       {step.at === "pick" && (
         <>
           {known && (
@@ -123,7 +127,7 @@ export function VoteForm(p: Props) {
               {(p.groups.length > 1 || !p.poll) && <h2 id={`h-${g.id}`} className="mb-5 border-b-[3px] border-ink pb-1.5 text-2xl">{g.name}</h2>}
               <div className={cx("grid gap-x-10 gap-y-9", !p.poll && "md:grid-cols-2")}>
                 {g.categories.map((c) => voting
-                  ? <Race key={c.id} c={c} value={chosen[c.id] ?? ""} onPick={(v) => pick(c.id, v)} base={`/${p.where.join("/")}`} hideName={p.poll} />
+                  ? <Race key={c.id} c={c} value={chosen[c.id] ?? ""} onPick={(v) => pick(c.id, v)} base={p.demo ? null : `/${p.where.join("/")}`} hideName={p.poll} />
                   : <Nominate key={c.id} c={c} value={kept[c.id] ?? ""} onType={(v) => pick(c.id, v)} />)}
               </div>
             </section>
@@ -167,7 +171,7 @@ function GroupNav({ groups, chosen }: { groups: FormGroup[]; chosen: Record<stri
 }
 
 /** One race on the ballot: a name, ovals to fill in, and a way to change your mind. */
-function Race({ c, value, onPick, base, hideName }: { c: FormGroup["categories"][number]; value: string; onPick: (v: string) => void; base: string; hideName?: boolean }) {
+export function Race({ c, value, onPick, base, hideName }: { c: FormGroup["categories"][number]; value: string; onPick: (v: string) => void; base: string | null; hideName?: boolean }) {
   return (
     <fieldset id={`c-${c.id}`} className="scroll-mt-6">
       <legend className={cx("w-full font-head text-lg font-extrabold", hideName && "sr-only")}>{c.name}</legend>
@@ -187,7 +191,7 @@ function Race({ c, value, onPick, base, hideName }: { c: FormGroup["categories"]
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {n.imageId && <img src={`/api/image/${n.imageId}`} alt="" loading="lazy" className="ml-auto h-16 w-20 shrink-0 object-cover" />}
               </label>
-              <a href={`${base}/n/${n.id}`} className="inline-flex min-h-12 items-center px-2 text-sm text-muted underline underline-offset-4 hover:text-ink" aria-label={`About ${n.name}`}>About</a>
+              {base && <a href={`${base}/n/${n.id}`} className="inline-flex min-h-12 items-center px-2 text-sm text-muted underline underline-offset-4 hover:text-ink" aria-label={`About ${n.name}`}>About</a>}
             </div>
           </li>
         ))}
@@ -213,13 +217,13 @@ function Nominate({ c, value, onType }: { c: FormGroup["categories"][number]; va
   );
 }
 
-function CodeStep({ to, pending, problem, onCode, onAgain }: { to: string; pending: boolean; problem: React.ReactNode; onCode: (code: string) => void; onAgain: () => void }) {
+function CodeStep({ to, demo, pending, problem, onCode, onAgain }: { to: string; demo?: string; pending: boolean; problem: React.ReactNode; onCode: (code: string) => void; onAgain: () => void }) {
   const [code, setCode] = useState("");
   return (
     <form className="slide-in mx-auto grid max-w-lg gap-5 border-t-[3px] border-own pt-6" onSubmit={(e) => { e.preventDefault(); onCode(code); }}>
       <div>
         <h2 className="text-2xl">Type the six digits</h2>
-        <p className="mt-2 text-muted">We sent them to <b className="text-ink">{to}</b>. They work for 30 minutes. Look in the spam folder too.</p>
+        {demo ? <p className="mt-2">On a real ballot they are in a mail to {to} now. This is the sample, so nothing was sent. <b>Type {demo.slice(0, 3)} {demo.slice(3)}.</b></p> : <p className="mt-2 text-muted">We sent them to <b className="text-ink">{to}</b>. They work for 30 minutes. Look in the spam folder too.</p>}
       </div>
       <div className="grid gap-1.5">
         <label htmlFor="code" className="font-semibold">Code from the mail</label>

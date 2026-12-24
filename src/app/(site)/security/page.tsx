@@ -25,7 +25,7 @@ export default function SecurityPage() {
       </ul>
 
       <h2>Separation between customers</h2>
-      <p>The database itself limits each request to one workspace, with row level security. If a query in our code forgets to filter, it returns nothing instead of another customer&apos;s leads. An automated test checks this on every change.</p>
+      <p>The database itself limits each request to one workspace, with row level security. If a query in our code forgets to filter, it returns nothing instead of another customer’s leads. An automated test checks this on every change.</p>
 
       <h2>Access</h2>
       <ul>
@@ -53,7 +53,7 @@ export default function SecurityPage() {
 
       <h2>Report a problem</h2>
       <p>
-        If you find a weakness, write to us {SUPPORT_EMAIL ? <>at <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></> : <>through the <Link href="/support">support page</Link></>} with the steps to repeat it. Please use your own test account, do not open other people&apos;s data, and give us time to fix it before you publish.
+        If you find a weakness, write to us {SUPPORT_EMAIL ? <>at <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></> : <>through the <Link href="/support">support page</Link></>} with the steps to repeat it. Please use your own test account, do not open other people’s data, and give us time to fix it before you publish.
       </p>
       <p>
         More: <Link href="/privacy">privacy notice</Link>, <Link href="/dpa">data processing agreement</Link>.

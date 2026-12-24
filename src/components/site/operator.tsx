@@ -8,7 +8,7 @@ export function DraftNotice() {
   if (env().LEGAL_NAME && env().LEGAL_ADDRESS) return null;
   return (
     <Notice kind="warning" title="Draft">
-      This text takes effect when the operator&apos;s name and address are shown here. Until then the service is a preview.
+      This text takes effect when the operator’s name and address are shown here. Until then the service is a preview.
     </Notice>
   );
 }

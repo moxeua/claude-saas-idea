@@ -103,7 +103,7 @@ export function CountView({ b, c, where }: { b: Pick<PublicBallot, "ballot" | "p
             {r && (
               <ul className="mt-3 space-y-1.5">
                 <li>{!ballot.rules.showBought ? "The publisher chose not to show how many winners bought something here." : `${num(r.money.bought)} of the ${many(r.money.winners, "first-place business", "first-place businesses")} bought something on this ballot.`}</li>
-                <li>{!ballot.rules.showAdvertisers ? "The publisher chose not to show how many winners advertise with them." : r.money.advertisers === null ? "The publisher has not given a list of its advertisers, so we cannot say how many of the winners advertise." : `${num(r.money.advertisers)} of the ${many(r.money.winners, "first-place business", "first-place businesses")} ${r.money.advertisers === 1 ? "is" : "are"} on the list of ${many(r.money.listed ?? 0, "advertiser")} the publisher gave before voting opened. The list is the publisher's own.`}</li>
+                <li>{!ballot.rules.showAdvertisers ? "The publisher chose not to show how many winners advertise with them." : r.money.advertisers === null ? "The publisher has not given a list of its advertisers, so we cannot say how many of the winners advertise." : `${num(r.money.advertisers)} of the ${many(r.money.winners, "first-place business", "first-place businesses")} ${r.money.advertisers === 1 ? "is" : "are"} on the list of ${many(r.money.listed ?? 0, "advertiser")} the publisher gave before voting opened. The list is the publisher’s own.`}</li>
               </ul>
             )}
             {!r && (!ballot.rules.showBought || !ballot.rules.showAdvertisers) && <p className="mt-3">{!ballot.rules.showBought && "The publisher chose not to show how many winners bought something here. "}{!ballot.rules.showAdvertisers && "The publisher chose not to show how many winners advertise with them."}</p>}
@@ -135,7 +135,7 @@ export function CountView({ b, c, where }: { b: Pick<PublicBallot, "ballot" | "p
 
       <section className="mt-14" aria-labelledby="record">
         <h2 id="record" className="text-2xl">The record</h2>
-        <p className="mt-2 max-w-prose">Everything done to this ballot since it went online. Nobody can take a line out or change it: each one carries a mark made from the line before, and every voter&apos;s receipt shows the newest mark of that moment.</p>
+        <p className="mt-2 max-w-prose">Everything done to this ballot since it went online. Nobody can take a line out or change it: each one carries a mark made from the line before, and every voter’s receipt shows the newest mark of that moment.</p>
         {c.broken !== null && <p role="alert" className="mt-4 border-t-3 border-red bg-red-wash px-4 py-3 font-semibold">The record is broken at line {c.broken}. A line was changed or removed. Do not trust what stands below, and please tell us.</p>}
         <Scroll label="The record" className="mt-5 border-t-[3px] border-ink">
           <table className="w-full min-w-2xl text-sm">

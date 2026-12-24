@@ -14,11 +14,11 @@ export default function PrivacyPage() {
       <h2>Who is responsible</h2>
       <Operator />
       <p>
-        For your account and your visit, {operatorName()} decides how data is used. For the leads that customers upload, the customer decides, and we process them on the customer&apos;s instructions under the <Link href="/dpa">data processing agreement</Link>. If you are in someone&apos;s lead file and want to know more or be deleted, write to the company that contacted you. If you write to us, we pass it on to the customer, if we can tell who it is.
+        For your account and your visit, {operatorName()} decides how data is used. For the leads that customers upload, the customer decides, and we process them on the customer’s instructions under the <Link href="/dpa">data processing agreement</Link>. If you are in someone’s lead file and want to know more or be deleted, write to the company that contacted you. If you write to us, we pass it on to the customer, if we can tell who it is.
       </p>
 
       <h2>When you visit the website</h2>
-      <p>We count page views without cookies. For the count we turn your IP address, your browser&apos;s name and the date into a code that cannot be turned back. It changes every day, so it cannot follow you from one day to the next. The free tools read files in your browser. We only learn that a tool was used and rounded counts, never what is in the file. Legal basis: our interest in knowing which pages are useful (Art. 6(1)(f) GDPR).</p>
+      <p>We count page views without cookies. For the count we turn your IP address, your browser’s name and the date into a code that cannot be turned back. It changes every day, so it cannot follow you from one day to the next. The free tools read files in your browser. We only learn that a tool was used and rounded counts, never what is in the file. Legal basis: our interest in knowing which pages are useful (Art. 6(1)(f) GDPR).</p>
 
       <h2>When you have an account</h2>
       <Scroll label="Data in your account">
@@ -37,7 +37,7 @@ export default function PrivacyPage() {
               <td>Until you delete the account</td>
             </tr>
             <tr>
-              <td>Sign-ins with the browser&apos;s name</td>
+              <td>Sign-ins with the browser’s name</td>
               <td>To keep you signed in and protect the account (contract, security)</td>
               <td>30 days after the sign-in</td>
             </tr>
@@ -75,7 +75,7 @@ export default function PrivacyPage() {
       <p>The sender sees when the page was first opened, how often, when the file was downloaded, the name you enter and your decisions. We store this for the sender.</p>
 
       <h2>Cookies</h2>
-      <p>Only necessary ones: one to keep you signed in, and one that remembers for 12 hours that you entered a passcode. There are no advertising or tracking cookies, so there is no banner to click away. The free tools keep your spec in your browser&apos;s storage, so you can use it after signing up.</p>
+      <p>Only necessary ones: one to keep you signed in, and one that remembers for 12 hours that you entered a passcode. There are no advertising or tracking cookies, so there is no banner to click away. The free tools keep your spec in your browser’s storage, so you can use it after signing up.</p>
 
       <h2>Who else handles data</h2>
       <Scroll label="Companies that process data for us">
@@ -98,7 +98,7 @@ export default function PrivacyPage() {
           </tbody>
         </table>
       </Scroll>
-      <p>If a company outside the European Economic Area handles data, it does so under an adequacy decision or the EU&apos;s standard contractual clauses. We do not sell data.</p>
+      <p>If a company outside the European Economic Area handles data, it does so under an adequacy decision or the EU’s standard contractual clauses. We do not sell data.</p>
 
       <h2>Your rights</h2>
       <p>

@@ -6,7 +6,7 @@ import { database, withWorkspace } from "../db/client";
 import { auditLog, ballots, categories, memberships, publications, users, voters, workspaces } from "../db/schema";
 import { Problem } from "../errors";
 import { track } from "../events";
-import { readMailbox } from "../mailbox";
+import { readMailbox } from "@/lib/mailbox";
 import type { Ballot } from "./public";
 import { listOffers, listOrders, listShops } from "./selling";
 import { listNames } from "./names";
@@ -98,7 +98,7 @@ export async function eraseVoter(actor: Actor, typed: string): Promise<{ ballots
     for (const r of rows) await tx.update(voters).set({ email: null, optInAt: null, optInText: null, ...(codes.get(r.code!)!.finishedAt ? { emailCode: null, trace: null } : {}) }).where(eq(voters.id, r.id));
     return rows.length;
   });
-  await audit(actor, "Erased a voter's address", `${n} ballots`);
+  await audit(actor, "Erased a voter’s address", `${n} ballots`);
   await track("voter_erased", actor);
   return { ballots: n };
 }

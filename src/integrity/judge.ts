@@ -128,7 +128,7 @@ export function judge(traces: Trace[], area: Area): Verdict[] {
 }
 
 /** Do nearly all of these votes help one nominee? Colleagues and classmates do not agree on everything; hired hands do. */
-function oneSided(traces: Trace[]): boolean {
+export function oneSided(traces: Trace[]): boolean {
   const tally = new Map<string, number>();
   for (const t of traces) for (const [c, n] of Object.entries(t.picks)) tally.set(`${c}|${n}`, (tally.get(`${c}|${n}`) ?? 0) + 1);
   return Math.max(0, ...tally.values()) >= traces.length * 0.8;

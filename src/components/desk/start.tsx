@@ -10,7 +10,7 @@ import { PublicationFields } from "./publication";
 type Paper = { id: string; name: string; place: string };
 const WAYS = [
   ...Object.entries(SETS).map(([id, s]) => ({ id, name: s.name, text: `Ready list: ${s.text}` })),
-  { id: "paste", name: "Last year's list", text: "Paste it from your website, a document or a spreadsheet" },
+  { id: "paste", name: "Last year’s list", text: "Paste it from your website, a document or a spreadsheet" },
   { id: "type", name: "An empty ballot", text: "Type the categories yourself" },
 ];
 

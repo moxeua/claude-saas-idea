@@ -60,7 +60,7 @@ export function PhaseRibbon({ phase, nominations }: { phase: Phase; nominations:
   return (
     <ol className="flex text-xs font-semibold sm:text-sm" aria-label="Where this ballot is">
       {steps.map((s, i) => (
-        <li key={s.name} aria-current={i === here ? "step" : undefined} className={cx("tail -mr-2 min-w-0 flex-1 py-1.5 pr-4 pl-4 sm:flex-none sm:pr-7 sm:pl-5", i === here ? "relative bg-own text-paper" : i < here ? "bg-ink text-paper" : "bg-field-deep", i !== here && "hidden sm:list-item")}>
+        <li key={s.name} aria-current={i === here ? "step" : undefined} className={cx("tail min-w-0 flex-1 py-1.5 pr-6 pl-4 sm:flex-none sm:pr-7", i === here ? "bg-own text-paper" : i < here ? "bg-ink text-paper" : "bg-field-deep", i !== here && "hidden sm:list-item")}>
           {s.name}
           {i < here && <span className="sr-only"> (done)</span>}
         </li>

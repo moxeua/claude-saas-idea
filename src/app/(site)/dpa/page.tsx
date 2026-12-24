@@ -51,7 +51,7 @@ export default function DpaPage() {
       <h2>5. Transfers to other countries</h2>
       <p>If data leaves the European Economic Area or the United Kingdom for a country without an adequacy decision, the EU standard contractual clauses apply, module two or three as fits your role, with the UK addendum where needed.</p>
       <h2>6. Checks</h2>
-      <p>We answer your questions about these measures in writing. If that is not enough, you can have them checked by an independent auditor once a year, with 30 days&apos; notice and at your own cost.</p>
+      <p>We answer your questions about these measures in writing. If that is not enough, you can have them checked by an independent auditor once a year, with 30 days’ notice and at your own cost.</p>
       <h2>7. At the end</h2>
       <p>You can download your data at any time. When you delete the workspace, the data is deleted from the running system at once. It disappears from backups when they expire, within 35 days at most.</p>
       <p className="text-sm text-muted">Version of 23 December 2026</p>

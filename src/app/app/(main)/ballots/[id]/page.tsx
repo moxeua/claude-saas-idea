@@ -59,7 +59,7 @@ export default async function OverviewPage({ params }: { params: Promise<{ id: s
           <section>
             <h2 className="text-2xl">Before readers see it</h2>
             <ol className="mt-3 border-t-[3px] border-ink">
-              <Step done={cats.length > 0} title="Categories" href={at("/categories")}>{cats.length ? `${many(cats.length, "category", "categories")} in ${many(tree.length, "group")}, ${many(cats.reduce((n, x) => n + x.nominees.length, 0), "name")}` : "Take a ready list, or paste last year's."}</Step>
+              <Step done={cats.length > 0} title="Categories" href={at("/categories")}>{cats.length ? `${many(cats.length, "category", "categories")} in ${many(tree.length, "group")}, ${many(cats.reduce((n, x) => n + x.nominees.length, 0), "name")}` : "Take a ready list, or paste last year’s."}</Step>
               <Step done={Boolean(b.voteFrom)} title="Rules and dates" href={at("/rules")}>{b.voteFrom ? <>{b.rules.nominations && <>Nominations {m(b.nominateFrom)} to {m(b.nominateUntil)}<br /></>}Voting {m(b.voteFrom)} to {m(b.voteUntil)}</> : "When it opens and closes, and how winners are announced."}</Step>
               <Step title="Try a count first" action={<PracticeButton id={id}>Start a practice run</PracticeButton>}>Fills a private copy with 1,200 invented voters, some of them bought. You see what gets caught, what does not, and what readers can check.</Step>
               <Step title="Sell entries and sponsors" href={at("/selling")}>Optional. Shops can buy a bigger entry from you. Their votes do not change.</Step>

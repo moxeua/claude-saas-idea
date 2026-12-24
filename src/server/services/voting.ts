@@ -13,7 +13,7 @@ import { env } from "../env";
 import { Problem } from "../errors";
 import { track } from "../events";
 import { limit, TooMany } from "../limits";
-import { readMailbox, veiled } from "../mailbox";
+import { readMailbox, veiled } from "@/lib/mailbox";
 import { isThrowaway, origin } from "../network";
 import { countUp, phaseNow, vaultOf, type Ballot, type Publication, type PublicBallot } from "./public";
 import { lastMark, shortMark } from "./record";

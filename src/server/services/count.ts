@@ -12,7 +12,7 @@ import { advertisers, ballots, categories, nominees, orders, paperVotes, picks, 
 import { sendMany } from "../email/send";
 import { Problem } from "../errors";
 import { track } from "../events";
-import { veiled } from "../mailbox";
+import { veiled } from "@/lib/mailbox";
 import { forget, phaseNow, vaultOf, type Ballot } from "./public";
 import { addLine } from "./record";
 import { finalStatus, tally, type CountResult, type Row } from "./result";

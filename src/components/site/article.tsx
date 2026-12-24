@@ -5,9 +5,9 @@ import { LinkButton } from "../ui";
 export function Article({ title, lead, updated, children, end }: { title: string; lead?: ReactNode; updated?: string; children: ReactNode; end?: ReactNode }) {
   return (
     <article className="mx-auto max-w-3xl px-4 pt-10 sm:px-6 sm:pt-14">
-      <h1 className="text-3xl">{title}</h1>
+      <h1 className="text-3xl sm:text-4xl">{title}</h1>
       {lead && <p className="mt-4 text-lg text-muted">{lead}</p>}
-      {updated && <p className="mt-3 text-sm text-muted">Last checked on {updated}</p>}
+      {updated && <p className="mt-3 text-sm text-muted">Facts last checked on {updated}</p>}
       <div className="prose mt-8">{children}</div>
       {end}
     </article>
@@ -30,7 +30,7 @@ export function TryIt({ title, text, href, label }: { title: string; text: strin
 
 export function Out({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <a href={href} rel="noopener" target="_blank">
+    <a href={href} rel="noopener" target="_blank" className="link">
       {children}
     </a>
   );
