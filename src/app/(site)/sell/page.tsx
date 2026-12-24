@@ -83,7 +83,7 @@ export default function SellPage() {
         <div>
           <h2 id="sum" className="text-2xl sm:text-3xl">What could come in</h2>
           <p className="mt-4 max-w-prose">We cannot tell you. No paper has sold with Fairest yet. Put in what your smallest ad costs, and how many businesses you reach in a week.</p>
-          <p className="mt-3 max-w-prose">Selling needs the Town plan or a bigger one: ${PLANS.town.yearly} a year, or ${PLANS.town.monthly} a month.{!billingConnected() && " They are not on sale yet. Until then you can prepare everything on the free plan and try a practice run."}</p>
+          <p className="mt-3 max-w-prose">Selling needs the Town plan or a bigger one: ${PLANS.town.yearly} a year, or ${PLANS.town.monthly} a month.{!billingConnected() && " They are not on sale yet. Until then you can build the ballot and the call list on the free plan, and try a practice run."}</p>
         </div>
         <Earn />
       </section>

@@ -204,7 +204,7 @@ export default function HowPage() {
           <p>Every change by staff becomes a line in a public record. Each line carries a mark, twelve letters and digits made from its own text and the mark before it. Change one old line and every mark after it changes too.</p>
           <p>Each voter’s receipt shows the newest mark of that moment. So thousands of people hold a piece of the record, and anyone can look up whether the mark on their receipt is still there.</p>
           <p>With the receipt a voter can also check that their own vote is in, as they gave it.</p>
-          <p><b>What it does not protect against:</b> <Link className="link" href="/about">us</Link>. We run the machine that counts. A dishonest owner of Fairest could invent voters, and no page would show it. If that worries you, ask the publisher for the list of all votes. It has every vote with its result and its reason, without addresses, and you can add it up yourself.</p>
+          <p><b>What it does not protect against:</b> <Link className="link" href="/about">us</Link>. We run the machine that counts. A dishonest owner of Fairest could invent voters, and no page would show it. What anybody can check is their own vote, the marks, and the sums: the publisher can download all votes added up by name, result and reason. There is no list of single votes, because somebody could find a neighbor’s in it.</p>
         </div>
       </section>
 

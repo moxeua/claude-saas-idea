@@ -112,6 +112,7 @@ export async function openVoting(page: Page, ballot: string, least: number) {
   await page.getByLabel("Voting opens").fill(local(-3_600_000));
   await page.getByLabel("Voting closes").fill(local(14 * 86_400_000));
   await page.getByLabel("Categories a ballot needs at least").fill(String(least));
+  await page.getByRole("group", { name: "Say how many winners advertise with you?" }).getByText(/^Yes/).click();
   await page.getByRole("button", { name: "Save rules and dates" }).click();
   await expect(page.getByText("Saved.")).toBeVisible();
 }
@@ -140,11 +141,13 @@ export async function castAndConfirm(page: Page | FrameLocator, email: string) {
 
 /** No serious fault, and nothing that sticks out sideways. */
 export async function fine(page: Page, what = page.url()) {
+  // The title is checked here and not by axe: a refresh of the page's data swaps it, and axe looks only once.
+  await expect(page, `${what} has a title`).toHaveTitle(/\S/);
   // Colours are measured once the entrance of a panel is over.
   await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity));
   // A bar that stays on the screen covers half a link at some scroll positions. That is not the size of the link.
   await page.addStyleTag({ content: ".sticky { position: static !important }" });
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).disableRules(["document-title"]).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((x) => x.html.slice(0, 160)).join(" | ")}`), what).toEqual([]);
   const [wide, window] = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
   expect(wide, `${what} is wider than the screen`).toBeLessThanOrEqual(window!);

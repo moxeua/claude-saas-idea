@@ -15,7 +15,7 @@ const EVERYWHERE = [
   "All checks, and second looks by mail",
   "Practice runs with invented voters",
   "Posters, pictures and badges for every business",
-  "Downloads of everything, down to the single vote",
+  "Downloads of every list, and of all votes added up by name and reason",
 ];
 const questions = (onSale: boolean): [string, React.ReactNode][] => [
   ["What is a voter?", "One mailbox that confirmed its ballot, counted once per ballot. Somebody who votes every day for three weeks is one voter. Voters that are set aside do not use up your limit, so a flood of false votes costs you nothing. Voters of small polls count too. The year starts on January 1."],

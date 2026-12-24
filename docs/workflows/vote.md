@@ -10,7 +10,7 @@ picks ─> ticket (code sent) ─right code within 30 min─> voter + picks ─j
 
 1. The server checks phase, categories, names and the smallest number of categories.
 2. The mailbox is brought to one spelling (`+tags`, dots at Gmail) and turned into a keyed code. Throwaway domains stop here.
-3. Limits: 300 codes per network and hour, 5 per mailbox and day, 10 per mailbox on a "once" ballot. Two requests for one mailbox take turns.
+3. Limits: 300 codes per network and hour, 5 per mailbox and day, 10 per mailbox on a "once" ballot, 12 per mailbox and day over all ballots. Two requests for one mailbox take turns.
 4. The ticket stores the picks encrypted. The mail leaves after the answer; codes go before all other mail.
 5. The code (five tries) or the link's button confirms it. Voter and picks are written in one transaction, under the mailbox's lock. Same mailbox again: the picks are replaced (once) or added for the new day (daily).
 6. The browser gets a cookie for this ballot, unless "This is a shared device" was ticked. Inside another website the cookie is partitioned.
@@ -23,9 +23,9 @@ picks ─> ticket (code sent) ─right code within 30 min─> voter + picks ─j
 | Can fail | What happens |
 |---|---|
 | The mail provider is down | The mail waits in the database and is tried again; the reader can ask for it again |
-| A bot asks for codes for other people | 5 per mailbox and day; the mail says who asked for it and that nothing counts without the code |
+| A bot asks for codes for other people | 5 per mailbox and day, 12 over all ballots; the mail says who asked for it and that nothing counts without the code |
 | The reader's browser blocks cookies | A new code each time |
 | A whole office votes from one address | Allowed up to 12 without a note; a note alone never holds a vote |
-| Somebody buys voters with their own phones and mailboxes and makes no slip | Not caught by the checks. The rise may show it, the second look may confirm it. The method page says so |
+| Somebody buys voters with their own phones and mailboxes and makes no slip | Not caught by the checks. A quick crowd shows as a rise; a slow one only when the voters of the first places are asked (see [ballot.md](ballot.md)). The method page says so |
 
 **Tests:** `tests/server/voting.test.ts`, `tests/unit/checks.test.ts`, `tests/e2e/voter.mobile.spec.ts`, `embed.spec.ts`. Numbers: `scripts/simulate.ts` writes `src/site/measured.json`, which the website shows.

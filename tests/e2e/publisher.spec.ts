@@ -46,7 +46,7 @@ test("AC26: from sign-up to a ballot to look at in three steps, and on to real v
   expect(reader.problems).toEqual([]);
 
   await page.goto(home);
-  await expect(page.getByText("Ballots confirmed").locator("..")).toContainText("1");
+  await expect(page.getByText("Confirmed or changed").locator("..")).toContainText("1");
   // The rules are locked now, and the page says why.
   await page.goto(`${home}/rules`);
   await expect(page.getByRole("button", { name: "Save rules and dates" })).toHaveCount(0);
@@ -69,7 +69,7 @@ test("AC35: a practice run is one press away, and says what was missed", async (
   await expect(page.getByText("Cheats:").first()).toBeVisible();
   await fine(page, "practice count");
   await page.getByRole("button", { name: "Finish the count" }).click();
-  await page.getByRole("button", { name: "Finish and lock the count" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Finish the count" }).click();
   await expect(page.getByRole("heading", { name: "Winners", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Publish the winners" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Publish the winners" }).click();

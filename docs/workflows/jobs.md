@@ -23,6 +23,7 @@
 | Picks and address of a vote nobody confirmed | the next day |
 | A voter's traces, area, address (unless they joined the newsletter) | 180 days after the winners, or 270 after closing |
 | Claims nobody confirmed | 14 days |
+| Ballots prepared for a paper, taken over or not | 60 days |
 | Counters for limits | 2 days |
 | Events for the owner's numbers, mail log | 400 days |
 

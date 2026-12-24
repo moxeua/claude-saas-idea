@@ -30,6 +30,8 @@ paper's website ┘      │                 └─ the publisher's own Stripe (
 - **Voter**: one confirmed mailbox on one ballot and phase. Holds a keyed code of the address, the encrypted trace for the checks, verdict and staff decision.
 - **Pick**: one choice in one category on one day.
 - **Record**: append-only. A trigger refuses changes; each line's mark is the hash of the line and the mark before it.
+- **Call**: phone, state and note of a business on one ballot, typed by the seller.
+- **Ready ballot**: a list the owner prepared for a paper. Belongs to no workspace, is opened by the hash of its link, and goes after 60 days.
 - **Voter key**: what stays when somebody is erased, so the same mailbox cannot vote twice.
 
 ## Rules that must hold
@@ -52,4 +54,4 @@ A ballot of more than about 100,000 voters needs a server with 2 GB, or judging 
 
 ## What it costs us
 
-$0.90 per 1,000 mails (Resend's price list, read on 2026-12-23), about two mails per voter. The hosting plan and the database are fixed costs. Caps: 5 codes per address and day, 300 codes per network and hour, a hard stop at 1,000 voters on Free, a line on the owner's desk at twice a paid limit.
+$0.90 per 1,000 mails (Resend's price list, read on 2026-12-23), about two mails per voter, one more for those who are asked "Did you vote?". The hosting plan and the database are fixed costs. Caps: 5 codes per address and day, 12 over all ballots, 300 codes per network and hour, a hard stop at 1,000 voters on Free, a line on the owner's desk at twice a paid limit.

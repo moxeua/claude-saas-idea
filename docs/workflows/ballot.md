@@ -13,11 +13,21 @@ draft ─publish─> soon ─> nominate ─> tidy ─staff approve─> vote ─>
 | draft, soon | change everything | |
 | nominate, tidy | approve, merge, move, remove with a listed reason, sell | change dates that have passed |
 | vote | move the closing date later, remove an entry (its votes get their own line), correct a spelling, keep or set aside voters | change rules, see who is ahead, close earlier |
-| settle | decide on held voters, look at rises, ask for a second look, enter paper votes if the rules said so | sell, see who is ahead |
+| settle | decide on held voters, look at rises, ask for a second look, ask the voters of every first place (once), enter paper votes if the rules said so | sell, see who is ahead |
 | counted | read the standings | change any voter, name or number |
-| winners | print, export, run it again | take the winners back |
+| winners | print, export, sell packages to winners, run it again | take the winners back |
 
 **What locks when.** Rules, places shown, money lines, the paper rule and the advertiser list lock in the transaction that opens voting. A closing date can only move later, and only before it has passed.
+
+**Asking the first places** (`askFirsts`, `askRest` in `services/looks.ts`). A seller who sends votes slowly passes every check, because each vote looks like a reader. What they cannot do cheaply is answer mail for weeks. So, once after closing:
+
+```
+press ─> up to 150 voters of every first place + as many of other names get "Did you vote?"
+      ─far fewer answer for a name─> everybody else of that name is asked ─2 days─> those who did not say yes are set aside
+      └─about the same─> nothing happens
+```
+
+Staff see "asked, answered" for the ballot as a whole. A name is shown only once it was called bought.
 
 **The record.** `addLine` takes a lock on the ballot, reads the last mark, writes the new line with its own mark. A trigger refuses updates and deletes. `brokenAt` recomputes all marks when the count page is built.
 

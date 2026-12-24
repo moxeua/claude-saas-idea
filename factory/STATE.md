@@ -12,6 +12,9 @@
 | S2, product | 1 | 54 | 12 | Units of counting defined, standings sealed until close, staff judge without seeing picks, fixed reasons, marks on receipts, limits per year tied to cost |
 | S2, product | 2 | 63 | 7 | Second review, before any code. All seven answered in the file and later in code; not reviewed again as a document |
 | S3 design, S4 tech, S5 tasks | | | | Written into `design/`, `03-tech.md`, `04-tasks.md` and `docs/`; judged through the running product at S7 instead of as documents |
-| S6, build | | | | All 68 criteria have a test. Load: 20 readers a second for five minutes, none lost |
+| S6, build | | | | All 73 criteria have a test. Load: 20 readers a second for five minutes, none lost |
+| S7, security | 1 | | 1 critical, 5 high | 29 findings. All fixed except one accepted (sign-up says that an account exists); the attacks are repeated as tests |
+| S7, customer audit | 1 | | 3 high | 19 findings. All fixed except the operator's name, which only the owner can give |
+| S7, outside view | 1 | 24 as a business, 8 for reaching customers | | 21 points. Answered in the product: call list, price list, packages for winners, link to a prepared ballot, question to the first places, calm main sample, "who runs this". Left to the owner: offer to the first papers, price for one ballot, whether polls count towards the limit |
 
 **Waiting on the owner:** accounts for going online (see [docs/deploy.md](../docs/deploy.md)), and a yes before any publisher is contacted.

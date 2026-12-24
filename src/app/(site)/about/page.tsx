@@ -22,12 +22,12 @@ export default function AboutPage() {
       <p>With the <Link href="/pricing">plans</Link>, and with nothing else. We take no share of what you sell. We do not sell addresses, show ads or write to your voters for ourselves.</p>
 
       <h2>What we could do, and you would not see</h2>
-      <p>We run the machine that counts. Somebody with access to it could add up votes early, or invent voters, and no page would show it. What you can do about that: ask for the list of all votes when the count is finished, and add it up yourself. Your account has it, <Link href="/how-the-count-works">and here is how it was counted</Link>.</p>
+      <p>We run the machine that counts. Somebody with access to it could add up votes early, or invent voters, and no page would show it. What anybody can check is their own vote and the marks of the record. You can also download all votes, added up by name, result and reason, and see whether the sums fit the page. <Link href="/how-the-count-works">How the count works</Link></p>
 
       <h2>If we stop, or fall ill</h2>
       <ul>
         <li>A running vote opens and closes by the calendar. Nobody here has to press a button for it.</li>
-        <li>Everything is yours to download at any time: names, votes, readers, orders, winners, and the public record.</li>
+        <li>Everything is yours to download at any time: names, votes added up, newsletter readers, orders, winners, and the public record.</li>
         <li>If we end the service, you hear about it at least 30 days before, as the <Link href="/terms">terms</Link> say.</li>
       </ul>
       <p>What we cannot offer is a second person who takes over the same evening. If your vote cannot live with that, take a bigger company. We <Link href="/compare">compared some</Link>.</p>

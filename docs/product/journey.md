@@ -10,15 +10,18 @@ One row per step. "Test" is the browser test in `tests/e2e` that walks it, or th
 | Tries a tool | `/tools/check`, `/categories`, `/rules`, `/poster` | `tool_used` | tools |
 | Signs up | `/signup` | `signed_up` | publisher |
 | Confirms the address | link in the mail | `address_confirmed` | publisher |
+| Or comes by a link to a ballot we prepared | `/ready/<token>`: their own winners of last year, "Take it over" | `ready_opened`, `ready_taken` | sales |
 | Makes a ballot | `/app/start`: paper, place, then ready set, paste, or empty | `ballot_created` | publisher |
 | **Sees it full of voters** | practice run: invented voters, the cheats found and those missed, the finished count page | `practice_run` | publisher |
 | Sets dates and rules | `Rules` | | publisher |
 | Goes public | `Share` | `ballot_published` | publisher |
 | Tidies the names after nominations | `Names` | | publisher, names (server) |
 | Watches without seeing who is ahead | `Overview`, `Voters` | `voters_25` | publisher |
-| Sells | `Selling`, `Shops` | `order_paid` | count |
-| Settles | `Count`: held voters, rises, second look | | count |
+| Says who advertises | `Advertisers`: paste the list, answer "Is this the same business?" | | sales |
+| Sells | `Selling`, `Businesses`, `Call list`, the printed price list | `order_paid` | count, sales |
+| Settles | `Count`: held voters, rises, second look, one question to the voters of every first place | `second_look` | count |
 | Finishes, reads the standings, publishes | `Count`, `Winners` | `winners_published` | count |
+| Sells packages to winners | `Selling`, after the winners are public | `order_paid` | sales (server) |
 | Pays | `/app/settings/billing`, Paddle's checkout | `checkout_opened`, `plan_started` | billing (server). The real checkout is **not** tested: there is no Paddle account yet |
 | Runs it again next year | `Run it again` | `ballot_repeated` | more (server) |
 | Leaves | billing, or delete the account | `plan_cancelled` | billing, accounts (server) |

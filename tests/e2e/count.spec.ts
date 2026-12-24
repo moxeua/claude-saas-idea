@@ -2,12 +2,12 @@ import type { Locator, Page } from "@playwright/test";
 import jsQR from "jsqr";
 import { ballotPath, expect, fine, goPublic, linkIn, mail, openVoting, PAPER, pasteList, signIn, somebody, test, unique } from "./helpers";
 
-test("the evening of the count: held voters, second looks, the lock, the winners", async ({ page, browser }) => {
+test("the evening of the count: held voters, second looks, first places, the winners", async ({ page, browser }) => {
   test.setTimeout(120_000);
   await signIn(page);
   await page.getByRole("link", { name: "Best Holiday Shopping" }).click();
   await page.getByRole("link", { name: "Go to the count" }).click();
-  await expect(page.getByRole("heading", { name: "Lock the count" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Finish the count" })).toBeVisible();
   await fine(page, "count before the lock");
   // AC62: nothing on any screen says who is ahead.
   const names = ["Slate Street Pizza", "Two Geese Bakery", "Dunmore Plumbing"];
@@ -30,8 +30,14 @@ test("the evening of the count: held voters, second looks, the lock, the winners
     await page.getByRole("button", { name: "Count", exact: true }).click();
     await page.goBack();
   }
+  // AC69: one mail to voters of every first place and as many others, once.
+  await page.getByRole("button", { name: "Ask the voters of every first place" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Send the mails" }).click();
+  await expect(page.getByRole("button", { name: "Ask the voters of every first place" })).toHaveCount(0);
+  await fine(page, "first places asked");
+  for (const name of names) expect(await page.content()).not.toContain(name);
   await page.getByRole("button", { name: "Finish the count" }).click();
-  await page.getByRole("button", { name: "Finish and lock the count" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Finish the count" }).click();
   await expect(page.getByRole("heading", { name: "Winners", exact: true })).toBeVisible();
   await fine(page, "count after the lock");
   // Still a secret outside.
@@ -46,11 +52,11 @@ test("the evening of the count: held voters, second looks, the lock, the winners
   expect(reader.problems).toEqual([]);
 
   // The lists can be downloaded, and every vote can be added up again.
-  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Every vote, for checking" }).click()]);
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "All votes added up" }).click()]);
   expect(file.suggestedFilename()).toMatch(/\.csv$/);
 });
 
-test("AC15, AC17 and AC36: a shop claims its page, orders a bigger entry, and it shows once it is paid", async ({ page, browser }) => {
+test("AC15, AC17 and AC36: a business claims its page, orders a bigger entry, and it shows once it is paid", async ({ page, browser }) => {
   test.setTimeout(120_000);
   await signIn(page);
   const { ballot, url } = await ownBallot(page);

@@ -26,3 +26,9 @@
 | 2026-12-24 | Servers in Washington, D.C. | The first customers are American papers | Claude |
 | 2026-12-24 | A daily ballot has no total limit of codes per mailbox, only five a day | A browser that forgets needs a new code each day | Claude |
 | 2026-12-24 | No hosting project created | It needs terms accepted and secrets typed, which only the owner can do | Claude |
+| 2026-12-24 | Ask the voters of every first place once, after closing | A slow seller passed every check. In simulation the question found 27 of 28 ([ADR 8](../docs/adr/0008-ask-the-first-places.md)) | Claude |
+| 2026-12-24 | Tools for the person who sells ads: call list with phone and note, printed price list, packages for winners | The outside view: papers buy a way to sell ads, not an answer to critics | Claude |
+| 2026-12-24 | A link that opens a ballot made from a paper's own published winners | The only free way in that shows the product in a minute. The owner writes the mail; the app sends nothing | Claude |
+| 2026-12-24 | Whether the count page shows how many winners advertise is asked without a default, and similar names are a question | A default made papers say something they had not read ([ADR 9](../docs/adr/0009-similar-names-are-a-question.md)) | Claude |
+| 2026-12-24 | The main sample shows a calm year; the year with a bought first place is a second sample | The first sample read like an exhibit against the publisher | Claude |
+| 2026-12-24 | The export of all votes has sums, no line per voter | With lines, somebody who knew when a neighbor voted could find the vote | Claude |

@@ -17,16 +17,21 @@ New entry point → new row, with the test that proves its answer.
 | | Voting after closing with an old page | Phase is read by the server at confirm | voting: AC8 |
 | | Learning what somebody picked | Picks go only to the browser with the cookie; a receipt answers with one word | voting, count: AC22, AC62 |
 | Confirm link | A mail scanner opens it and votes | The page has a button; GET changes nothing | voting |
+| Question to the first places, second look | A publisher uses it to learn who is ahead | Names go out in one batch with as many others; the desk shows totals only; one press per ballot | count: AC69 |
 | Embed `/embed/…` | Clickjacking on our other pages | Only `/embed/` may be framed; everything else says `frame-ancestors 'none'` | e2e embed |
 | Shop page `/shop/<token>` | Guessing, leaking by referrer | 256-bit token, stored as hash, `no-referrer`, `no-store`, `noindex` | selling, e2e reading (headers) |
 | | Script in the shop's text, link or picture | Text only; `http(s)` links with `nofollow`; pictures are checked by their first bytes, size-limited, and served with `default-src 'none'` | selling, files |
 | Second look `/look?v=&s=` | Answering for others | Signed per voter; a button, not a GET | count: AC33 |
+| Prepared ballot `/ready/<token>` | Guessing; showing a list in a paper's name to the public | 192-bit token, stored as hash, `noindex`, `no-store`, limit per network; says it was not ordered by the paper; anyone with the link can delete it; gone after 60 days | sales: AC73 |
 | Badge, pictures, `/api/og` | A badge for a shop that did not win; heavy requests | Only first places after publishing; text comes from the database, not from the address | more: AC16 |
 | `/api/seen` | Junk in the numbers, secrets in paths | List of names, strict path shape, 120 per 10 minutes, bots ignored | more: AC54 |
-| Sign in, sign up, reset, invite, verify | Guessing passwords, finding out who has an account | scrypt; limits per address and per network; the same answer and time for unknown addresses; links work once | accounts |
+| Sign in, sign up, reset, invite, verify | Guessing passwords, finding out who has an account | scrypt; limits per address and per network; sign-in and “forgot password” give the same answer for unknown addresses; links work once. Sign-up does say that an account exists: hiding it would leave honest people without an answer, and an address on its own opens nothing | accounts |
 | Desk actions `/app` | Reading another publisher | Role in Postgres that sees one workspace; role check in each action | accounts: AC49, AC48 |
 | | An editor learns who is ahead | No service returns it before "finish"; asked with every phase and role | count: AC62 |
 | | Bending the count and hiding it | Append-only record, trigger, chained marks, marks on readers' receipts | count: AC23, AC67 |
+| Call list `/app/ballots/<id>/calls`, price list `/app/price-list/<id>` | A seller reads places before the winners are public; phone numbers reach another publisher | Places come only with public winners; row rules in Postgres; role check | sales: AC70, reads: AC62 |
+| | Names of advertisers leak | Stored encrypted; the desk shows only names that look like one on the ballot | sales: AC72 |
+| Export of all votes | Somebody who knows when a neighbor voted finds the vote | Sums only, no line per voter, no group under 10 voters | count: AC19, reads: AC62 |
 | Paste and file import | Zip bombs, huge files, script in pasted pages | Sizes checked before and during unpacking; HTML is read as text, never shown | files |
 | Exports | Formulas in cells | Cells that start like a formula get a quote in front | more: AC44 |
 | `/admin` | Anyone but the owner | "Not found" unless the confirmed address is in `ADMIN_EMAILS` | accounts: AC54 |
@@ -49,7 +54,7 @@ There is no place where the server fetches an address that a user typed.
 
 | Risk | Why accepted | What would change it |
 |---|---|---|
-| **A patient seller with real phones and mailboxes is not caught** (0% in our simulation) | No tool can; the rise and the second look make it visible, and the page says so | |
+| **A patient seller with real phones and mailboxes passes every check** (0 of 28 in our simulation) | Asking the first places found 27 of 28 (ADR 0008), if the seller does not answer the mails. The page says so | Real answer rates from the first ballots |
 | **The repository is public**, and with it the points of every check | It was public when the work started. Whoever sells votes can read them | Make it private before the first real ballot (owner) |
 | We could invent voters ourselves | Said on the method page | An outside auditor |
 | Addresses of voters pass through Resend | Needed to send the code; listed in the privacy notice | |

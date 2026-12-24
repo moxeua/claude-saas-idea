@@ -29,7 +29,7 @@ export default function PrivacyPage() {
       <h2 id="voters" className="scroll-mt-6">When you vote or nominate</h2>
       <p>You need no account. To make sure that one person has one ballot, we store this:</p>
       <Kept label="Data about voters" rows={[
-        ["Your email address, encrypted, and a one-way code of it", "To send you the code, to stop a second ballot, and to ask you once more if a sudden rise is checked", "Until 180 days after the winners"],
+        ["Your email address, encrypted, and a one-way code of it", "To send you the code, to stop a second ballot, and to ask you, once, after voting closes, whether you voted", "Until 180 days after the winners"],
         ["Your choices, with the day", "To count them", "Without a time limit. After 180 days nothing leads from them to you"],
         ["A one-way code of your internet address, with the country, the state and the time zone it belongs to", "To see many votes from one connection, or from far away", "Until 180 days after the winners"],
         ["A random number kept in your browser, and a one-way code made of screen size, language and similar settings", "To see many votes from one device", "Until 180 days after the winners"],
@@ -44,6 +44,8 @@ export default function PrivacyPage() {
 
       <h2>When you claim the page of your business</h2>
       <p>We store your name, your email address, and what you put on the page: a text, a link, a picture, your orders. The publisher sees all of it. The page is public. It is kept as long as the ballot is online. A claim that you do not confirm is deleted after 14 days. We count how often your entry was opened and clicked, without knowing by whom.</p>
+      <p>To sell entries, a publisher can keep a list of the businesses on its ballot, with a phone number and a note it typed itself, and can store the names of businesses that advertise with it. Other publishers never see either. They are deleted with the ballot.</p>
+      <p>Sometimes we prepare a ballot for a paper, from winners the paper has published. It holds names of businesses and nothing about people. Only somebody with the link can open it, they can delete it there, and it goes by itself after 60 days.</p>
 
       <h2>When you visit this website</h2>
       <p>We count page views without cookies. For the count we turn your internet address, your browser’s name and the date into a code that cannot be turned back. It changes every day, so it cannot follow you from one day to the next. The free tools work in your browser. We learn that a tool was used and a rough size, never what is in the file.</p>

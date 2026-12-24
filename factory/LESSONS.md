@@ -17,3 +17,7 @@ Read at the start of every stage. The template's lessons (repo `moxeua/ideas`, `
 - 2026-12-24 [S6] The load test found that fault, not the tests. → Run the load test on the real database as soon as the core works, not at the end.
 - 2026-12-24 [S6] After a restart the old server still held the port, and three runs measured the old build. → Start servers directly (not through npx), keep the pid of the real process, and check the build before trusting a run.
 - 2026-12-24 [S7] Writing the documents found a promise the code did not keep (failed jobs on the owner's desk) although a test named the criterion. → A test that names a criterion proves only what it checks; read both side by side once.
+- 2026-12-24 [S7] A number that made the product look safe came from an opponent who was in a hurry. A slower one passed everything. → For every simulated opponent, change one habit at a time (speed, number, answer rate) and publish the worst.
+- 2026-12-24 [S7] The example meant to show honesty made the customer look guilty. → Read each sample page as the angriest person who will open it.
+- 2026-12-24 [S7] The product answered the editor; the person who signs sells ads. → Name the buyer, the user and the payer apart in S2, and give each a reason on the first screen.
+- 2026-12-24 [S7] Security review by a fresh reader found a critical hole in a page with 100% of its criteria tested. → Tests prove what was thought of; a reviewer with the task "make the wrong name win" finds the rest. Do both.
