@@ -80,6 +80,24 @@ describe("last year's winners as text", () => {
     expect(unread.map((u) => u.text)).toContain("Brewery");
   });
 
+  it("AC27 sees when the name stands above its category, and never turns a list that has some names missing", () => {
+    const text = "Tantalus Bikes\nBest Bike Shop\nTD Canada Trust\nBest Bank\nThe Broken Seal\nBest Cocktail\nBest Mocktail\nThe Ninja Gym\nBest Play Spot\nPepe's\nBest Steak\nBest Burger\nThe Watershed\nBest Patio\nBest Brunch";
+    const names = (t: string) => Object.fromEntries(readPasted({ page: [], text: t }).categories.map((c) => [c.name, c.nominees.join(", ")]));
+    expect(names(text)).toEqual({ "Bike Shop": "Tantalus Bikes", Bank: "TD Canada Trust", Cocktail: "The Broken Seal", Mocktail: "The Broken Seal", "Play Spot": "The Ninja Gym", Steak: "Pepe's", Burger: "Pepe's", Patio: "The Watershed", Brunch: "The Watershed" });
+    const missing = "Food\nBest Bakery\nBest Brewery\nPatty's\nBest Cafe\nBest Deli\nCafe Uno\nBest Gym\nBest Hotel\nThe Inn\nBest Florist\nBlossoms\nBest Plumber\nPipe Pros";
+    expect(names(missing)).toMatchObject({ Brewery: "Patty's", Deli: "Cafe Uno", Hotel: "The Inn", Florist: "Blossoms", Plumber: "Pipe Pros" });
+  });
+
+  it("AC27 leaves out addresses beside a name, and does not take an index of departments for winners", () => {
+    const line = (style: string, text: string) => ({ style, text });
+    const shop = (c: string, n: string) => [line("h3", `Best ${c}`), line("p*", "Winner:"), line("p", n), line("p", "Location: 12 Main St, La Mesa"), line("p", "Website: example.com"), line("p", "(See listing under Best Burrito)")];
+    expect(readPasted({ page: [...shop("Bakery", "Flour Power"), ...shop("Florist", "Blossoms"), ...shop("Gym", "Iron Works")], text: "" }).categories.map((c) => c.nominees)).toEqual([["Flour Power"], ["Blossoms"], ["Iron Works"]]);
+    const index = ["Food and Restaurants", "Retail", "Home Services", "Beauty & Wellness", "Auto Services", "Professional Services", "Drinks", "Weddings"].map((t) => line("h3", t));
+    expect(readPasted({ page: index, text: "" }).categories).toEqual([]);
+    const spots = Array.from({ length: 24 }, (_, i) => [line("p*", `${["Asiatown", "Downtown", "Tremont"][i % 3]} Hangout ${"ABCDEFGH"[i % 8]}:`), line("p", `${"ABCDEFGHIJKLMNOPQRSTUVWX"[i]}lder & Sons`)]).flat();
+    expect(readPasted({ page: spots, text: "" }).categories).toHaveLength(24);
+  });
+
   it("AC27 reads rows from a spreadsheet, whichever way round they are, and bare category names", () => {
     const pasted = (text: string, example = "") => readPasted({ page: [], text }, example).categories.map((c) => [c.group, c.name, ...c.nominees]);
     expect(pasted("Bakery\tMill\tFox\nFlorist\tBloom\tPetal\nDentist\tDr. Hall\t")).toEqual([["", "Bakery", "Mill", "Fox"], ["", "Florist", "Bloom", "Petal"], ["", "Dentist", "Dr. Hall"]]);

@@ -32,7 +32,8 @@ if (server) {
   await admin.unsafe("select pg_advisory_unlock(726701)");
   afterAll(async () => {
     await closeDatabase();
-    await admin.unsafe(`drop database ${name} with (force)`);
+    // Not "with (force)": that would end the server's own vacuum as well, which our role may not. Without it Postgres waits for both.
+    await admin.unsafe(`drop database ${name}`);
     await admin.end();
   });
 }

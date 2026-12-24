@@ -1,4 +1,4 @@
-/** Real winners pages found by searching the web on 2026-12-23. The reader was tuned on FIRST, then met SECOND (8 of 12 usable), was mended, then met THIRD (6 of 12), was mended, then met FOURTH (7 of 9), was mended, then met FIFTH. */
+/** Real winners pages found by searching the web on 2026-12-23. The reader was tuned on FIRST, then met SECOND (8 of 12 usable), was mended, then met THIRD (6 of 12), was mended, then met FOURTH (7 of 9), was mended, then met FIFTH (7 of 9), was mended, then met SIXTH. */
 export const FIRST = `https://www.newstribune.com/news/2026/apr/23/news-tribune-hands-out-readers-choice-awards-at/
 https://lakewood.advocatemag.com/best-of-2026-winners/
 https://www.bocogold.com/2026/2026-boulder-county-gold-winners/
@@ -80,8 +80,37 @@ https://www.goodtimes.sc/?p=110368
 https://www.kelownanow.com/columns/best_of_kelowna/news/Best_of_Kelowna/Celebrating_Excellence_Best_of_Kelowna_2025
 https://yourchoiceawards.com/?p=268808
 https://www.franklincountycitizen.com/newsletter/franklins-best-announced`.split("\n");
+/** Found the same way after the reader was mended for FIFTH. */
+export const SIXTH = `https://www.laytonecon.org/the-best-of-davis-county-2026-readers-choice-awards/
+https://www.hawaiimagazine.com/2026-hawaii-readers-choice-winners/
+https://www.valleyrecord.com/business/best-of-the-valley-2025-the-results-are-in
+https://stcroixvalleymag.com/?p=8694
+https://marinmagazine.com/community/local-business/best-of-2025-readers-choice-winners/
+https://www.heraldnet.com/?p=885630
+https://theroanoker.com/?p=23712
+https://coloradobiz.com/best-of-colorado-2026/
+https://360westmagazine.com/best-of-76107/
+https://richmondmagazine.com/best-of-richmond/richmond-super-stars/readers-favorites-super-stars-2026/
+https://calendar.austinchronicle.com/best-of/2026/services-readers-poll
+https://www.dmagazine.com/interactive/labl-readers-choice-awards-2026/
+https://wvliving.com/best-of-west-virginia/
+https://www.225batonrouge.com/?p=233911
+https://lansingcitypulse.com/?p=10823
+https://www.metrotimes.com/?p=292964
+https://www.roccitymag.com/?p=1170
+https://www.cltampa.com/?p=344253
+https://www.orlandoweekly.com/?p=394436
+https://48hills.org/?p=207346
+https://www.bendsource.com/collections/best-of-central-oregon-2025/
+https://5westmag.com/?p=5822
+https://www.honolulumagazine.com/?p=837417
+https://newsletter.thecoast.ca/p/the-best-of-halifax-2026
+https://bohemian.com/?p=455252
+https://828newsnow.com/?p=30598
+https://wilmingtonncmagazine.com/wilmington-magazine-readers-choice-awards
+https://litchfieldmagazine.com/?p=44050`.split("\n");
 export const TUNING = [...FIRST, ...SECOND, ...THIRD];
-/** The reader was mended after FOURTH, so only FIFTH is a first meeting. */
-export const UNSEEN = [...FIFTH, ...FOURTH];
+/** The reader was mended after FIFTH, so only SIXTH is a first meeting. */
+export const UNSEEN = [...SIXTH, ...FIFTH, ...FOURTH];
 /** Pages whose lines are printed as well, to see why the reader went wrong. */
-export const LOOK = ["clevelandmagazine.com", "squamishchief.com", "timesofsandiego.com", "tampamagazines.com"];
+export const LOOK = ["clevelandmagazine.com", "squamishchief.com", ...SIXTH];

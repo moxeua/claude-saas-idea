@@ -118,18 +118,40 @@ function parts(lines: Line[]): Part[] {
   return out;
 }
 
+const BEST = (p: Part) => /^(?:the )?(?:best|favou?rite)\b/i.test(p.text) && !p.place && p.text.split(" ").length <= 12;
+
+/**
+ * Some papers write the name first: "TD Canada Trust", then "Best Banking Service" below it. Read from the top, every name would land in the next category.
+ * It shows where one name won twice: "The Broken Seal", "Best Cocktail", "Best Mocktail". The other way round, no name stands under two categories.
+ */
+function nameFirst(all: Part[]): Part[] {
+  const from = all.findIndex(BEST) - 1;
+  const to = all.findLastIndex(BEST);
+  if (from < 0 || all.filter(BEST).length < 8) return all;
+  const runs: Part[][] = [];
+  for (const p of all.slice(from, to + 1)) { const last = runs.at(-1); if (last && BEST(last[0]!) === BEST(p)) last.push(p); else runs.push([p]); }
+  const [names, categories] = [runs.filter((r) => !BEST(r[0]!)), runs.filter((r) => BEST(r[0]!))];
+  // The first line above the list and the first one below it: one of them is a name, and that says which way round it is.
+  const looks = names.map((r) => r.at(-1)!.style);
+  const isName = (p?: Part) => Boolean(p && p.style === looks.sort((a, b) => looks.filter((s) => s === b).length - looks.filter((s) => s === a).length)[0] && p.text.length <= 60 && !isSentence(p.text));
+  if (!isName(all[from]) || isName(all[to + 1])) return all;
+  if (all.slice(from, to + 1).some((p) => p.place) || names.filter((r) => r.length > 1).length > names.length * 0.1 || categories.filter((r) => r.length > 1).length < 3) return all;
+  // The last line of a run of names is the one that belongs to the categories below it. "Best Bakery" under "Best Cafe" is a category of its own.
+  const turned = runs.flatMap((r, i) => (BEST(r[0]!) ? r.flatMap((c) => [c, { ...runs[i - 1]!.at(-1)!, gap: false }]) : r.slice(0, -1)));
+  return [...all.slice(0, from), ...turned, ...all.slice(to + 1)];
+}
+
 /**
  * Tries each look as "this is how categories are written here" and keeps the reading that makes the most sense.
  * With `example`, a category as it stands in the text, only lines that look like that one are categories.
  */
 export function readBallot(lines: Line[], example = ""): Imported {
-  const all = parts(lines);
+  const all = nameFirst(parts(lines));
   const done = (read: ReturnType<typeof attempt>) => finish(untitled(read.result), Math.max(0, all.length - read.used), [...read.rest, ...lines.filter((l) => JUNK.test(l.text.replace(NUMBER, "")) && !/^\W*$/.test(l.text.replace(PLACE, ""))).map((l) => ({ text: l.text, under: [], page: true }))]);
   const wanted = example.trim().toLowerCase();
   const model = wanted ? (all.find((p) => tidy(p.text).toLowerCase() === tidy(wanted).toLowerCase()) ?? all.find((p) => p.text.toLowerCase().includes(wanted))) : undefined;
   if (wanted && !model) return finish([], all.length, []);
   const bestOf = (looks: { is: (p: Part) => boolean; most?: number }[], least?: 1) => looks.map((l) => attempt(all, l.is, l.most, least)).reduce((a, b) => (b.score > a.score ? b : a));
-  const BEST = (p: Part) => /^(?:the )?(?:best|favou?rite)\b/i.test(p.text) && !p.place && p.text.split(" ").length <= 12;
   // Copied as bare text, a list has no page around it that could be taken for names. So it can be long.
   const long = lines.every((l) => /^(?:p|li|row|cell)/.test(l.style)) ? 60 : 10;
   const isFirst = (p: Part) => Boolean(p.gap) && !p.place;
@@ -237,12 +259,16 @@ function attempt(all: Part[], isCategory: (p: Part) => boolean, most = 10, least
     for (const n of c.nominees) if (page(n)) rest.push({ text: n, under: [c.name], page: false });
     c.nominees = left;
   }
+  const fill = filled.length / result.length;
   const names = filled.flatMap((c) => c.nominees);
   const wrong = names.filter((n) => !said.has(n) && soundsLikeCategory(n) >= 0.9).length / names.length;
-  const sense = likely / result.length;
+  // An index of departments: the headings stand under each other and none of them is a name.
+  if (wrong > 0.5) return nothing;
+  // "Downtown Hot Spot:", "Anchor (Female):". Twenty lines that end in a colon, each with one name below it, are categories whatever their words are.
+  const colons = filled.length >= 20 && fill >= 0.9 && all.filter((p, i) => marks[i] && /:\s*$/.test(p.text)).length >= filled.length * 0.8;
   // Any page has headings with text under them. Without category words or "winner" beside the names, it is not a list of awards.
+  const sense = colons ? 1 : likely / result.length;
   if (sense < 0.3 && all.filter((p) => p.place).length < filled.length * 0.5) return nothing;
-  const fill = filled.length / result.length;
   const score = filled.length ** 0.75 * (0.15 + sense) * fill * (1 - wrong) * (all.length / (all.length + long * 0.5));
   // A category without names is no category here, but its line was there.
   for (const c of result) if (!c.nominees.length) rest.push({ text: c.name, under: [], page: false });
