@@ -56,6 +56,7 @@ export default async function CountDeskPage({ params }: { params: Promise<{ id: 
       </>
     );
   const undecided = rises.filter((r) => !r.outcome).length;
+  const waiting = [...rises, ...firsts].filter((x) => !x.outcome && x.look?.waiting).map((x) => x.settleFrom!).sort((x, y) => y.getTime() - x.getTime())[0];
   const over = !practice && mustUpgrade(c.plan.plan, used);
   const r = b.result;
   const preview = phase === "settle" ? null : await loadPreview(ws, p.slug, b.slug);
@@ -100,7 +101,7 @@ export default async function CountDeskPage({ params }: { params: Promise<{ id: 
           <section className="border-t-[3px] border-blue bg-blue-wash px-5 py-6 sm:px-7">
             <h2 className="text-xl">Finish the count</h2>
             <p className="mt-1 mb-4 max-w-prose">After this button nothing can change any more, also not the spelling of a name. You see the winners first, and readers when you publish.</p>
-            <FinishButton id={id} held={n.voters.held} rises={undecided} firsts={firsts.filter((x) => !x.outcome && x.look?.says === "fewer").length} />
+            <FinishButton id={id} held={n.voters.held} rises={undecided} firsts={firsts.filter((x) => !x.outcome && x.look?.says === "fewer").length} waiting={practice ? null : waiting ? moment(waiting, p.timezone) : null} />
           </section>
         </>
       )}

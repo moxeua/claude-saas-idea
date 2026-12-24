@@ -159,7 +159,7 @@ export async function purge(now: Date): Promise<number> {
   await db.delete(events).where(lt(events.createdAt, ago(400)));
   await db.delete(supportMessages).where(and(eq(supportMessages.status, "closed"), lt(supportMessages.createdAt, ago(365))));
   // Votes that were never confirmed are forgotten the next day. The row stays, because it counts the codes sent.
-  await db.update(tickets).set({ payload: null, email: null }).where(and(isNotNull(tickets.payload), lt(tickets.sentAt, ago(1))));
+  await db.update(tickets).set({ payload: null, email: null, net: null }).where(and(or(isNotNull(tickets.payload), isNotNull(tickets.net)), lt(tickets.sentAt, ago(1))));
   await db.delete(shops).where(and(isNull(shops.confirmedAt), lt(shops.createdAt, ago(14))));
   // Half a year after the winners, everything that could lead back to a voter goes. The numbers stay.
   const old = await db.select({ id: ballots.id }).from(ballots).where(and(isNull(ballots.purgedAt), or(lt(ballots.winnersAt, ago(180)), and(isNotNull(ballots.voteUntil), lt(ballots.voteUntil, ago(270))))));

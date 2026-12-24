@@ -6,8 +6,8 @@
  "worst": 0.006333122229259025,
  "rises": 1101,
  "wronglyFewer": 1,
- "firsts": 13619,
- "wronglyFirst": 4,
+ "firsts": 13631,
+ "wronglyFirst": 5,
  "answer": {
   "honest": 0.4,
   "seller": 0.05

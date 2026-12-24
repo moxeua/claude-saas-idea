@@ -83,3 +83,38 @@ test("AC27: winners pages can be pasted as they are", async ({ page }) => {
   await expect(page.getByLabel("Category", { exact: true }).first()).toHaveValue("Bakery");
   await expect(page.getByLabel("Category", { exact: true })).toHaveCount(24);
 });
+
+test("AC27, AC28: what was read can be corrected before it is used, and nothing is left out quietly", async ({ page }) => {
+  await signUp(page);
+  await paperOf(page, unique("Paste paper"));
+  await page.getByText("Last year’s list").click();
+  await page.getByRole("button", { name: "Create the ballot" }).click();
+  await page.waitForURL(/\/categories/);
+  const long = "The Extraordinarily Long Named Coffee Roasting Company and Community Gathering Place of Greater Zanesfield";
+  const box = page.getByLabel("Paste the list here");
+  await box.fill(`Best Coffee Shop\nWinner: Bean Co\nFinalists: ${long}, Java Hut\nBest Cofee Place\nWinner: Mill Coffee\nBest Pizza\nWinner: Joe’s Pizza\nFinalists: Joe’s Pizza LLC, Tony’s\nBest Parking Lot\nWinner: Nobody`);
+  await page.getByRole("button", { name: "Read it", exact: true }).click();
+  await expect(page.getByText("We found 4 categories and 6 names.")).toBeVisible();
+  // The line that is too long for a name is shown, and can be put where it belongs.
+  await page.getByRole("button", { name: "Add to Coffee Shop" }).click();
+  await expect(page.getByText("Too long: Coffee Shop")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Use this list" })).toBeDisabled();
+  await page.getByRole("button", { name: "Change Coffee Shop" }).click();
+  await page.getByLabel("Names, one in each line").fill("Bean Co\nJava Hut\nZanesfield Roasters");
+  await page.getByRole("button", { name: "Done" }).click();
+  await page.getByText("1 name written in two ways, joined into one").click();
+  await expect(page.getByText("“Joe’s Pizza LLC” is the same as “Joe’s Pizza”")).toBeVisible();
+  await page.getByRole("button", { name: "Change Cofee Place" }).click();
+  await page.getByLabel("Join with").selectOption({ label: "Coffee Shop" });
+  await page.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: "Change Parking Lot" }).click();
+  await page.getByRole("button", { name: "Delete it" }).click();
+  await expect(page.getByText("We found 2 categories and 6 names.")).toBeVisible();
+  await fine(page, "what was read");
+  await page.getByRole("button", { name: "Use this list" }).click();
+  await page.getByRole("button", { name: /^Save/ }).first().click();
+  await expect(page.getByText("Saved.").first()).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "4 names" }).click();
+  await expect(page.getByLabel("One name per line")).toHaveValue("Bean Co\nJava Hut\nMill Coffee\nZanesfield Roasters");
+});

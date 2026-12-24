@@ -22,13 +22,14 @@ import type { Actor } from "./workspaces";
 type Loaded = { trace: Trace; days: Map<string, { at: number; picks: Record<string, string> }> };
 
 /** All confirmed voters of a ballot with what they chose, in the form the checks need. */
-async function loadTraces(tx: Tx, ballotId: string): Promise<Loaded[]> {
+async function loadTraces(tx: Tx, ballotId: string, choices: "with choices" | "without choices"): Promise<Loaded[]> {
   const people = await tx.select({ id: voters.id, trace: voters.trace, code: voters.emailCode, at: voters.createdAt }).from(voters).where(and(eq(voters.ballotId, ballotId), eq(voters.phase, "vote")));
   const map = new Map<string, Loaded>();
   for (const p of people) {
     if (!p.trace) continue;
     map.set(p.id, { trace: { ...p.trace, id: p.id, confirmed: p.at.getTime(), mail: { ...p.trace.mail, box: p.code ?? p.id }, picks: {} }, days: new Map() });
   }
+  if (choices === "without choices") return [...map.values()];
   // Votes for names that were taken off say nothing about the names that are left.
   const chosen = await tx.select({ v: picks.voterId, c: picks.categoryId, n: picks.nomineeId, day: picks.day, at: picks.createdAt }).from(picks).innerJoin(nominees, eq(nominees.id, picks.nomineeId)).where(and(eq(picks.ballotId, ballotId), eq(nominees.status, "approved"))).orderBy(picks.day);
   for (const x of chosen) {
@@ -42,11 +43,15 @@ async function loadTraces(tx: Tx, ballotId: string): Promise<Loaded[]> {
   return [...map.values()];
 }
 
-/** Looks at every voter again, compared with everybody else so far. */
-export async function judgeBallot(ballot: Ballot, now = new Date()): Promise<{ voters: number; changed: number }> {
+/**
+ * Looks at every voter again. While people vote, the checks see everything but the choices. Half of them compare the voters of one name with
+ * all others, and a verdict that depends on how many votes a name has would let staff with a few mailboxes of their own read the standings out
+ * of the list of voters. So those run once, when voting has closed.
+ */
+export async function judgeBallot(ballot: Ballot, now = new Date(), choices: "with choices" | "without choices" = "without choices"): Promise<{ voters: number; changed: number }> {
   return withWorkspace(ballot.workspaceId, async (tx) => {
     const [p] = await tx.select().from(publications).where(eq(publications.id, ballot.publicationId));
-    const loaded = await loadTraces(tx, ballot.id);
+    const loaded = await loadTraces(tx, ballot.id, choices);
     const verdicts = judge(loaded.map((l) => l.trace), { country: p!.country, region: p!.region, zone: p!.timezone });
     const before = new Map((await tx.select({ id: voters.id, status: voters.status, reasons: voters.reasons }).from(voters).where(and(eq(voters.ballotId, ballot.id), eq(voters.phase, "vote"), or(ne(voters.status, "counted"), sql`${voters.reasons} <> '[]'`)))).map((v) => [v.id, v]));
     const slim = (f: Finding[]): Finding[] => f.map((x) => ({ reason: x.reason, points: Math.round(x.points) }));
@@ -65,12 +70,12 @@ export async function closeVoting(ballot: Ballot, now = new Date()): Promise<boo
   if (ballot.closedAt || !ballot.voteUntil || now < ballot.voteUntil) return false;
   // Waits for votes that were confirmed in the last second and are still being written. Later ones are refused.
   await withWorkspace(ballot.workspaceId, (tx) => hold(tx, ballot));
-  await judgeBallot(ballot, now);
+  await judgeBallot(ballot, now, "with choices");
   return withWorkspace(ballot.workspaceId, async (tx) => {
     const [first] = await tx.update(ballots).set({ closedAt: now }).where(and(eq(ballots.id, ballot.id), isNull(ballots.closedAt))).returning({ id: ballots.id });
     if (!first) return false;
     const status = new Map((await tx.select({ id: voters.id, status: voters.status }).from(voters).where(and(eq(voters.ballotId, ballot.id), eq(voters.phase, "vote")))).map((v) => [v.id, v.status]));
-    const loaded = await loadTraces(tx, ballot.id);
+    const loaded = await loadTraces(tx, ballot.id, "with choices");
     // With daily voting each day counts, so each day is a vote of its own here.
     const moments = loaded.flatMap((l) => [...l.days.values()].map((d) => ({ ...l.trace, confirmed: d.at, picks: d.picks })));
     const found = findRises(moments, (id) => status.get(id) !== "aside").filter((r) => r.decides <= ballot.rules.places);
@@ -126,13 +131,18 @@ export async function listVoters(actor: Actor, ballotId: string, filter: { show:
   });
 }
 
-/** Keeps or sets aside voters, with a reason from the list. Undone by deciding again. */
+const LOOKED = "These voters were set aside because they did not confirm. The count page tells readers so, and that stays.";
+/** Keeps or sets aside voters, with a reason from the list. Undone by deciding again. What a second look settled stays settled. */
 export async function decide(actor: Actor, ballot: Ballot, ids: string[], decision: "keep" | "aside" | "undo", reason: string): Promise<number> {
   if (decision !== "undo" && !Object.hasOwn(decision === "keep" ? KEEP_REASONS : ASIDE_REASONS, reason)) throw new Problem("Choose a reason from the list.");
   const list = z.array(z.uuid()).min(1, "Choose at least one voter.").max(500).parse(ids);
   const n = await withWorkspace(actor.workspaceId, async (tx) => {
     onlyWhile(await hold(tx, ballot), ["vote", "settle"], "The count is finished, so voters cannot be changed any more.");
-    const rows = await tx.update(voters).set(decision === "undo" ? { decision: null, decidedReason: null } : { decision, decidedReason: reason as KeepReason | AsideReason }).where(and(eq(voters.ballotId, ballot.id), eq(voters.phase, "vote"), inArray(voters.id, list))).returning({ id: voters.id });
+    const chosen = and(eq(voters.ballotId, ballot.id), eq(voters.phase, "vote"), inArray(voters.id, list));
+    const rows = await tx.update(voters).set(decision === "undo" ? { decision: null, decidedReason: null } : { decision, decidedReason: reason as KeepReason | AsideReason })
+      // Keeping somebody who counts anyway changes nothing, and must not read as a decision later.
+      .where(and(chosen, sql`${voters.decidedReason} is distinct from 'no_answer'`, decision === "keep" ? or(ne(voters.status, "counted"), isNotNull(voters.decision)) : undefined)).returning({ id: voters.id });
+    if (!rows.length && (await tx.select({ id: voters.id }).from(voters).where(and(chosen, eq(voters.decidedReason, "no_answer"))).limit(1)).length) throw new Problem(LOOKED, "conflict");
     if (rows.length) await addLine(tx, ballot, "The publisher", decision === "keep" ? "kept" : decision === "aside" ? "set_aside" : "undone", { voters: rows.length, ...(decision === "undo" ? {} : { reason }) });
     return rows.length;
   });
@@ -248,7 +258,7 @@ export async function finishCount(actor: Pick<Actor, "workspaceId" | "userId" | 
       staff,
       reasons,
       heldCategories: t.heldCategories,
-      ...(await looksFor(tx, ballot.id, t.categories)),
+      ...(await looksFor(tx, now, t.categories)),
       paper: { votes: paperTotal, places: t.paperPlaces },
       categories: winnersOf,
       money: { winners: winners.length, bought: winners.filter((k) => buyers.has(k)).length, ...(await advertisersAmong(tx, vault, ballot.id, firsts)), people: firsts.length },

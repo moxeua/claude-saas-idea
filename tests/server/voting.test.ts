@@ -112,9 +112,9 @@ describe("voting", () => {
     await (await database()).update(tickets).set({ sentAt: new Date(Date.now() - 31 * 60_000) }).where(eq(tickets.id, old.ticket));
     await expect(confirmCode(page, old.ticket, await codeFor("old@example.com"))).rejects.toThrow("too old");
     for (let i = 0; i < 5; i++) await ask("many@example.com");
-    await expect(ask("many@example.com")).rejects.toThrow("five codes today");
+    await expect(ask("many@example.com")).rejects.toThrow("Five codes went");
     // Another way of writing the same mailbox does not help.
-    await expect(ask("many+2@example.com")).rejects.toThrow("five codes today");
+    await expect(ask("many+2@example.com")).rejects.toThrow("Five codes went");
     const db = await database();
     const nextDay = async (ballotId: string) => { await db.execute(sql`update tickets set sent_at = sent_at - interval '2 days' where ballot_id = ${ballotId}`); await db.delete(rateLimits); };
     await nextDay(page.ballot.id);

@@ -72,17 +72,20 @@ export async function townBallot(actor: Actor, p: Publication, o: { title: strin
   o.clock(closes + 12 * HOUR);
   for (const rise of await listLooks(actor, id, "rise")) await askSecondLook(actor, await get(), rise.id);
   await askFirstPlaces(actor, await get());
+  // Answers count when they come within two days. After that the numbers are fixed and can be read.
+  o.clock(closes + 30 * HOUR);
+  await answers(actor, id);
   let at = closes + 3 * DAY;
   o.clock(at);
-  await answers(actor, id);
   for (const rise of await listLooks(actor, id, "rise")) await settleLook(actor, await get(), rise.id, rise.look?.says === "fewer" ? "aside" : "left");
   for (let round = 0; round < 4; round++) {
     const odd = (await listLooks(actor, id, "first")).filter((x) => !x.outcome && !x.settleFrom && x.look?.says === "fewer");
     if (!odd.length) break;
     for (const x of odd) await (x.rest ? askRest(actor, await get(), x.id) : settleLook(actor, await get(), x.id, "aside"));
+    o.clock(at + DAY);
+    await answers(actor, id);
     at += 2 * DAY + HOUR;
     o.clock(at);
-    await answers(actor, id);
   }
   o.clock(at + HOUR);
   await finishCount(actor, await get());

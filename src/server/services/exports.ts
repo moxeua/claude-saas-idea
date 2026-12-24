@@ -1,6 +1,6 @@
 import "server-only";
 import { and, asc, count, eq, inArray, isNotNull, sql } from "drizzle-orm";
-import { phaseOf, PHASE_NAMES, ASIDE_REASONS, KEEP_REASONS, REASON_TEXT } from "@/lib/ballot";
+import { phaseOf, PHASE_NAMES, ASIDE_REASONS, REASON_TEXT } from "@/lib/ballot";
 import { CALL_STATES } from "@/lib/calls";
 import { dayIn, isoDay } from "@/lib/dates";
 import { database, withWorkspace } from "../db/client";
@@ -12,8 +12,7 @@ import { listCalls } from "./calls";
 import type { Ballot } from "./public";
 import { listOffers, listOrders, listShops } from "./selling";
 import { listNames } from "./names";
-import { readRecord } from "./record";
-import { finalStatus } from "./result";
+import { addLine, readRecord } from "./record";
 import { audit, type Actor } from "./workspaces";
 
 export interface Table {
@@ -44,8 +43,10 @@ export async function namesTable(actor: Actor, b: Ballot): Promise<Table> {
   return { name: `${b.title} names`, headers: ["Group", "Category", "Name", "State", "Nominations", "Claimed by the business"], rows: all.flatMap((c) => c.names.map((n) => [c.group, c.name, n.name, n.status, n.nominations, n.shop ? "yes" : ""])) };
 }
 /** Only readers who ticked the box, with the day and the words they agreed to. The minute stays here: next to the list of voters it would say who is who. */
+/** While names are proposed one by one, a new address next to a new name would tell who proposed it. */
+export const readersClosed = (b: Ballot) => phaseOf(b) === "nominate";
 export async function readersTable(actor: Actor, b: Ballot): Promise<Table> {
-  const rows = await withWorkspace(actor.workspaceId, (tx) => tx.select({ email: voters.email, at: voters.optInAt, text: voters.optInText, zone: publications.timezone }).from(voters).innerJoin(ballots, eq(ballots.id, voters.ballotId)).innerJoin(publications, eq(publications.id, ballots.publicationId)).where(and(eq(voters.ballotId, b.id), isNotNull(voters.optInAt), isNotNull(voters.email))).orderBy(asc(voters.optInAt)));
+  const rows = readersClosed(b) ? [] : await withWorkspace(actor.workspaceId, (tx) => tx.select({ email: voters.email, at: voters.optInAt, text: voters.optInText, zone: publications.timezone }).from(voters).innerJoin(ballots, eq(ballots.id, voters.ballotId)).innerJoin(publications, eq(publications.id, ballots.publicationId)).where(and(eq(voters.ballotId, b.id), isNotNull(voters.optInAt), isNotNull(voters.email))).orderBy(asc(voters.optInAt)));
   const seen = new Set<string>();
   const out = rows.map((r) => [actor.vault.openJson<string>(r.email!, `voter:${b.id}`), dayIn(r.zone, r.at!), r.text ?? ""]).filter(([e]) => !seen.has(e!) && seen.add(e!)).sort((x, y) => (x[0]! < y[0]! ? -1 : 1));
   return { name: `${b.title} newsletter readers`, headers: ["Email", "Agreed at", "Agreed to"], rows: out };
@@ -69,6 +70,7 @@ export const SELLER_TABLES: TableName[] = ["shops", "orders", "calls"];
 
 export async function makeTable(actor: Actor, b: Ballot, which: TableName): Promise<Table> {
   if (actor.role === "seller" && !SELLER_TABLES.includes(which)) throw new Problem("Your role does not allow this.", "forbidden");
+  if (which === "readers" && readersClosed(b)) throw new Problem("This list opens when nominations have closed. Until then, a new address next to a new name could tell who proposed it.", "conflict");
   const t = await TABLES[which](actor, b);
   await track("export_made", actor, { which });
   if (which === "readers") await audit(actor, "Exported newsletter readers", b.title);
@@ -100,11 +102,13 @@ export async function eraseVoter(actor: Actor, typed: string): Promise<{ ballots
   // A code that has not left yet still carries the address.
   await (await database()).delete(emails).where(and(eq(emails.workspaceId, actor.workspaceId), inArray(emails.template, ["code", "look"]), eq(emails.recipient, mail.address)));
   const n = await withWorkspace(actor.workspaceId, async (tx) => {
-    const all = await tx.select({ id: ballots.id, finishedAt: ballots.finishedAt }).from(ballots);
+    const all = await tx.select({ id: ballots.id, workspaceId: ballots.workspaceId, openedAt: ballots.openedAt, finishedAt: ballots.finishedAt }).from(ballots);
     if (!all.length) return 0;
     const codes = new Map(all.map((b) => [actor.vault.fingerprint(`${b.id}:mail:${mail.box}`), b]));
     const rows = await tx.select({ id: voters.id, code: voters.emailCode, trace: voters.trace }).from(voters).where(inArray(voters.emailCode, [...codes.keys()]));
     for (const r of rows) await tx.update(voters).set({ email: null, optInAt: null, optInText: null, ...(codes.get(r.code!)!.finishedAt ? { emailCode: null, trace: null } : {}) }).where(eq(voters.id, r.id));
+    // Bought mailboxes that are erased cannot be asked whether they voted. So readers see how often this happened before the count.
+    for (const b of new Set(rows.map((r) => codes.get(r.code!)!))) if (b.openedAt && !b.finishedAt) await addLine(tx, b, "The publisher", "erased", { voters: 1 });
     return rows.length;
   });
   await audit(actor, "Erased a voter’s address", `${n} ballots`);
@@ -112,52 +116,28 @@ export async function eraseVoter(actor: Actor, typed: string): Promise<{ ballots
   return { ballots: n };
 }
 
-const COUNTS = { counted: "Counted", check: "Held", aside: "Set aside" };
-/** A group of voters smaller than this could be one person, so it never stands on a line of its own. */
-export const SMALLEST = 10;
+const LEFT_OUT = { check: "Held", aside: "Set aside" };
 /**
- * Every vote after the count, added up by name, by what became of it, and why, so that anyone can check the sums. There is no line per reader and
- * no code that stays the same from one line to the next: with those, somebody who knows when a reader voted could find out what they chose.
+ * Every vote after the count, added up, so that anyone can check the sums: per name what counted, and for the whole ballot what did not and why.
+ * Not per name what did not count: staff choose whom to keep or set aside, so with nine voters of their own and one neighbor in a group they
+ * would read the neighbor's ballot out of it.
  */
 export async function votesTable(actor: Actor, b: Ballot): Promise<Table> {
   mustBeCounted(b);
-  // All reasons of one voter in one word, the strongest first.
-  const why = sql<string>`coalesce((select string_agg(f ->> 'reason', ',' order by (f ->> 'points')::int desc, f ->> 'reason') from jsonb_array_elements(${voters.reasons}) f), '')`;
+  // The strongest reason of the checks in one word.
+  const why = sql<string | null>`(select f ->> 'reason' from jsonb_array_elements(${voters.reasons}) f order by (f ->> 'points')::int desc, f ->> 'reason' limit 1)`;
+  const final = sql<"counted" | "check" | "aside">`case ${voters.decision} when 'keep' then 'counted' when 'aside' then 'aside' else ${voters.status} end`;
   const own = and(eq(voters.ballotId, b.id), eq(voters.phase, "vote"));
-  const { people, votes, paper, names } = await withWorkspace(actor.workspaceId, async (tx) => ({
-    people: await tx.select({ status: voters.status, decision: voters.decision, decided: voters.decidedReason, why, n: count() }).from(voters).where(own).groupBy(sql`1, 2, 3, 4`),
-    votes: await tx.select({ nominee: picks.nomineeId, status: voters.status, decision: voters.decision, decided: voters.decidedReason, why, n: count() }).from(picks).innerJoin(voters, eq(voters.id, picks.voterId)).where(own).groupBy(sql`1, 2, 3, 4, 5`),
+  const { counted, left, paper, names } = await withWorkspace(actor.workspaceId, async (tx) => ({
+    counted: await tx.select({ nominee: picks.nomineeId, n: count() }).from(picks).innerJoin(voters, eq(voters.id, picks.voterId)).where(and(own, sql`${final} = 'counted'`)).groupBy(picks.nomineeId),
+    left: await tx.select({ final, staff: sql<string | null>`case when ${voters.decision} = 'aside' then ${voters.decidedReason} end`, why, votes: count() }).from(picks).innerJoin(voters, eq(voters.id, picks.voterId)).where(and(own, sql`${final} <> 'counted'`)).groupBy(sql`1, 2, 3`),
     paper: await tx.select({ nominee: paperVotes.nomineeId, n: paperVotes.votes }).from(paperVotes).where(eq(paperVotes.ballotId, b.id)),
     names: new Map((await tx.select({ id: nominees.id, name: nominees.name, status: nominees.status, category: categories.name, place: sql<number>`(${groups.position} * 1000 + ${categories.position})::int` }).from(nominees).innerJoin(categories, eq(categories.id, nominees.categoryId)).innerJoin(groups, eq(groups.id, categories.groupId)).where(eq(nominees.ballotId, b.id))).map((n) => [n.id, n])),
   }));
-  type Group = Pick<(typeof people)[number], "status" | "decision" | "decided" | "why" | "n">;
-  const read = (g: Group) => ({
-    result: COUNTS[finalStatus(g.status, g.decision)],
-    reason: g.decision ? `Staff: ${{ ...KEEP_REASONS, ...ASIDE_REASONS }[g.decided!]}` : g.status === "counted" ? "" : g.why.split(",").map((r) => REASON_TEXT[r] ?? r).join("; "),
-  });
-  const size = new Map<string, number>();
-  const add = (key: string, n: number) => size.set(key, (size.get(key) ?? 0) + n);
-  const big = (key: string) => (size.get(key) ?? 0) >= SMALLEST;
-  for (const g of people) { const { result, reason } = read(g); add(`${result}|${reason}`, g.n); }
-  // Small groups go together, first by result, then as "not counted", and at last they are left out.
-  for (const g of people) { const { result, reason } = read(g); if (!big(`${result}|${reason}`)) add(`${result}|other`, g.n); }
-  for (const g of people) { const { result, reason } = read(g); if (result !== "Counted" && !big(`${result}|${reason}`) && !big(`${result}|other`)) add("not", g.n); }
-  const shown = (g: Group): [string, string] | null => {
-    const { result, reason } = read(g);
-    if (big(`${result}|${reason}`)) return [result, reason];
-    if (result === "Counted") return [result, ""];
-    return big(`${result}|other`) ? [result, "Other reasons"] : big("not") ? ["Not counted", "Other reasons"] : null;
-  };
+  const line = (nominee: string, result: string, n: number) => { const x = names.get(nominee)!; return { place: x.place, row: [x.category, x.status === "removed" ? `${x.name} (taken off)` : x.name, result, "", n] as (string | number)[] }; };
+  const rows = [...counted.map((x) => line(x.nominee, "Counted", x.n)), ...paper.filter((p) => names.get(p.nominee)?.status === "approved").map((p) => line(p.nominee, "Paper", p.n))];
+  rows.sort((x, y) => x.place - y.place || x.row.slice(1, 3).join("|").localeCompare(y.row.slice(1, 3).join("|"), "en"));
   const sums = new Map<string, number>();
-  let left = 0;
-  for (const v of votes) {
-    const s = shown(v);
-    if (!s) { left += v.n; continue; }
-    const key = JSON.stringify([v.nominee, ...s]);
-    sums.set(key, (sums.get(key) ?? 0) + v.n);
-  }
-  for (const p of paper) if (names.get(p.nominee)?.status === "approved") sums.set(JSON.stringify([p.nominee, "Paper", "Entered by the publisher"]), p.n);
-  const rows = [...sums].map(([key, n]) => { const [nominee, result, reason] = JSON.parse(key) as [string, string, string]; const x = names.get(nominee)!; return { place: x.place, row: [x.category, x.status === "removed" ? `${x.name} (taken off)` : x.name, result, reason, n] }; });
-  rows.sort((a, c) => a.place - c.place || a.row.slice(1, 4).join("|").localeCompare(c.row.slice(1, 4).join("|"), "en"));
-  return { name: `${b.title} votes`, headers: ["Category", "Name", "Result", "Reason", "Votes"], rows: [...rows.map((r) => r.row), ...(left ? [["All categories", "", "Not counted", `Left out here, because fewer than ${SMALLEST} voters could be recognised by their choices`, left]] : [])] };
+  for (const x of left) { const reason = x.staff ? `Staff: ${ASIDE_REASONS[x.staff as keyof typeof ASIDE_REASONS]}` : (REASON_TEXT[x.why ?? ""] ?? "Other reasons"); const key = JSON.stringify([LEFT_OUT[x.final as "check" | "aside"], reason]); sums.set(key, (sums.get(key) ?? 0) + x.votes); }
+  return { name: `${b.title} votes`, headers: ["Category", "Name", "Result", "Reason", "Votes"], rows: [...rows.map((r) => r.row), ...[...sums].sort().map(([key, n]) => ["All categories", "", ...(JSON.parse(key) as [string, string]), n])] };
 }

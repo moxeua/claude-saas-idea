@@ -53,7 +53,7 @@ export const templates = {
     button: { label: d.phase === "vote" ? "Or count my vote from here" : "Or send my nominations from here", url: d.link }, footer: `${forBallot(d.paper)} If you did not vote, ignore this mail: without the code nothing is counted.`,
   }),
   look: (d: { title: string; paper: string; link: string }): Mail => ({
-    subject: `Did you vote in ${d.title}?`, preview: "One click, yes or no.", heading: `Did you vote in ${d.title}?`, text: [`Before the winners are announced, ${d.paper} asks some voters to confirm once more. You were picked together with many others.`, "Nobody is told what you chose. We only ask if it was you."],
+    subject: `Did you vote in ${d.title}?`, preview: "One click, yes or no.", heading: `Did you vote in ${d.title}?`, text: [`Before the winners are announced, ${d.paper} asks some voters to confirm once more. You were picked together with many others.`, "Please answer within two days. Nobody is told what you chose. We only ask if it was you."],
     button: { label: "Answer yes or no", url: d.link }, footer: `${forBallot(d.paper)} You get this mail once.`,
   }),
   // ---- To shops ----

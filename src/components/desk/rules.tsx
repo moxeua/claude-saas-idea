@@ -62,7 +62,7 @@ export function RulesForm({ id, setup, zone, address, open, started, places, und
   );
 }
 
-export function Advertisers({ id, entries, doubts }: { id: string; entries: number | null; doubts: { name: string; advertiser: string }[] }) {
+export function Advertisers({ id, entries, matched, doubts }: { id: string; entries: number | null; /** Names on the ballot that are on the list. */ matched: string[]; doubts: { name: string; advertiser: string }[] }) {
   const { pending, error, run } = useAction();
   return (
     <section id="advertisers" className="max-w-2xl border-t border-line pt-8">
@@ -73,6 +73,12 @@ export function Advertisers({ id, entries, doubts }: { id: string; entries: numb
         <Field id="names" label="Names"><textarea id="names" name="names" rows={6} className="field" /></Field>
         <Submit look="plain" className="w-fit">Store the list</Submit>
       </ActionForm>
+      {entries !== null && (
+        <div className="mt-6">
+          <h3 className="text-lg">{matched.length ? `${matched.length.toLocaleString("en-US")} of your advertisers ${matched.length === 1 ? "is" : "are"} on the ballot` : "None of them is on the ballot so far"}</h3>
+          <p className="mt-1 text-muted">{matched.length ? matched.join(", ") : "We compare the names again whenever one is added."}</p>
+        </div>
+      )}
       {doubts.length > 0 && (
         <div className="mt-8">
           <h3 className="text-lg">Is this the same business?</h3>

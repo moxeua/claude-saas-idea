@@ -32,3 +32,7 @@
 | 2026-12-24 | Whether the count page shows how many winners advertise is asked without a default, and similar names are a question | A default made papers say something they had not read ([ADR 9](../docs/adr/0009-similar-names-are-a-question.md)) | Claude |
 | 2026-12-24 | The main sample shows a calm year; the year with a bought first place is a second sample | The first sample read like an exhibit against the publisher | Claude |
 | 2026-12-24 | The export of all votes has sums, no line per voter | With lines, somebody who knew when a neighbor voted could find the vote | Claude |
+| 2026-12-24 | While people vote, checks do not use which name a vote was for; the full comparison runs once at closing | Reasons on held votes told staff which names had crowds | Claude |
+| 2026-12-24 | Answers to "Did you vote?" stay hidden for two days and are then fixed; what a second look set aside is final | With mailboxes of their own, staff could have watched the numbers move, and brought votes back | Claude |
+| 2026-12-24 | The paper's country, state and time zone lock with the first vote | Changing them at closing would have made foreign votes look local | Claude |
+| 2026-12-24 | The paste preview can be corrected and names every line it did not take | The second customer audit lost names without a word | Claude |

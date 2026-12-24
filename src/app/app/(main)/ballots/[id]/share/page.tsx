@@ -33,7 +33,7 @@ export default async function SharePage({ params }: { params: Promise<{ id: stri
   const shop = nominating
     ? `Hello,\n\nReaders of ${p.name} are nominating the best of ${p.place}. If your customers like you, ask them to name you by ${day(b.nominateUntil)}:\n\n${url}\n\nThe most nominated names go on to the vote on ${day(b.voteFrom)}. Buying an ad does not change who gets there.\n\n${p.name}`
     : `Hello,\n\nYour name is on the ballot of ${b.title}. Find your category, open your name and press "Is this your business?". You get a poster for the counter and pictures to post, for free.\n\n${url}\n\n${p.name}`;
-  const fewer = `This year every vote for ${b.title} is confirmed by email, and each reader has one ballot. Repeated and bought votes fall out. So the number of votes will probably be smaller than last year. We will publish how many counted, how many did not, and why.`;
+  const fewer = `This year every vote for ${b.title} is confirmed by email, and each reader has one ballot. Repeated votes do not count, and votes that look bought are checked. So the number of votes will probably be smaller than last year. We will publish how many counted, how many did not, and why.`;
   return (
     <>
       {!b.publishedAt && <Notice>The ballot is not public yet. These links work from the moment you make it public.</Notice>}

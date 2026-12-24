@@ -25,7 +25,7 @@ export interface CountResult {
     looked: number;
     aside: number;
     /** One entry per second look: how many of each side said "yes, that was me", and whether the rest were set aside. */
-    looks: { asked: number; yes: number; othersAsked: number; othersYes: number; aside: boolean }[];
+    looks: { asked: number; yes: number; othersAsked: number; othersYes: number; aside: boolean; /** The count was finished before the time to answer was over, so the numbers mean nothing. */ early?: boolean }[];
   };
   /** First places whose voters were asked whether they had voted. `places` is how many first places there are. */
   firsts: {
@@ -34,6 +34,8 @@ export interface CountResult {
     same: number;
     fewer: number;
     unclear: number;
+    /** Asked, but the count was finished before the time to answer was over. */
+    early?: number;
     /** Names that came first and lost the votes nobody confirmed. */
     aside: number;
     voters: { asked: number; yes: number; othersAsked: number; othersYes: number };

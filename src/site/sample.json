@@ -1,9 +1,9 @@
 {
  "b": {
   "ballot": {
-   "id": "7aeca49f-5dea-44c9-a1f8-6c2d565404e1",
-   "workspaceId": "0e9fcef2-7695-4275-8cef-692d26509be1",
-   "publicationId": "7a2fac9d-ba5d-416a-ab3e-0c65405bc62b",
+   "id": "2510957f-d096-436c-9a04-cc9ef4b8b33c",
+   "workspaceId": "1041ebda-91c0-4b75-bce8-e5616393e7e9",
+   "publicationId": "2438658e-dfea-4f85-a434-40f635121c52",
    "practiceOf": null,
    "kind": "ballot",
    "slug": "best-of-quillhaven-2026",
@@ -25,30 +25,30 @@
    "nominateUntil": "2026-10-01T13:00:00.000Z",
    "voteFrom": "2026-10-05T13:00:00.000Z",
    "voteUntil": "2026-10-19T13:00:00.000Z",
-   "publishedAt": "2026-09-14T13:00:00.041Z",
-   "namesReadyAt": "2026-10-02T15:00:00.006Z",
+   "publishedAt": "2026-09-14T13:00:00.056Z",
+   "namesReadyAt": "2026-10-02T15:00:00.008Z",
    "openedAt": "2026-10-05T13:00:01.002Z",
    "closedAt": "2026-10-19T13:01:00.003Z",
    "finishedAt": "2026-10-22T14:00:00.032Z",
-   "winnersAt": "2026-10-24T13:00:00.035Z",
+   "winnersAt": "2026-10-24T13:00:00.030Z",
    "removedAt": null,
    "judgedAt": "2026-10-19T13:01:00.003Z",
    "purgedAt": null,
    "copiedFrom": null,
-   "createdAt": "2026-09-14T13:00:00.001Z"
+   "createdAt": "2026-09-14T13:00:00.002Z"
   },
   "groups": [
    {
-    "id": "6ed0e0c3-d359-4777-8897-148d0d46e706",
+    "id": "afd628b0-51f5-453c-848d-df5cf2a29923",
     "name": "Food",
     "categories": [
      {
-      "id": "72b35023-c298-46c0-a364-20af8de1bf6e",
+      "id": "fef93a28-74c3-458e-8c23-dad0a1ca793b",
       "name": "Bakery",
       "sponsor": null,
       "nominees": [
        {
-        "id": "5b4137eb-eb18-4c8b-985b-fa0c28d51bf3",
+        "id": "2daecebc-5efe-4cc9-91ca-906a1db59a62",
         "name": "Crumb & Kettle",
         "key": "crumbkettle",
         "about": "",
@@ -57,7 +57,7 @@
         "paid": false
        },
        {
-        "id": "131435e4-5298-44f8-ad11-89ad738c0536",
+        "id": "37503e4d-3748-4b4b-99c8-9caa1e2aec98",
         "name": "Halloway's",
         "key": "halloways",
         "about": "",
@@ -66,7 +66,7 @@
         "paid": false
        },
        {
-        "id": "a33c911a-228b-4936-ad6a-70e7c1febe09",
+        "id": "be97e010-3400-4397-b904-d618f6d5f8b9",
         "name": "Marigold Bread",
         "key": "marigoldbread",
         "about": "",
@@ -75,7 +75,7 @@
         "paid": false
        },
        {
-        "id": "76173e57-dc9d-4a6f-967c-6db6a7e41e24",
+        "id": "9d9776b2-7dcd-4c8f-99e1-e4487659f49e",
         "name": "The Proving Drawer",
         "key": "provingdrawer",
         "about": "",
@@ -84,7 +84,7 @@
         "paid": false
        },
        {
-        "id": "c44541be-e8c8-43c1-87b9-26520f8ba934",
+        "id": "c83f1a46-9152-4c55-a135-02720b8e8b60",
         "name": "Two Geese Bakery",
         "key": "twogeesebakery",
         "about": "",
@@ -95,12 +95,12 @@
       ]
      },
      {
-      "id": "0e188cf0-82c8-4d1a-bf0c-922fd6ba273f",
+      "id": "ef20c2b4-6b93-4c0b-adef-f4175d591f14",
       "name": "Pizza",
       "sponsor": null,
       "nominees": [
        {
-        "id": "99a153e1-5b6d-4a6d-bf33-9d28b931ad9c",
+        "id": "d8651f7d-2abd-4548-a8b7-878936c7a277",
         "name": "Little Oven",
         "key": "littleoven",
         "about": "",
@@ -109,7 +109,7 @@
         "paid": false
        },
        {
-        "id": "93767ca5-7dc2-4afc-a95b-78664838c97a",
+        "id": "366c43ba-1318-478e-aa57-1963c3448b9d",
         "name": "Nonna Vitelli",
         "key": "nonnavitelli",
         "about": "",
@@ -118,7 +118,7 @@
         "paid": false
        },
        {
-        "id": "7e9c5542-1261-4add-a48f-f334559018e7",
+        "id": "cc53b495-3543-4ad5-9685-c69057015875",
         "name": "Pie Harbor",
         "key": "pieharbor",
         "about": "",
@@ -127,7 +127,7 @@
         "paid": false
        },
        {
-        "id": "cbffacf0-ec1b-43f8-b3d0-cf3e1cf3dafc",
+        "id": "7bb20ecd-978a-464a-bad4-76ed89d8447a",
         "name": "Slate Street Pizza",
         "key": "slatestreetpizza",
         "about": "Wood fire, long dough, closed on Mondays.",
@@ -136,7 +136,7 @@
         "paid": true
        },
        {
-        "id": "52c5e148-572f-4a3b-88d4-aed39286abc6",
+        "id": "f17f1fa3-6bbc-49c4-8b80-5ba88ea95acd",
         "name": "The Brick Peel",
         "key": "brickpeel",
         "about": "",
@@ -147,12 +147,12 @@
       ]
      },
      {
-      "id": "e7321a50-ff52-427d-8573-8e30b8a3b62d",
+      "id": "451ca3e7-89bf-4579-9a75-97cf66c0dd4f",
       "name": "Breakfast",
       "sponsor": null,
       "nominees": [
        {
-        "id": "86f7bc97-795a-4961-bd88-2db297a97621",
+        "id": "acadab08-ab7a-4c12-8793-362fb770a15b",
         "name": "Biscuit Union",
         "key": "biscuitunion",
         "about": "",
@@ -161,7 +161,7 @@
         "paid": false
        },
        {
-        "id": "54ae82e7-fa3b-4dcb-b8ba-b5c9455303e0",
+        "id": "9f602a5e-7f92-4d8a-ac37-eba6743907d8",
         "name": "Fern's Diner",
         "key": "fernsdiner",
         "about": "",
@@ -170,7 +170,7 @@
         "paid": false
        },
        {
-        "id": "9c162874-0c0e-492f-bf6a-4383abe7e987",
+        "id": "be19873c-e9c3-4549-a041-0d2fcfd38ada",
         "name": "The Griddle Room",
         "key": "griddleroom",
         "about": "",
@@ -181,12 +181,12 @@
       ]
      },
      {
-      "id": "6d77533f-1b22-4332-ba27-528b3cfba0f6",
+      "id": "51553928-53ce-4f07-bad1-bd71ecf64a4e",
       "name": "Burger",
       "sponsor": null,
       "nominees": [
        {
-        "id": "942ce077-b27d-4b6c-b2df-c309603c2c6a",
+        "id": "774bfdbe-5a3b-4d2c-9c3e-54f3a0f97af4",
         "name": "Cattle & Rye",
         "key": "cattlerye",
         "about": "",
@@ -195,7 +195,7 @@
         "paid": false
        },
        {
-        "id": "e414df46-1dd7-40d1-8eae-528bb76a7ca2",
+        "id": "8f1e196a-d225-4870-b520-0cee2e9a7c5d",
         "name": "Hobart's Drive-In",
         "key": "hobartsdrivein",
         "about": "",
@@ -204,7 +204,7 @@
         "paid": false
        },
        {
-        "id": "207dc5c1-8cf0-41f1-9264-c769ebf805dd",
+        "id": "16a2b362-bbac-4fad-9c08-d8a4d00f5d6a",
         "name": "Patty's on Fourth",
         "key": "pattysonfourth",
         "about": "",
@@ -213,7 +213,7 @@
         "paid": false
        },
        {
-        "id": "8fdd3883-fad1-4e6a-9340-0a83b55677da",
+        "id": "a0ecdc27-3c28-4e77-b728-29710b234c38",
         "name": "The Low Counter",
         "key": "lowcounter",
         "about": "",
@@ -224,12 +224,12 @@
       ]
      },
      {
-      "id": "822276b7-e63f-4cbf-aeee-a67ab26c7d57",
+      "id": "faf46453-9b73-4862-a6be-b18021ac7869",
       "name": "Ice Cream",
       "sponsor": null,
       "nominees": [
        {
-        "id": "082b6495-786a-4a1a-8302-fdf0683a7b09",
+        "id": "e1aa8696-8286-47f8-86c5-98e3812a4b83",
         "name": "Dairy Lane",
         "key": "dairylane",
         "about": "",
@@ -238,7 +238,7 @@
         "paid": false
        },
        {
-        "id": "ac00e527-3cda-466a-b078-02c0223226eb",
+        "id": "df7ecc64-254d-46a8-8cab-b98914daaea0",
         "name": "The Cold Spoon",
         "key": "coldspoon",
         "about": "",
@@ -247,7 +247,7 @@
         "paid": false
        },
        {
-        "id": "0a789b3e-da0f-45cc-929a-2a4cc39db07f",
+        "id": "da08b188-0fbb-4d24-97cb-4a5b2b4ea3b2",
         "name": "Winter Garden Scoops",
         "key": "wintergardenscoops",
         "about": "",
@@ -260,16 +260,16 @@
     ]
    },
    {
-    "id": "98544c45-b2de-4093-a0a6-9ca75d4df0f9",
+    "id": "8b2c3b71-2c43-41a6-8e49-1354be191470",
     "name": "Drinks and Going Out",
     "categories": [
      {
-      "id": "527446a2-39f7-4ccc-90eb-522803c4000d",
+      "id": "8a4096f0-b8db-4b59-ad7d-4dfb9799a33b",
       "name": "Coffee Shop",
       "sponsor": null,
       "nominees": [
        {
-        "id": "405c56a8-ce50-446a-8caa-e96c600dcd4c",
+        "id": "6f9040f9-fed6-44f4-99c8-f50414959873",
         "name": "Depot Roasters",
         "key": "depotroasters",
         "about": "",
@@ -278,7 +278,7 @@
         "paid": false
        },
        {
-        "id": "a6d0f962-168b-4362-8ef0-2f05cac2315b",
+        "id": "7151c432-cc23-495e-a178-c4735f9ffe4e",
         "name": "Paper Lantern",
         "key": "paperlantern",
         "about": "",
@@ -287,7 +287,7 @@
         "paid": false
        },
        {
-        "id": "b4de2f7b-f1d6-4bf9-8482-940e5e928123",
+        "id": "85faa6ea-9ca9-4075-8785-529890f5f893",
         "name": "Quill Coffee",
         "key": "quillcoffee",
         "about": "",
@@ -296,7 +296,7 @@
         "paid": false
        },
        {
-        "id": "765f173b-3785-447b-a83c-8778eea0af27",
+        "id": "b6c7a72c-bc5e-4397-b1f1-1d24b2254a27",
         "name": "Second Cup of Morning",
         "key": "secondcupmorning",
         "about": "",
@@ -305,7 +305,7 @@
         "paid": false
        },
        {
-        "id": "3ff1f77d-1d02-4233-8552-34a71e6b03fb",
+        "id": "b0c94082-9b6a-4638-9b7b-d9621770c147",
         "name": "The Slow Drip",
         "key": "slowdrip",
         "about": "",
@@ -316,12 +316,12 @@
       ]
      },
      {
-      "id": "c1cc152c-f178-4624-808c-dea5193925d3",
+      "id": "c380ba03-4306-4d02-bf76-cb90615bc606",
       "name": "Brewery",
       "sponsor": null,
       "nominees": [
        {
-        "id": "41df741e-6c44-4de7-80c7-8ea3d2131abb",
+        "id": "39eba505-5416-45d3-8cab-9022985d30e9",
         "name": "Copper Heron",
         "key": "copperheron",
         "about": "",
@@ -330,7 +330,7 @@
         "paid": false
        },
        {
-        "id": "53a94036-a7fb-4961-aaa9-7926f3ef67a7",
+        "id": "3ac1974d-d340-4b53-8cdc-b3e54d204f2e",
         "name": "Millrace Brewing",
         "key": "millracebrewing",
         "about": "",
@@ -339,7 +339,7 @@
         "paid": false
        },
        {
-        "id": "db7360f7-4782-4db6-a190-b67e22eda62d",
+        "id": "38862db6-70d5-44e0-96e8-ff7e6f25d077",
         "name": "Tin Hat Ales",
         "key": "tinhatales",
         "about": "",
@@ -350,12 +350,12 @@
       ]
      },
      {
-      "id": "f64b87cd-83f9-49f4-8f0c-94f1b92e5bfa",
+      "id": "f29ef7a9-5b3e-4da9-ae90-b141c001d288",
       "name": "Live Music Venue",
       "sponsor": null,
       "nominees": [
        {
-        "id": "694a99d5-7013-4afc-9cdb-491ec9c9edbe",
+        "id": "24789d9a-3b39-40b9-8563-a52fb95792a6",
         "name": "Back Porch Stage",
         "key": "backporchstage",
         "about": "",
@@ -364,7 +364,7 @@
         "paid": false
        },
        {
-        "id": "731c0efa-f6f8-4335-9d23-b2d2bdd95a4a",
+        "id": "e30aa444-894a-4d0d-856e-173ffb2dc9ec",
         "name": "Station Hall",
         "key": "stationhall",
         "about": "",
@@ -373,7 +373,7 @@
         "paid": false
        },
        {
-        "id": "42e3f65c-f7b3-4cf0-83be-4a9729af497c",
+        "id": "12f360b9-04ae-4e8a-9149-a6ec10b70748",
         "name": "The Velvet Barn",
         "key": "velvetbarn",
         "about": "",
@@ -386,16 +386,16 @@
     ]
    },
    {
-    "id": "caea2600-bb92-4bdb-9c9c-aed419b2ac81",
+    "id": "472f2e9f-f82b-4e7c-990f-8c421248baf8",
     "name": "Shopping",
     "categories": [
      {
-      "id": "522f5871-ad87-4ea3-9199-237dd8bd46bf",
+      "id": "f3600dfc-7f7e-4c28-a72f-264f3df1b399",
       "name": "Bookstore",
       "sponsor": null,
       "nominees": [
        {
-        "id": "e3709729-3096-471a-b4c8-891c7dd6966d",
+        "id": "0b529c27-c2f3-4d99-864d-6aaee6b59810",
         "name": "Dog-Eared Books",
         "key": "dogearedbooks",
         "about": "",
@@ -404,7 +404,7 @@
         "paid": false
        },
        {
-        "id": "5835ab1a-e2a6-4d78-9d6c-e2e0e95901a7",
+        "id": "0e8e0da1-5917-4075-a67f-bbbb9f31170a",
         "name": "Folio & Son",
         "key": "folioson",
         "about": "",
@@ -413,7 +413,7 @@
         "paid": false
        },
        {
-        "id": "b012e8b5-3af9-4982-b2b1-c65cc239bc6e",
+        "id": "6128cff4-0554-4949-a5e3-8e162d035d03",
         "name": "The Reading Lamp",
         "key": "readinglamp",
         "about": "",
@@ -424,12 +424,12 @@
       ]
      },
      {
-      "id": "6a8b5eed-a4be-4f08-8a84-ef81e9c0b8e8",
+      "id": "0fa72ca7-cddd-4c6b-9eb8-61d5bb2312ff",
       "name": "Florist",
       "sponsor": null,
       "nominees": [
        {
-        "id": "2d895541-be9c-42d3-862e-fdc1d2ec4ace",
+        "id": "975062ab-70de-4bd0-9555-b7ef19450f25",
         "name": "Bloom Yard",
         "key": "bloomyard",
         "about": "",
@@ -438,7 +438,7 @@
         "paid": false
        },
        {
-        "id": "a7d47bf1-a31b-46e1-8388-eaa9ec6d913a",
+        "id": "533fa92e-b8fd-4d6e-a368-1ebc0c3a62df",
         "name": "Petal Post",
         "key": "petalpost",
         "about": "",
@@ -447,7 +447,7 @@
         "paid": false
        },
        {
-        "id": "da3c5239-00e2-4960-ab4e-0122f3b5d70c",
+        "id": "4777ce38-2573-48f1-89e1-70296e1bb906",
         "name": "Stem & Thistle",
         "key": "stemthistle",
         "about": "",
@@ -456,7 +456,7 @@
         "paid": false
        },
        {
-        "id": "2d6ee191-4e06-4ca1-913b-eded59b2fd80",
+        "id": "acd01d4a-1cbc-42ae-9db4-c5c48a228f0a",
         "name": "Wren's Flowers",
         "key": "wrensflowers",
         "about": "Bouquets by the armful. Free delivery in town.",
@@ -467,12 +467,12 @@
       ]
      },
      {
-      "id": "eb9f4d87-bcf8-420a-8152-3c2592118f41",
+      "id": "6cffa512-0e2f-4440-846f-3c29c39ed05b",
       "name": "Hardware Store",
       "sponsor": null,
       "nominees": [
        {
-        "id": "c2898dd6-5a63-4ebe-baa3-589285ce8778",
+        "id": "17492f38-61d2-4fee-a488-3b6cbc146c11",
         "name": "Ostrander Hardware",
         "key": "ostranderhardware",
         "about": "",
@@ -481,7 +481,7 @@
         "paid": false
        },
        {
-        "id": "c766276f-3811-4161-9106-f984d5c707b1",
+        "id": "ed8ec339-455a-48bb-9075-1f1505a99956",
         "name": "Quillhaven Supply",
         "key": "quillhavensupply",
         "about": "",
@@ -490,7 +490,7 @@
         "paid": false
        },
        {
-        "id": "3d0af10c-234d-4aad-b000-62aeba647221",
+        "id": "d7b6e040-088d-463b-bde1-0cf473c7d86a",
         "name": "The Nail Bin",
         "key": "nailbin",
         "about": "",
@@ -501,12 +501,12 @@
       ]
      },
      {
-      "id": "310b8564-1053-46dc-a083-fb7d9e1ff65e",
+      "id": "d2b31726-acb3-48fe-af3f-9b5628d2f76e",
       "name": "Gift Shop",
       "sponsor": null,
       "nominees": [
        {
-        "id": "681bc975-b9bc-495b-9cae-4c4079a23bbc",
+        "id": "1c2e59fd-7fd5-4e65-b356-f67ef32cf4d5",
         "name": "Bluebird & Twine",
         "key": "bluebirdtwine",
         "about": "",
@@ -515,7 +515,7 @@
         "paid": false
        },
        {
-        "id": "1b8630eb-d534-465e-96db-732cc0deced5",
+        "id": "7dd0ba69-ac22-48f5-bfff-98bae7bf7cc1",
         "name": "Parcel & Post",
         "key": "parcelpost",
         "about": "",
@@ -524,7 +524,7 @@
         "paid": false
        },
        {
-        "id": "099c5978-62e0-4211-ab19-b6aaf4057472",
+        "id": "c619b2c0-7a7f-4f28-91f2-cf2107ea6d9c",
         "name": "Tansy Lane",
         "key": "tansylane",
         "about": "",
@@ -533,7 +533,7 @@
         "paid": false
        },
        {
-        "id": "6a973917-b394-4820-9419-52df01a7048e",
+        "id": "71399bbe-86ab-48e0-b7b1-04317bfcc633",
         "name": "The Curio Shelf",
         "key": "curioshelf",
         "about": "",
@@ -544,12 +544,12 @@
       ]
      },
      {
-      "id": "fb2f4663-8b89-4ca3-8f66-dfcc1d9dbd61",
+      "id": "3c028e37-19d0-451f-b6c3-58164cc25edd",
       "name": "Thrift Store",
       "sponsor": null,
       "nominees": [
        {
-        "id": "7f7cecf2-359f-4591-b56c-cf1ae6832aa7",
+        "id": "1c8d3404-d424-41f7-94db-780bb292ecb3",
         "name": "Attic Finds",
         "key": "atticfinds",
         "about": "",
@@ -558,7 +558,7 @@
         "paid": false
        },
        {
-        "id": "624d23cb-96b8-48ba-b9f5-5ef23cc7d951",
+        "id": "10cb7b94-b7c6-4d92-99b9-2e701653b5ff",
         "name": "Second Story",
         "key": "secondstory",
         "about": "",
@@ -567,7 +567,7 @@
         "paid": false
        },
        {
-        "id": "e1ad90a0-6d6c-4f13-8f0c-6e3bb322dcbc",
+        "id": "8c769da5-1be0-4e5a-a467-bce1ed7a4904",
         "name": "The Kind Closet",
         "key": "kindcloset",
         "about": "",
@@ -580,16 +580,16 @@
     ]
    },
    {
-    "id": "024d4c32-7ead-4919-8303-1eacc8e5be52",
+    "id": "8f1f93c5-1664-467d-9972-3f902ffb1e54",
     "name": "Home and Services",
     "categories": [
      {
-      "id": "5a11d098-f7c8-4bfd-9dbb-8b06afd2bbfb",
+      "id": "575e9e82-25f8-4f91-8e52-034b9582ad86",
       "name": "Plumber",
       "sponsor": null,
       "nominees": [
        {
-        "id": "5d534a6d-f906-4b39-93c1-4d8eff43d6d3",
+        "id": "03d0251b-72bd-4c56-993a-5f1dafee1ffd",
         "name": "Clearwater & Sons",
         "key": "clearwatersons",
         "about": "",
@@ -598,7 +598,7 @@
         "paid": false
        },
        {
-        "id": "602747b3-3dd5-4073-a360-f9b1053cbe26",
+        "id": "981e0f18-5233-45fa-b5a3-ae150047097a",
         "name": "Dunmore Plumbing",
         "key": "dunmoreplumbing",
         "about": "",
@@ -607,7 +607,7 @@
         "paid": false
        },
        {
-        "id": "801e4966-078c-43f0-9e0a-5ec7b4956465",
+        "id": "7d2d8c73-a0fd-4c33-b015-c6160f69cb2b",
         "name": "Pipe Dream Plumbing",
         "key": "pipedreamplumbing",
         "about": "",
@@ -616,7 +616,7 @@
         "paid": false
        },
        {
-        "id": "9d3480db-1a38-4a35-adb3-58248072e22e",
+        "id": "c8eea09e-448e-47de-851b-98155422a891",
         "name": "Rivet Plumbing",
         "key": "rivetplumbing",
         "about": "",
@@ -627,12 +627,12 @@
       ]
      },
      {
-      "id": "63d3e10d-8cad-4e7a-8d19-5df9aa31791e",
+      "id": "bb7038a4-d634-4065-9372-ab79bb83b7c7",
       "name": "Electrician",
       "sponsor": null,
       "nominees": [
        {
-        "id": "ac42f0c6-c6b4-421f-b3a1-94d92f8c9c53",
+        "id": "c8311370-8939-4168-ac7a-06a1e567be52",
         "name": "Bright Line Electric",
         "key": "brightlineelectric",
         "about": "",
@@ -641,7 +641,7 @@
         "paid": false
        },
        {
-        "id": "d7ad5f62-d607-429c-ac34-67ad7c876591",
+        "id": "1760cf84-ecd6-433b-939f-c21f8b27eec7",
         "name": "Kestrel Electric",
         "key": "kestrelelectric",
         "about": "",
@@ -650,7 +650,7 @@
         "paid": false
        },
        {
-        "id": "f6229c9b-0e77-4ba9-8ed3-6dc32e2172fb",
+        "id": "6ea2e8fc-a5fb-4934-b221-1d921812b4dc",
         "name": "Volta Home",
         "key": "voltahome",
         "about": "",
@@ -661,12 +661,12 @@
       ]
      },
      {
-      "id": "415961d7-23dd-42d1-b33d-dad5d34bbbde",
+      "id": "195f5420-7aab-49de-a3b1-9d364188a52b",
       "name": "Auto Repair",
       "sponsor": null,
       "nominees": [
        {
-        "id": "fad880fa-e446-46f3-a862-ca8bb889486c",
+        "id": "970cbe6a-3163-42aa-aca3-a2bd22b9f91e",
         "name": "Fifth Gear Garage",
         "key": "fifthgeargarage",
         "about": "",
@@ -675,7 +675,7 @@
         "paid": false
        },
        {
-        "id": "eab05650-894b-4be3-9606-f072e40afad9",
+        "id": "e78937b2-e998-4928-a42b-40848bff7ec6",
         "name": "Garrity Auto",
         "key": "garrityauto",
         "about": "",
@@ -684,7 +684,7 @@
         "paid": false
        },
        {
-        "id": "f5f3a5e4-ad70-4793-8893-09981450d758",
+        "id": "68b9e9ca-8015-4251-aeb3-aafa9ad0a60f",
         "name": "Honest Wrench",
         "key": "honestwrench",
         "about": "",
@@ -693,7 +693,7 @@
         "paid": false
        },
        {
-        "id": "330eb4c0-b191-4510-8995-9f60c39ce539",
+        "id": "8e06d43a-884e-464b-b50f-7fcc5f148809",
         "name": "Lakeside Motors",
         "key": "lakesidemotors",
         "about": "",
@@ -704,12 +704,12 @@
       ]
      },
      {
-      "id": "fb989387-671f-4a64-8e98-ec2fc8884eed",
+      "id": "3e9d4560-bc9e-4f9f-ab1e-8e92dcd0a768",
       "name": "Real Estate Agent",
       "sponsor": null,
       "nominees": [
        {
-        "id": "e3d2e681-5a6a-4f52-9924-4047137ea21a",
+        "id": "b122caca-c87b-49c6-86c3-d0cc8f3a5327",
         "name": "Dev Ransome",
         "key": "devransome",
         "about": "",
@@ -718,7 +718,7 @@
         "paid": false
        },
        {
-        "id": "1636cb80-d7f4-478e-a42f-cb714513d0fa",
+        "id": "e48823ed-6de1-48d4-8f3b-7568de70cfdc",
         "name": "June Applewhite",
         "key": "juneapplewhite",
         "about": "",
@@ -727,7 +727,7 @@
         "paid": false
        },
        {
-        "id": "9de75f51-9435-46ee-b4c8-ffded14c5d4f",
+        "id": "1ecf5a7c-996b-41fb-908d-bdd6ecd0723d",
         "name": "Marcus Teel",
         "key": "marcusteel",
         "about": "",
@@ -736,7 +736,7 @@
         "paid": false
        },
        {
-        "id": "2d58fe25-fe22-4ebf-ae51-aa3f7e27ee83",
+        "id": "92e31edc-020a-4ba1-b1b3-6fd1e29c6ce8",
         "name": "Pilar Ostrow",
         "key": "pilarostrow",
         "about": "",
@@ -747,12 +747,12 @@
       ]
      },
      {
-      "id": "13046eb9-9cf7-4090-bed3-689bc3e6631e",
+      "id": "5e69a80a-ec95-42d3-be35-93268e5c6301",
       "name": "Hair Salon",
       "sponsor": null,
       "nominees": [
        {
-        "id": "c5718225-9251-45de-9f2c-bfbac2d60e34",
+        "id": "dd09933a-3749-452c-80c6-39763df31420",
         "name": "Nettle & Co.",
         "key": "nettle",
         "about": "",
@@ -761,7 +761,7 @@
         "paid": false
        },
        {
-        "id": "ceda653b-2839-48ae-b8b5-afd63f063a81",
+        "id": "920cf1f6-7ee4-4590-be27-6aabc1b98a7c",
         "name": "Shear Folly",
         "key": "shearfolly",
         "about": "",
@@ -770,7 +770,7 @@
         "paid": false
        },
        {
-        "id": "d8a06d26-d133-4ec0-a4f2-dc84f2a43064",
+        "id": "e2c0826f-cb08-4beb-a128-d7572410d29e",
         "name": "Studio Wick",
         "key": "studiowick",
         "about": "",
@@ -779,7 +779,7 @@
         "paid": false
        },
        {
-        "id": "a7eeaddb-e58c-4eec-85a6-150871d50c6f",
+        "id": "9118b19c-da96-41fc-b86a-e2e1795ae8c9",
         "name": "The Comb Room",
         "key": "combroom",
         "about": "",
@@ -792,16 +792,16 @@
     ]
    },
    {
-    "id": "da8ac195-c9ea-46f7-a616-b4decd2c6c71",
+    "id": "1fd16803-5a04-48e8-8fa0-7d37019eb697",
     "name": "Health and Family",
     "categories": [
      {
-      "id": "0d88f969-256b-4484-811f-2fc25219b246",
+      "id": "6391a6f2-29d4-48e2-bfbe-dc902b747048",
       "name": "Dentist",
       "sponsor": null,
       "nominees": [
        {
-        "id": "49fdd3a6-9741-4783-98a9-351ec882de12",
+        "id": "bfd45aae-e74b-4c2d-bcf1-02e2542dbcd1",
         "name": "Dr. Imani Frost",
         "key": "drimanifrost",
         "about": "",
@@ -810,7 +810,7 @@
         "paid": false
        },
        {
-        "id": "59fb1e7e-31d3-4fd3-babc-7445457314e8",
+        "id": "ea4717a6-b7b7-4375-abbd-4c5eeaf37054",
         "name": "Orchard Dental",
         "key": "orcharddental",
         "about": "",
@@ -819,7 +819,7 @@
         "paid": false
        },
        {
-        "id": "fc1100a8-5148-484b-bae7-8a0d1c632d91",
+        "id": "6e7152b6-aed2-4780-b151-320d3aa529c1",
         "name": "Smile House",
         "key": "smilehouse",
         "about": "",
@@ -830,12 +830,12 @@
       ]
      },
      {
-      "id": "9ea2f332-3288-4821-b690-4200498a7901",
+      "id": "caa657c1-ec44-4b82-9089-7effd436afb3",
       "name": "Veterinarian",
       "sponsor": null,
       "nominees": [
        {
-        "id": "5e0b44ba-dd59-431e-a1c9-f6f2b530f09a",
+        "id": "915fcc86-c035-491d-9aae-3cd7f05be2ad",
         "name": "Barn Owl Vets",
         "key": "barnowlvets",
         "about": "",
@@ -844,7 +844,7 @@
         "paid": false
        },
        {
-        "id": "876c7851-ff2e-4bad-8ce0-fbf3c1f03713",
+        "id": "9b63b6c1-8c9e-4f1a-90ae-74c2c1f5647e",
         "name": "Paws on Pine",
         "key": "pawsonpine",
         "about": "",
@@ -853,7 +853,7 @@
         "paid": false
        },
        {
-        "id": "788ca6c3-024c-4a96-a00f-aa07d239ff81",
+        "id": "99fcebb0-1a35-4a3f-943c-22c6ca9917e7",
         "name": "Quillhaven Animal Clinic",
         "key": "quillhavenanimalclinic",
         "about": "",
@@ -864,12 +864,12 @@
       ]
      },
      {
-      "id": "604dfcfb-fc8c-4eed-a7f1-36b325edd2e3",
+      "id": "f197f82d-e254-445b-bd07-097df21298c6",
       "name": "Gym",
       "sponsor": null,
       "nominees": [
        {
-        "id": "b37feaf8-5bf5-4ae9-b3d9-8e43d3ddc6eb",
+        "id": "18dfb1d8-fee0-4c6e-9607-8e1f790d3d31",
         "name": "Iron Pantry",
         "key": "ironpantry",
         "about": "",
@@ -878,7 +878,7 @@
         "paid": false
        },
        {
-        "id": "0c66441d-a781-41aa-9717-c3ce17412f25",
+        "id": "a70a1969-88b2-455b-8f46-4091176568a7",
         "name": "North End Fitness",
         "key": "northendfitness",
         "about": "",
@@ -887,7 +887,7 @@
         "paid": false
        },
        {
-        "id": "03e5214d-0ac4-4287-bf68-a84899e5857a",
+        "id": "df823548-b671-42a1-8b6c-31170c5bca87",
         "name": "The Yard Gym",
         "key": "yardgym",
         "about": "",
@@ -898,12 +898,12 @@
       ]
      },
      {
-      "id": "553d7d0e-0389-4aea-98d4-b361175f703a",
+      "id": "c413b71f-4bf7-44be-b7c6-2b2814e8ac5b",
       "name": "Dance Studio",
       "sponsor": null,
       "nominees": [
        {
-        "id": "46f08c1d-4a72-4aab-a3d3-1a304cf21be7",
+        "id": "8eaed762-5e82-44ad-8a2f-71b6ac2cac76",
         "name": "Pointe & Plie",
         "key": "pointeplie",
         "about": "",
@@ -912,7 +912,7 @@
         "paid": false
        },
        {
-        "id": "ac216905-fbd7-4e32-8ce8-298966c5a632",
+        "id": "9619caba-d2c7-48f2-8ba1-dd98ec27f1a4",
         "name": "Studio Sway",
         "key": "studiosway",
         "about": "",
@@ -921,7 +921,7 @@
         "paid": false
        },
        {
-        "id": "5836edde-6674-4bc1-ac19-63216167cd67",
+        "id": "07bd3c09-3571-4cf5-b2bc-cee24d8df45e",
         "name": "The Tap Room",
         "key": "taproom",
         "about": "",
@@ -934,16 +934,16 @@
     ]
    },
    {
-    "id": "e6ca5965-f37c-4e47-867e-ee184233b97d",
+    "id": "857b3309-747e-4595-89e2-023a66356e9b",
     "name": "Life in Town",
     "categories": [
      {
-      "id": "78605f67-c512-4e2a-a65b-192da3aa51f7",
+      "id": "c8acbf95-6fed-4059-aaf3-f58cb7d755b8",
       "name": "Annual Event",
       "sponsor": null,
       "nominees": [
        {
-        "id": "5bd83683-2e97-4a13-8ccd-b3461789a347",
+        "id": "61f5eabe-7e90-4459-838f-95ede2ca0123",
         "name": "Lantern Walk",
         "key": "lanternwalk",
         "about": "",
@@ -952,7 +952,7 @@
         "paid": false
        },
        {
-        "id": "a1723f8a-99e5-4a4e-abb1-6ff78aa70a60",
+        "id": "c94473e0-3c0a-461c-b668-ce5d15599de1",
         "name": "River Days",
         "key": "riverdays",
         "about": "",
@@ -961,7 +961,7 @@
         "paid": false
        },
        {
-        "id": "d4b08428-a615-469b-ac50-1efb44742e53",
+        "id": "ddbc49be-1d74-45fb-955b-a92acfdce8ca",
         "name": "The Pumpkin Regatta",
         "key": "pumpkinregatta",
         "about": "",
@@ -970,7 +970,7 @@
         "paid": false
        },
        {
-        "id": "f9774a2f-3aff-482b-ad3f-3946753ece45",
+        "id": "15f7a755-82fe-4d19-a63a-05dbd1181fb2",
         "name": "Winter Market",
         "key": "wintermarket",
         "about": "",
@@ -981,7 +981,7 @@
       ]
      },
      {
-      "id": "b8b48fc9-0677-482d-97f5-75ca6e38c412",
+      "id": "f88eca68-77a7-4026-befc-b36eedccfccb",
       "name": "Teacher",
       "sponsor": {
        "name": "Folio & Son",
@@ -990,7 +990,7 @@
       },
       "nominees": [
        {
-        "id": "f489b1fc-a7c4-4045-a400-c5370d228ebc",
+        "id": "dc8ea890-2b84-4759-a37c-4f1b5736a70b",
         "name": "Coach Delgado",
         "key": "coachdelgado",
         "about": "",
@@ -999,7 +999,7 @@
         "paid": false
        },
        {
-        "id": "47283d61-d4ba-4a19-aa20-5875e0e53462",
+        "id": "9bf00f23-85e1-44f7-a4b6-a6f017e80465",
         "name": "Mr. Lindqvist, Band",
         "key": "mrlindqvistband",
         "about": "",
@@ -1008,7 +1008,7 @@
         "paid": false
        },
        {
-        "id": "9415ec2a-979b-4497-8d1a-b8a336a7d298",
+        "id": "e42ee2cd-6a43-48cb-b84e-e77a650156db",
         "name": "Mrs. Okafor, Kindergarten",
         "key": "mrsokaforkindergarten",
         "about": "",
@@ -1017,7 +1017,7 @@
         "paid": false
        },
        {
-        "id": "185fd196-2498-495e-8eb6-02ad786b3086",
+        "id": "3938df6b-aa55-4e07-932e-fd63c02de3ba",
         "name": "Ms. Abara, Room 12",
         "key": "msabararoom12",
         "about": "",
@@ -1032,8 +1032,8 @@
   ],
   "sponsors": [],
   "publication": {
-   "id": "7a2fac9d-ba5d-416a-ab3e-0c65405bc62b",
-   "workspaceId": "0e9fcef2-7695-4275-8cef-692d26509be1",
+   "id": "2438658e-dfea-4f85-a434-40f635121c52",
+   "workspaceId": "1041ebda-91c0-4b75-bce8-e5616393e7e9",
    "slug": "the-quillhaven-courier",
    "name": "The Quillhaven Courier",
    "place": "Quillhaven",
@@ -1045,7 +1045,7 @@
    "website": null,
    "replyTo": null,
    "stripeSecret": null,
-   "createdAt": "2025-08-27T13:00:02.061Z"
+   "createdAt": "2025-08-27T13:00:02.437Z"
   },
   "free": false
  },
@@ -1079,7 +1079,7 @@
    "aside": 0
   },
   "result": {
-   "seal": "ca393329bba09b32d3d69cf460a41d0dc8e6c45f379889c2db4430a234a4c5e0",
+   "seal": "3fb00f71b2806d92bf5cd81aef7c213545cea1958cb9f2098410d59d746266df",
    "money": {
     "near": 0,
     "bought": 1,
@@ -1099,7 +1099,7 @@
       "yes": 11,
       "aside": false,
       "asked": 28,
-      "othersYes": 8,
+      "othersYes": 12,
       "othersAsked": 28
      }
     ],
@@ -1121,13 +1121,14 @@
     "same": 24,
     "aside": 0,
     "asked": 24,
+    "early": 0,
     "fewer": 0,
     "places": 24,
     "voters": {
-     "yes": 1345,
+     "yes": 1337,
      "asked": 3600,
-     "othersYes": 1398,
-     "othersAsked": 3599
+     "othersYes": 1698,
+     "othersAsked": 4219
     },
     "unclear": 0
    },
@@ -1152,7 +1153,7 @@
    },
    "categories": [
     {
-     "id": "72b35023-c298-46c0-a364-20af8de1bf6e",
+     "id": "fef93a28-74c3-458e-8c23-dad0a1ca793b",
      "votes": 594,
      "removed": 0,
      "winners": [
@@ -1161,26 +1162,26 @@
        "paper": 0,
        "place": 1,
        "votes": 293,
-       "nomineeId": "76173e57-dc9d-4a6f-967c-6db6a7e41e24"
+       "nomineeId": "9d9776b2-7dcd-4c8f-99e1-e4487659f49e"
       },
       {
        "name": "Marigold Bread",
        "paper": 0,
        "place": 2,
        "votes": 172,
-       "nomineeId": "a33c911a-228b-4936-ad6a-70e7c1febe09"
+       "nomineeId": "be97e010-3400-4397-b904-d618f6d5f8b9"
       },
       {
        "name": "Crumb & Kettle",
        "paper": 0,
        "place": 3,
        "votes": 59,
-       "nomineeId": "5b4137eb-eb18-4c8b-985b-fa0c28d51bf3"
+       "nomineeId": "2daecebc-5efe-4cc9-91ca-906a1db59a62"
       }
      ]
     },
     {
-     "id": "0e188cf0-82c8-4d1a-bf0c-922fd6ba273f",
+     "id": "ef20c2b4-6b93-4c0b-adef-f4175d591f14",
      "votes": 560,
      "removed": 0,
      "winners": [
@@ -1189,26 +1190,26 @@
        "paper": 0,
        "place": 1,
        "votes": 167,
-       "nomineeId": "52c5e148-572f-4a3b-88d4-aed39286abc6"
+       "nomineeId": "f17f1fa3-6bbc-49c4-8b80-5ba88ea95acd"
       },
       {
        "name": "Pie Harbor",
        "paper": 0,
        "place": 2,
        "votes": 140,
-       "nomineeId": "7e9c5542-1261-4add-a48f-f334559018e7"
+       "nomineeId": "cc53b495-3543-4ad5-9685-c69057015875"
       },
       {
        "name": "Nonna Vitelli",
        "paper": 0,
        "place": 3,
        "votes": 129,
-       "nomineeId": "93767ca5-7dc2-4afc-a95b-78664838c97a"
+       "nomineeId": "366c43ba-1318-478e-aa57-1963c3448b9d"
       }
      ]
     },
     {
-     "id": "e7321a50-ff52-427d-8573-8e30b8a3b62d",
+     "id": "451ca3e7-89bf-4579-9a75-97cf66c0dd4f",
      "votes": 665,
      "removed": 0,
      "winners": [
@@ -1217,26 +1218,26 @@
        "paper": 0,
        "place": 1,
        "votes": 481,
-       "nomineeId": "54ae82e7-fa3b-4dcb-b8ba-b5c9455303e0"
+       "nomineeId": "9f602a5e-7f92-4d8a-ac37-eba6743907d8"
       },
       {
        "name": "The Griddle Room",
        "paper": 0,
        "place": 2,
        "votes": 128,
-       "nomineeId": "9c162874-0c0e-492f-bf6a-4383abe7e987"
+       "nomineeId": "be19873c-e9c3-4549-a041-0d2fcfd38ada"
       },
       {
        "name": "Biscuit Union",
        "paper": 0,
        "place": 3,
        "votes": 56,
-       "nomineeId": "86f7bc97-795a-4961-bd88-2db297a97621"
+       "nomineeId": "acadab08-ab7a-4c12-8793-362fb770a15b"
       }
      ]
     },
     {
-     "id": "6d77533f-1b22-4332-ba27-528b3cfba0f6",
+     "id": "51553928-53ce-4f07-bad1-bd71ecf64a4e",
      "votes": 554,
      "removed": 0,
      "winners": [
@@ -1245,26 +1246,26 @@
        "paper": 0,
        "place": 1,
        "votes": 169,
-       "nomineeId": "e414df46-1dd7-40d1-8eae-528bb76a7ca2"
+       "nomineeId": "8f1e196a-d225-4870-b520-0cee2e9a7c5d"
       },
       {
        "name": "Patty's on Fourth",
        "paper": 0,
        "place": 2,
        "votes": 167,
-       "nomineeId": "207dc5c1-8cf0-41f1-9264-c769ebf805dd"
+       "nomineeId": "16a2b362-bbac-4fad-9c08-d8a4d00f5d6a"
       },
       {
        "name": "Cattle & Rye",
        "paper": 0,
        "place": 3,
        "votes": 116,
-       "nomineeId": "942ce077-b27d-4b6c-b2df-c309603c2c6a"
+       "nomineeId": "774bfdbe-5a3b-4d2c-9c3e-54f3a0f97af4"
       }
      ]
     },
     {
-     "id": "822276b7-e63f-4cbf-aeee-a67ab26c7d57",
+     "id": "faf46453-9b73-4862-a6be-b18021ac7869",
      "votes": 535,
      "removed": 0,
      "winners": [
@@ -1273,26 +1274,26 @@
        "paper": 0,
        "place": 1,
        "votes": 275,
-       "nomineeId": "ac00e527-3cda-466a-b078-02c0223226eb"
+       "nomineeId": "df7ecc64-254d-46a8-8cab-b98914daaea0"
       },
       {
        "name": "Dairy Lane",
        "paper": 0,
        "place": 2,
        "votes": 199,
-       "nomineeId": "082b6495-786a-4a1a-8302-fdf0683a7b09"
+       "nomineeId": "e1aa8696-8286-47f8-86c5-98e3812a4b83"
       },
       {
        "name": "Winter Garden Scoops",
        "paper": 0,
        "place": 3,
        "votes": 61,
-       "nomineeId": "0a789b3e-da0f-45cc-929a-2a4cc39db07f"
+       "nomineeId": "da08b188-0fbb-4d24-97cb-4a5b2b4ea3b2"
       }
      ]
     },
     {
-     "id": "527446a2-39f7-4ccc-90eb-522803c4000d",
+     "id": "8a4096f0-b8db-4b59-ad7d-4dfb9799a33b",
      "votes": 556,
      "removed": 0,
      "winners": [
@@ -1301,26 +1302,26 @@
        "paper": 0,
        "place": 1,
        "votes": 235,
-       "nomineeId": "a6d0f962-168b-4362-8ef0-2f05cac2315b"
+       "nomineeId": "7151c432-cc23-495e-a178-c4735f9ffe4e"
       },
       {
        "name": "Second Cup of Morning",
        "paper": 0,
        "place": 2,
        "votes": 103,
-       "nomineeId": "765f173b-3785-447b-a83c-8778eea0af27"
+       "nomineeId": "b6c7a72c-bc5e-4397-b1f1-1d24b2254a27"
       },
       {
        "name": "Quill Coffee",
        "paper": 0,
        "place": 3,
        "votes": 85,
-       "nomineeId": "b4de2f7b-f1d6-4bf9-8482-940e5e928123"
+       "nomineeId": "85faa6ea-9ca9-4075-8785-529890f5f893"
       }
      ]
     },
     {
-     "id": "c1cc152c-f178-4624-808c-dea5193925d3",
+     "id": "c380ba03-4306-4d02-bf76-cb90615bc606",
      "votes": 596,
      "removed": 0,
      "winners": [
@@ -1329,26 +1330,26 @@
        "paper": 0,
        "place": 1,
        "votes": 355,
-       "nomineeId": "53a94036-a7fb-4961-aaa9-7926f3ef67a7"
+       "nomineeId": "3ac1974d-d340-4b53-8cdc-b3e54d204f2e"
       },
       {
        "name": "Copper Heron",
        "paper": 0,
        "place": 2,
        "votes": 155,
-       "nomineeId": "41df741e-6c44-4de7-80c7-8ea3d2131abb"
+       "nomineeId": "39eba505-5416-45d3-8cab-9022985d30e9"
       },
       {
        "name": "Tin Hat Ales",
        "paper": 0,
        "place": 3,
        "votes": 86,
-       "nomineeId": "db7360f7-4782-4db6-a190-b67e22eda62d"
+       "nomineeId": "38862db6-70d5-44e0-96e8-ff7e6f25d077"
       }
      ]
     },
     {
-     "id": "f64b87cd-83f9-49f4-8f0c-94f1b92e5bfa",
+     "id": "f29ef7a9-5b3e-4da9-ae90-b141c001d288",
      "votes": 563,
      "removed": 0,
      "winners": [
@@ -1357,26 +1358,26 @@
        "paper": 0,
        "place": 1,
        "votes": 215,
-       "nomineeId": "731c0efa-f6f8-4335-9d23-b2d2bdd95a4a"
+       "nomineeId": "e30aa444-894a-4d0d-856e-173ffb2dc9ec"
       },
       {
        "name": "The Velvet Barn",
        "paper": 0,
        "place": 2,
        "votes": 202,
-       "nomineeId": "42e3f65c-f7b3-4cf0-83be-4a9729af497c"
+       "nomineeId": "12f360b9-04ae-4e8a-9149-a6ec10b70748"
       },
       {
        "name": "Back Porch Stage",
        "paper": 0,
        "place": 3,
        "votes": 146,
-       "nomineeId": "694a99d5-7013-4afc-9cdb-491ec9c9edbe"
+       "nomineeId": "24789d9a-3b39-40b9-8563-a52fb95792a6"
       }
      ]
     },
     {
-     "id": "522f5871-ad87-4ea3-9199-237dd8bd46bf",
+     "id": "f3600dfc-7f7e-4c28-a72f-264f3df1b399",
      "votes": 560,
      "removed": 0,
      "winners": [
@@ -1385,26 +1386,26 @@
        "paper": 0,
        "place": 1,
        "votes": 245,
-       "nomineeId": "5835ab1a-e2a6-4d78-9d6c-e2e0e95901a7"
+       "nomineeId": "0e8e0da1-5917-4075-a67f-bbbb9f31170a"
       },
       {
        "name": "The Reading Lamp",
        "paper": 0,
        "place": 2,
        "votes": 243,
-       "nomineeId": "b012e8b5-3af9-4982-b2b1-c65cc239bc6e"
+       "nomineeId": "6128cff4-0554-4949-a5e3-8e162d035d03"
       },
       {
        "name": "Dog-Eared Books",
        "paper": 0,
        "place": 3,
        "votes": 72,
-       "nomineeId": "e3709729-3096-471a-b4c8-891c7dd6966d"
+       "nomineeId": "0b529c27-c2f3-4d99-864d-6aaee6b59810"
       }
      ]
     },
     {
-     "id": "6a8b5eed-a4be-4f08-8a84-ef81e9c0b8e8",
+     "id": "0fa72ca7-cddd-4c6b-9eb8-61d5bb2312ff",
      "votes": 580,
      "removed": 0,
      "winners": [
@@ -1413,26 +1414,26 @@
        "paper": 0,
        "place": 1,
        "votes": 224,
-       "nomineeId": "a7d47bf1-a31b-46e1-8388-eaa9ec6d913a"
+       "nomineeId": "533fa92e-b8fd-4d6e-a368-1ebc0c3a62df"
       },
       {
        "name": "Stem & Thistle",
        "paper": 0,
        "place": 2,
        "votes": 144,
-       "nomineeId": "da3c5239-00e2-4960-ab4e-0122f3b5d70c"
+       "nomineeId": "4777ce38-2573-48f1-89e1-70296e1bb906"
       },
       {
        "name": "Bloom Yard",
        "paper": 0,
        "place": 3,
        "votes": 113,
-       "nomineeId": "2d895541-be9c-42d3-862e-fdc1d2ec4ace"
+       "nomineeId": "975062ab-70de-4bd0-9555-b7ef19450f25"
       }
      ]
     },
     {
-     "id": "eb9f4d87-bcf8-420a-8152-3c2592118f41",
+     "id": "6cffa512-0e2f-4440-846f-3c29c39ed05b",
      "votes": 576,
      "removed": 0,
      "winners": [
@@ -1441,26 +1442,26 @@
        "paper": 0,
        "place": 1,
        "votes": 340,
-       "nomineeId": "c766276f-3811-4161-9106-f984d5c707b1"
+       "nomineeId": "ed8ec339-455a-48bb-9075-1f1505a99956"
       },
       {
        "name": "Ostrander Hardware",
        "paper": 0,
        "place": 2,
        "votes": 169,
-       "nomineeId": "c2898dd6-5a63-4ebe-baa3-589285ce8778"
+       "nomineeId": "17492f38-61d2-4fee-a488-3b6cbc146c11"
       },
       {
        "name": "The Nail Bin",
        "paper": 0,
        "place": 3,
        "votes": 67,
-       "nomineeId": "3d0af10c-234d-4aad-b000-62aeba647221"
+       "nomineeId": "d7b6e040-088d-463b-bde1-0cf473c7d86a"
       }
      ]
     },
     {
-     "id": "310b8564-1053-46dc-a083-fb7d9e1ff65e",
+     "id": "d2b31726-acb3-48fe-af3f-9b5628d2f76e",
      "votes": 534,
      "removed": 0,
      "winners": [
@@ -1469,26 +1470,26 @@
        "paper": 0,
        "place": 1,
        "votes": 228,
-       "nomineeId": "1b8630eb-d534-465e-96db-732cc0deced5"
+       "nomineeId": "7dd0ba69-ac22-48f5-bfff-98bae7bf7cc1"
       },
       {
        "name": "Tansy Lane",
        "paper": 0,
        "place": 2,
        "votes": 192,
-       "nomineeId": "099c5978-62e0-4211-ab19-b6aaf4057472"
+       "nomineeId": "c619b2c0-7a7f-4f28-91f2-cf2107ea6d9c"
       },
       {
        "name": "The Curio Shelf",
        "paper": 0,
        "place": 3,
        "votes": 68,
-       "nomineeId": "6a973917-b394-4820-9419-52df01a7048e"
+       "nomineeId": "71399bbe-86ab-48e0-b7b1-04317bfcc633"
       }
      ]
     },
     {
-     "id": "fb2f4663-8b89-4ca3-8f66-dfcc1d9dbd61",
+     "id": "3c028e37-19d0-451f-b6c3-58164cc25edd",
      "votes": 557,
      "removed": 0,
      "winners": [
@@ -1497,26 +1498,26 @@
        "paper": 0,
        "place": 1,
        "votes": 337,
-       "nomineeId": "624d23cb-96b8-48ba-b9f5-5ef23cc7d951"
+       "nomineeId": "10cb7b94-b7c6-4d92-99b9-2e701653b5ff"
       },
       {
        "name": "The Kind Closet",
        "paper": 0,
        "place": 2,
        "votes": 158,
-       "nomineeId": "e1ad90a0-6d6c-4f13-8f0c-6e3bb322dcbc"
+       "nomineeId": "8c769da5-1be0-4e5a-a467-bce1ed7a4904"
       },
       {
        "name": "Attic Finds",
        "paper": 0,
        "place": 3,
        "votes": 62,
-       "nomineeId": "7f7cecf2-359f-4591-b56c-cf1ae6832aa7"
+       "nomineeId": "1c8d3404-d424-41f7-94db-780bb292ecb3"
       }
      ]
     },
     {
-     "id": "5a11d098-f7c8-4bfd-9dbb-8b06afd2bbfb",
+     "id": "575e9e82-25f8-4f91-8e52-034b9582ad86",
      "votes": 543,
      "removed": 0,
      "winners": [
@@ -1525,26 +1526,26 @@
        "paper": 0,
        "place": 1,
        "votes": 270,
-       "nomineeId": "9d3480db-1a38-4a35-adb3-58248072e22e"
+       "nomineeId": "c8eea09e-448e-47de-851b-98155422a891"
       },
       {
        "name": "Dunmore Plumbing",
        "paper": 0,
        "place": 2,
        "votes": 115,
-       "nomineeId": "602747b3-3dd5-4073-a360-f9b1053cbe26"
+       "nomineeId": "981e0f18-5233-45fa-b5a3-ae150047097a"
       },
       {
        "name": "Pipe Dream Plumbing",
        "paper": 0,
        "place": 3,
        "votes": 111,
-       "nomineeId": "801e4966-078c-43f0-9e0a-5ec7b4956465"
+       "nomineeId": "7d2d8c73-a0fd-4c33-b015-c6160f69cb2b"
       }
      ]
     },
     {
-     "id": "63d3e10d-8cad-4e7a-8d19-5df9aa31791e",
+     "id": "bb7038a4-d634-4065-9372-ab79bb83b7c7",
      "votes": 537,
      "removed": 0,
      "winners": [
@@ -1553,26 +1554,26 @@
        "paper": 0,
        "place": 1,
        "votes": 331,
-       "nomineeId": "d7ad5f62-d607-429c-ac34-67ad7c876591"
+       "nomineeId": "1760cf84-ecd6-433b-939f-c21f8b27eec7"
       },
       {
        "name": "Volta Home",
        "paper": 0,
        "place": 2,
        "votes": 146,
-       "nomineeId": "f6229c9b-0e77-4ba9-8ed3-6dc32e2172fb"
+       "nomineeId": "6ea2e8fc-a5fb-4934-b221-1d921812b4dc"
       },
       {
        "name": "Bright Line Electric",
        "paper": 0,
        "place": 3,
        "votes": 60,
-       "nomineeId": "ac42f0c6-c6b4-421f-b3a1-94d92f8c9c53"
+       "nomineeId": "c8311370-8939-4168-ac7a-06a1e567be52"
       }
      ]
     },
     {
-     "id": "415961d7-23dd-42d1-b33d-dad5d34bbbde",
+     "id": "195f5420-7aab-49de-a3b1-9d364188a52b",
      "votes": 560,
      "removed": 0,
      "winners": [
@@ -1581,26 +1582,26 @@
        "paper": 0,
        "place": 1,
        "votes": 310,
-       "nomineeId": "330eb4c0-b191-4510-8995-9f60c39ce539"
+       "nomineeId": "8e06d43a-884e-464b-b50f-7fcc5f148809"
       },
       {
        "name": "Garrity Auto",
        "paper": 0,
        "place": 2,
        "votes": 146,
-       "nomineeId": "eab05650-894b-4be3-9606-f072e40afad9"
+       "nomineeId": "e78937b2-e998-4928-a42b-40848bff7ec6"
       },
       {
        "name": "Fifth Gear Garage",
        "paper": 0,
        "place": 3,
        "votes": 70,
-       "nomineeId": "fad880fa-e446-46f3-a862-ca8bb889486c"
+       "nomineeId": "970cbe6a-3163-42aa-aca3-a2bd22b9f91e"
       }
      ]
     },
     {
-     "id": "fb989387-671f-4a64-8e98-ec2fc8884eed",
+     "id": "3e9d4560-bc9e-4f9f-ab1e-8e92dcd0a768",
      "votes": 560,
      "removed": 0,
      "winners": [
@@ -1609,26 +1610,26 @@
        "paper": 0,
        "place": 1,
        "votes": 258,
-       "nomineeId": "9de75f51-9435-46ee-b4c8-ffded14c5d4f"
+       "nomineeId": "1ecf5a7c-996b-41fb-908d-bdd6ecd0723d"
       },
       {
        "name": "Pilar Ostrow",
        "paper": 0,
        "place": 2,
        "votes": 203,
-       "nomineeId": "2d58fe25-fe22-4ebf-ae51-aa3f7e27ee83"
+       "nomineeId": "92e31edc-020a-4ba1-b1b3-6fd1e29c6ce8"
       },
       {
        "name": "June Applewhite",
        "paper": 0,
        "place": 3,
        "votes": 50,
-       "nomineeId": "1636cb80-d7f4-478e-a42f-cb714513d0fa"
+       "nomineeId": "e48823ed-6de1-48d4-8f3b-7568de70cfdc"
       }
      ]
     },
     {
-     "id": "13046eb9-9cf7-4090-bed3-689bc3e6631e",
+     "id": "5e69a80a-ec95-42d3-be35-93268e5c6301",
      "votes": 559,
      "removed": 0,
      "winners": [
@@ -1637,26 +1638,26 @@
        "paper": 0,
        "place": 1,
        "votes": 219,
-       "nomineeId": "c5718225-9251-45de-9f2c-bfbac2d60e34"
+       "nomineeId": "dd09933a-3749-452c-80c6-39763df31420"
       },
       {
        "name": "Shear Folly",
        "paper": 0,
        "place": 2,
        "votes": 213,
-       "nomineeId": "ceda653b-2839-48ae-b8b5-afd63f063a81"
+       "nomineeId": "920cf1f6-7ee4-4590-be27-6aabc1b98a7c"
       },
       {
        "name": "Studio Wick",
        "paper": 0,
        "place": 3,
        "votes": 78,
-       "nomineeId": "d8a06d26-d133-4ec0-a4f2-dc84f2a43064"
+       "nomineeId": "e2c0826f-cb08-4beb-a128-d7572410d29e"
       }
      ]
     },
     {
-     "id": "0d88f969-256b-4484-811f-2fc25219b246",
+     "id": "6391a6f2-29d4-48e2-bfbe-dc902b747048",
      "votes": 544,
      "removed": 0,
      "winners": [
@@ -1665,26 +1666,26 @@
        "paper": 0,
        "place": 1,
        "votes": 271,
-       "nomineeId": "fc1100a8-5148-484b-bae7-8a0d1c632d91"
+       "nomineeId": "6e7152b6-aed2-4780-b151-320d3aa529c1"
       },
       {
        "name": "Orchard Dental",
        "paper": 0,
        "place": 2,
        "votes": 140,
-       "nomineeId": "59fb1e7e-31d3-4fd3-babc-7445457314e8"
+       "nomineeId": "ea4717a6-b7b7-4375-abbd-4c5eeaf37054"
       },
       {
        "name": "Dr. Imani Frost",
        "paper": 0,
        "place": 3,
        "votes": 133,
-       "nomineeId": "49fdd3a6-9741-4783-98a9-351ec882de12"
+       "nomineeId": "bfd45aae-e74b-4c2d-bcf1-02e2542dbcd1"
       }
      ]
     },
     {
-     "id": "9ea2f332-3288-4821-b690-4200498a7901",
+     "id": "caa657c1-ec44-4b82-9089-7effd436afb3",
      "votes": 575,
      "removed": 0,
      "winners": [
@@ -1693,26 +1694,26 @@
        "paper": 0,
        "place": 1,
        "votes": 307,
-       "nomineeId": "5e0b44ba-dd59-431e-a1c9-f6f2b530f09a"
+       "nomineeId": "915fcc86-c035-491d-9aae-3cd7f05be2ad"
       },
       {
        "name": "Quillhaven Animal Clinic",
        "paper": 0,
        "place": 2,
        "votes": 188,
-       "nomineeId": "788ca6c3-024c-4a96-a00f-aa07d239ff81"
+       "nomineeId": "99fcebb0-1a35-4a3f-943c-22c6ca9917e7"
       },
       {
        "name": "Paws on Pine",
        "paper": 0,
        "place": 3,
        "votes": 80,
-       "nomineeId": "876c7851-ff2e-4bad-8ce0-fbf3c1f03713"
+       "nomineeId": "9b63b6c1-8c9e-4f1a-90ae-74c2c1f5647e"
       }
      ]
     },
     {
-     "id": "604dfcfb-fc8c-4eed-a7f1-36b325edd2e3",
+     "id": "f197f82d-e254-445b-bd07-097df21298c6",
      "votes": 569,
      "removed": 0,
      "winners": [
@@ -1721,26 +1722,26 @@
        "paper": 0,
        "place": 1,
        "votes": 274,
-       "nomineeId": "03e5214d-0ac4-4287-bf68-a84899e5857a"
+       "nomineeId": "df823548-b671-42a1-8b6c-31170c5bca87"
       },
       {
        "name": "Iron Pantry",
        "paper": 0,
        "place": 2,
        "votes": 214,
-       "nomineeId": "b37feaf8-5bf5-4ae9-b3d9-8e43d3ddc6eb"
+       "nomineeId": "18dfb1d8-fee0-4c6e-9607-8e1f790d3d31"
       },
       {
        "name": "North End Fitness",
        "paper": 0,
        "place": 3,
        "votes": 81,
-       "nomineeId": "0c66441d-a781-41aa-9717-c3ce17412f25"
+       "nomineeId": "a70a1969-88b2-455b-8f46-4091176568a7"
       }
      ]
     },
     {
-     "id": "553d7d0e-0389-4aea-98d4-b361175f703a",
+     "id": "c413b71f-4bf7-44be-b7c6-2b2814e8ac5b",
      "votes": 541,
      "removed": 0,
      "winners": [
@@ -1749,26 +1750,26 @@
        "paper": 0,
        "place": 1,
        "votes": 392,
-       "nomineeId": "ac216905-fbd7-4e32-8ce8-298966c5a632"
+       "nomineeId": "9619caba-d2c7-48f2-8ba1-dd98ec27f1a4"
       },
       {
        "name": "Pointe & Plie",
        "paper": 0,
        "place": 2,
        "votes": 82,
-       "nomineeId": "46f08c1d-4a72-4aab-a3d3-1a304cf21be7"
+       "nomineeId": "8eaed762-5e82-44ad-8a2f-71b6ac2cac76"
       },
       {
        "name": "The Tap Room",
        "paper": 0,
        "place": 3,
        "votes": 67,
-       "nomineeId": "5836edde-6674-4bc1-ac19-63216167cd67"
+       "nomineeId": "07bd3c09-3571-4cf5-b2bc-cee24d8df45e"
       }
      ]
     },
     {
-     "id": "78605f67-c512-4e2a-a65b-192da3aa51f7",
+     "id": "c8acbf95-6fed-4059-aaf3-f58cb7d755b8",
      "votes": 552,
      "removed": 0,
      "winners": [
@@ -1777,26 +1778,26 @@
        "paper": 0,
        "place": 1,
        "votes": 257,
-       "nomineeId": "f9774a2f-3aff-482b-ad3f-3946753ece45"
+       "nomineeId": "15f7a755-82fe-4d19-a63a-05dbd1181fb2"
       },
       {
        "name": "Lantern Walk",
        "paper": 0,
        "place": 2,
        "votes": 216,
-       "nomineeId": "5bd83683-2e97-4a13-8ccd-b3461789a347"
+       "nomineeId": "61f5eabe-7e90-4459-838f-95ede2ca0123"
       },
       {
        "name": "The Pumpkin Regatta",
        "paper": 0,
        "place": 3,
        "votes": 54,
-       "nomineeId": "d4b08428-a615-469b-ac50-1efb44742e53"
+       "nomineeId": "ddbc49be-1d74-45fb-955b-a92acfdce8ca"
       }
      ]
     },
     {
-     "id": "b8b48fc9-0677-482d-97f5-75ca6e38c412",
+     "id": "f88eca68-77a7-4026-befc-b36eedccfccb",
      "votes": 536,
      "removed": 0,
      "winners": [
@@ -1805,21 +1806,21 @@
        "paper": 0,
        "place": 1,
        "votes": 168,
-       "nomineeId": "47283d61-d4ba-4a19-aa20-5875e0e53462"
+       "nomineeId": "9bf00f23-85e1-44f7-a4b6-a6f017e80465"
       },
       {
        "name": "Ms. Abara, Room 12",
        "paper": 0,
        "place": 2,
        "votes": 166,
-       "nomineeId": "185fd196-2498-495e-8eb6-02ad786b3086"
+       "nomineeId": "3938df6b-aa55-4e07-932e-fd63c02de3ba"
       },
       {
        "name": "Mrs. Okafor, Kindergarten",
        "paper": 0,
        "place": 3,
        "votes": 116,
-       "nomineeId": "9415ec2a-979b-4497-8d1a-b8a336a7d298"
+       "nomineeId": "e42ee2cd-6a43-48cb-b84e-e77a650156db"
       }
      ]
     }
@@ -1829,82 +1830,82 @@
   "lines": [
    {
     "line": 1,
-    "at": "2026-09-14T13:00:00.042Z",
+    "at": "2026-09-14T13:00:00.058Z",
     "who": "The publisher",
     "action": "published",
     "detail": {
      "closes": "October 19, 2026 at 9:00 AM ET"
     },
     "previous": "0000000000000000000000000000000000000000000000000000000000000000",
-    "mark": "30058be5b4b13fbf541d92c8feffdba9a3c575598cdfe00bd3b5216725cd326b"
+    "mark": "ab020f0040157365c450dd958182ca541bcc1fabeca42b92afb255afea51a8d3"
    },
    {
     "line": 2,
-    "at": "2026-10-02T14:00:00.009Z",
+    "at": "2026-10-02T14:00:00.013Z",
     "who": "The publisher",
     "action": "removed",
     "detail": {
      "reason": "closed",
      "category": "Breakfast"
     },
-    "previous": "30058be5b4b13fbf541d92c8feffdba9a3c575598cdfe00bd3b5216725cd326b",
-    "mark": "1aae6673799b6dc541d2aab976c5a0a1c5ecdb12a8d34316971dffd3b4511b97"
+    "previous": "ab020f0040157365c450dd958182ca541bcc1fabeca42b92afb255afea51a8d3",
+    "mark": "b08976f759a0a9f15fd9125379c950e305a40630e710e03c2094ae2918bed3d1"
    },
    {
     "line": 3,
-    "at": "2026-10-02T14:00:00.015Z",
+    "at": "2026-10-02T14:00:00.021Z",
     "who": "The publisher",
     "action": "advertisers",
     "detail": {
      "names": 15
     },
-    "previous": "1aae6673799b6dc541d2aab976c5a0a1c5ecdb12a8d34316971dffd3b4511b97",
-    "mark": "053fbcc32321d538ed50410b9d17cec142f6d16bcb76f6f9067962251520b7b3"
+    "previous": "b08976f759a0a9f15fd9125379c950e305a40630e710e03c2094ae2918bed3d1",
+    "mark": "9c5b7bf94616eb248e12fc6488b2cd13815c92d065992db95569c804b6bb6b96"
    },
    {
     "line": 4,
-    "at": "2026-10-02T15:00:00.007Z",
+    "at": "2026-10-02T15:00:00.009Z",
     "who": "The publisher",
     "action": "names_ready",
     "detail": {
      "dropped": 0,
      "categories": 24
     },
-    "previous": "053fbcc32321d538ed50410b9d17cec142f6d16bcb76f6f9067962251520b7b3",
-    "mark": "d50888f4ea450462fbb5941a5d874706e4fc04e0d87ec8f061b34e5c0dba0aab"
+    "previous": "9c5b7bf94616eb248e12fc6488b2cd13815c92d065992db95569c804b6bb6b96",
+    "mark": "9b8d8e439d402c4188a1ce9e5b1caeb5aa81654762c44b12aede4944c0eb6429"
    },
    {
     "line": 5,
-    "at": "2026-10-03T13:00:00.004Z",
+    "at": "2026-10-03T13:00:00.006Z",
     "who": "The publisher",
     "action": "sold",
     "detail": {
      "kind": "entry"
     },
-    "previous": "d50888f4ea450462fbb5941a5d874706e4fc04e0d87ec8f061b34e5c0dba0aab",
-    "mark": "d4ab23ea3d020a86bd141d6259ba1f4fcd97c997c20dc1dc24963d041addd282"
+    "previous": "9b8d8e439d402c4188a1ce9e5b1caeb5aa81654762c44b12aede4944c0eb6429",
+    "mark": "cc5cb9986e505a0b88a0b21714870dcc6578187841a5d7b3bbfda3f7d46aaaf5"
    },
    {
     "line": 6,
-    "at": "2026-10-03T16:00:00.003Z",
+    "at": "2026-10-03T16:00:00.005Z",
     "who": "The publisher",
     "action": "sold",
     "detail": {
      "kind": "entry"
     },
-    "previous": "d4ab23ea3d020a86bd141d6259ba1f4fcd97c997c20dc1dc24963d041addd282",
-    "mark": "c8b98e4f7ed1e08477cfd496fa31dfbdab0a2317eb43a81bafa47e0dccf8aab0"
+    "previous": "cc5cb9986e505a0b88a0b21714870dcc6578187841a5d7b3bbfda3f7d46aaaf5",
+    "mark": "3de8f8074497323916e7c551c1f682249ba902106850148b1b2fcdfd3aa818f3"
    },
    {
     "line": 7,
-    "at": "2026-10-03T19:00:00.003Z",
+    "at": "2026-10-03T19:00:00.007Z",
     "who": "The publisher",
     "action": "sold",
     "detail": {
      "kind": "category"
     },
-    "previous": "c8b98e4f7ed1e08477cfd496fa31dfbdab0a2317eb43a81bafa47e0dccf8aab0",
-    "mark": "64e9ee7e32863ca6660af7f6070effb48f6f54578749cff082d61e7d08372aa8"
+    "previous": "3de8f8074497323916e7c551c1f682249ba902106850148b1b2fcdfd3aa818f3",
+    "mark": "26a55718da89da0bdfb0d428065981c47ab7f1d8c41443be903ea88169065108"
    },
    {
     "line": 8,
@@ -1922,8 +1923,8 @@
      "bought_shown": true,
      "advertisers_shown": true
     },
-    "previous": "64e9ee7e32863ca6660af7f6070effb48f6f54578749cff082d61e7d08372aa8",
-    "mark": "d3c89457bd8cd42a06520c3ce1c83e19c27dbb2867d8bcb765720dbe02bfafc3"
+    "previous": "26a55718da89da0bdfb0d428065981c47ab7f1d8c41443be903ea88169065108",
+    "mark": "dcdb430e31f15930d99c0f2606e15521b9fa488bd08edc840797cb53a1cb89d4"
    },
    {
     "line": 9,
@@ -1933,57 +1934,57 @@
     "detail": {
      "voters": 2400
     },
-    "previous": "d3c89457bd8cd42a06520c3ce1c83e19c27dbb2867d8bcb765720dbe02bfafc3",
-    "mark": "5c16c8b99310bbd5e7f501d8c7f3f3dd201c08a33e866d9e4aa501e570ee8210"
+    "previous": "dcdb430e31f15930d99c0f2606e15521b9fa488bd08edc840797cb53a1cb89d4",
+    "mark": "70e42acbde26c801b0f7bb534c41b5da6ed108175f8f963256d23c7f13331f7d"
    },
    {
     "line": 10,
-    "at": "2026-10-20T00:00:00.017Z",
+    "at": "2026-10-20T00:00:00.030Z",
     "who": "The publisher",
     "action": "kept",
     "detail": {
      "reason": "household",
      "voters": 3
     },
-    "previous": "5c16c8b99310bbd5e7f501d8c7f3f3dd201c08a33e866d9e4aa501e570ee8210",
-    "mark": "e730c7753e0c3de752110bb73ce0989769a02d515756225b83b00ed6424a5801"
+    "previous": "70e42acbde26c801b0f7bb534c41b5da6ed108175f8f963256d23c7f13331f7d",
+    "mark": "a8da9c05a9db89835ae4fe36c1dc35c161f209ca4d170b22acc420539b5a0f05"
    },
    {
     "line": 11,
-    "at": "2026-10-20T01:00:00.027Z",
+    "at": "2026-10-20T01:00:00.037Z",
     "who": "The publisher",
     "action": "looked",
     "detail": {
      "asked": 28,
      "others": 28
     },
-    "previous": "e730c7753e0c3de752110bb73ce0989769a02d515756225b83b00ed6424a5801",
-    "mark": "d236c8751d9a9b936360b7950cabf94ab43478bfc3f8005f1921d135cf4fcdda"
+    "previous": "a8da9c05a9db89835ae4fe36c1dc35c161f209ca4d170b22acc420539b5a0f05",
+    "mark": "356098a64e0cd51fdc6f29eb3f420ec567a8f993c8987cb087c532d4fecc1302"
    },
    {
     "line": 12,
-    "at": "2026-10-20T01:00:01.755Z",
+    "at": "2026-10-20T01:00:02.330Z",
     "who": "The publisher",
     "action": "firsts_looked",
     "detail": {
-     "asked": 1582,
+     "asked": 1729,
      "places": 24
     },
-    "previous": "d236c8751d9a9b936360b7950cabf94ab43478bfc3f8005f1921d135cf4fcdda",
-    "mark": "a749a56e891b330bec0a226d7b42c40f10b5c62467c94dede1e88013ad2b2279"
+    "previous": "356098a64e0cd51fdc6f29eb3f420ec567a8f993c8987cb087c532d4fecc1302",
+    "mark": "ef0d54ee8089eaaac6db0cf4cf71e74a435620563fcf696b627fc62bedbc48f5"
    },
    {
     "line": 13,
-    "at": "2026-10-22T13:00:00.461Z",
+    "at": "2026-10-22T13:00:00.032Z",
     "who": "The publisher",
     "action": "rise_left",
     "detail": {},
-    "previous": "a749a56e891b330bec0a226d7b42c40f10b5c62467c94dede1e88013ad2b2279",
-    "mark": "fabdc9c3075996d9b7e218d83fa6f5ab619b2127cad123ce3179e1a21ad636f8"
+    "previous": "ef0d54ee8089eaaac6db0cf4cf71e74a435620563fcf696b627fc62bedbc48f5",
+    "mark": "793c191c732beeda3ace5156b1380dfc33ab093f0c30897033cdd372a17e453f"
    },
    {
     "line": 14,
-    "at": "2026-10-22T14:00:00.185Z",
+    "at": "2026-10-22T14:00:00.257Z",
     "who": "The publisher",
     "action": "finished",
     "detail": {
@@ -1991,20 +1992,20 @@
      "aside": 27,
      "paper": 0,
      "votes": 13506,
-     "result": "8cb8c5d9baa682b5cdcf3f0d1b04471ac4a83b907ff0e5b37e27b0e2e5740fd6",
+     "result": "cb19469f0466fd4a2b6489b63258d2a3d5725dba9cda572a8bf433fab93484d5",
      "counted": 2369
     },
-    "previous": "fabdc9c3075996d9b7e218d83fa6f5ab619b2127cad123ce3179e1a21ad636f8",
-    "mark": "ca393329bba09b32d3d69cf460a41d0dc8e6c45f379889c2db4430a234a4c5e0"
+    "previous": "793c191c732beeda3ace5156b1380dfc33ab093f0c30897033cdd372a17e453f",
+    "mark": "3fb00f71b2806d92bf5cd81aef7c213545cea1958cb9f2098410d59d746266df"
    },
    {
     "line": 15,
-    "at": "2026-10-24T13:00:00.035Z",
+    "at": "2026-10-24T13:00:00.031Z",
     "who": "The publisher",
     "action": "winners",
     "detail": {},
-    "previous": "ca393329bba09b32d3d69cf460a41d0dc8e6c45f379889c2db4430a234a4c5e0",
-    "mark": "7fc276c72464502873dfcc77e696656ee7331e567e325b045196c69a450a6840"
+    "previous": "3fb00f71b2806d92bf5cd81aef7c213545cea1958cb9f2098410d59d746266df",
+    "mark": "7c1e7b957eb60a2df9cb80695f8d3b8fede27c06c6a3c6f8ef0179559fa8d077"
    }
   ],
   "respelled": [],
@@ -2068,10 +2069,10 @@
    "look": {
     "asked": 28,
     "yes": 11,
-    "no": 0,
     "othersAsked": 28,
-    "othersYes": 8,
-    "says": "same"
+    "othersYes": 12,
+    "says": "same",
+    "waiting": false
    }
   }
  ],
@@ -2082,11 +2083,11 @@
    "outcome": null,
    "look": {
     "asked": 150,
-    "yes": 65,
-    "no": 0,
-    "othersAsked": 150,
-    "othersYes": 62,
-    "says": "same"
+    "yes": 52,
+    "othersAsked": 167,
+    "othersYes": 68,
+    "says": "same",
+    "waiting": false
    }
   },
   {
@@ -2095,11 +2096,11 @@
    "outcome": null,
    "look": {
     "asked": 150,
-    "yes": 63,
-    "no": 0,
-    "othersAsked": 150,
-    "othersYes": 55,
-    "says": "same"
+    "yes": 67,
+    "othersAsked": 347,
+    "othersYes": 147,
+    "says": "same",
+    "waiting": false
    }
   },
   {
@@ -2108,11 +2109,11 @@
    "outcome": null,
    "look": {
     "asked": 150,
-    "yes": 64,
-    "no": 0,
-    "othersAsked": 150,
-    "othersYes": 57,
-    "says": "same"
+    "yes": 69,
+    "othersAsked": 53,
+    "othersYes": 23,
+    "says": "same",
+    "waiting": false
    }
   },
   {
@@ -2121,11 +2122,11 @@
    "outcome": null,
    "look": {
     "asked": 150,
-    "yes": 60,
-    "no": 0,
-    "othersAsked": 150,
-    "othersYes": 61,
-    "says": "same"
+    "yes": 58,
+    "othersAsked": 353,
+    "othersYes": 149,
+    "says": "same",
+    "waiting": false
    }
   },
   {
@@ -2134,11 +2135,11 @@
    "outcome": null,
    "look": {
     "asked": 150,
-    "yes": 55,
-    "no": 0,
-    "othersAsked": 150,
-    "othersYes": 64,
-    "says": "same"
+    "yes": 51,
+    "othersAsked": 121,
+    "othersYes": 52,
+    "says": "same",
+    "waiting": false
    }
   },
   {
@@ -2147,11 +2148,11 @@
    "outcome": null,
    "look": {
     "asked": 150,
-    "yes": 59,
-    "no": 0,
-    "othersAsked": 150,
-    "othersYes": 51,
-    "says": "same"
+    "yes": 46,
+    "othersAsked": 206,
+    "othersYes": 71,
+    "says": "same",
+    "waiting": false
    }
   },
   {
@@ -2160,11 +2161,11 @@
    "outcome": null,
    "look": {
     "asked": 150,
-    "yes": 49,
-    "no": 0,
-    "othersAsked": 150,
-    "othersYes": 61,
-    "says": "same"
+    "yes": 45,
+    "othersAsked": 108,
+    "othersYes": 43,
+    "says": "same",
+    "waiting": false
    }
   },
   {
@@ -2173,11 +2174,11 @@
    "outcome": null,
    "look": {
     "asked": 150,
-    "yes": 51,
-    "no": 0,
-    "othersAsked": 150,
-    "othersYes": 59,
-    "says": "same"
+    "yes": 54,
+    "othersAsked": 233,
+    "othersYes": 101,
+    "says": "same",
+    "waiting": false
    }
   },
   {
@@ -2186,11 +2187,11 @@
    "outcome": null,
    "look": {
     "asked": 150,
-    "yes": 69,
-    "no": 0,
-    "othersAsked": 150,
-    "othersYes": 50,
-    "says": "same"
+    "yes": 63,
+    "othersAsked": 180,
+    "othersYes": 64,
+    "says": "same",
+    "waiting": false
    }
   },
   {
@@ -2200,10 +2201,10 @@
    "look": {
     "asked": 150,
     "yes": 56,
-    "no": 0,
-    "othersAsked": 150,
-    "othersYes": 58,
-    "says": "same"
+    "othersAsked": 245,
+    "othersYes": 96,
+    "says": "same",
+    "waiting": false
    }
   },
   {
@@ -2212,11 +2213,11 @@
    "outcome": null,
    "look": {
     "asked": 150,
-    "yes": 55,
-    "no": 0,
-    "othersAsked": 150,
-    "othersYes": 52,
-    "says": "same"
+    "yes": 54,
+    "othersAsked": 94,
+    "othersYes": 34,
+    "says": "same",
+    "waiting": false
    }
   },
   {
@@ -2225,11 +2226,11 @@
    "outcome": null,
    "look": {
     "asked": 150,
-    "yes": 59,
-    "no": 0,
-    "othersAsked": 150,
-    "othersYes": 59,
-    "says": "same"
+    "yes": 60,
+    "othersAsked": 199,
+    "othersYes": 81,
+    "says": "same",
+    "waiting": false
    }
   },
   {
@@ -2238,11 +2239,11 @@
    "outcome": null,
    "look": {
     "asked": 150,
-    "yes": 54,
-    "no": 0,
-    "othersAsked": 150,
-    "othersYes": 58,
-    "says": "same"
+    "yes": 61,
+    "othersAsked": 112,
+    "othersYes": 42,
+    "says": "same",
+    "waiting": false
    }
   },
   {
@@ -2251,11 +2252,11 @@
    "outcome": null,
    "look": {
     "asked": 150,
-    "yes": 54,
-    "no": 0,
-    "othersAsked": 150,
-    "othersYes": 57,
-    "says": "same"
+    "yes": 55,
+    "othersAsked": 144,
+    "othersYes": 51,
+    "says": "same",
+    "waiting": false
    }
   },
   {
@@ -2264,11 +2265,11 @@
    "outcome": null,
    "look": {
     "asked": 150,
-    "yes": 46,
-    "no": 0,
-    "othersAsked": 150,
-    "othersYes": 63,
-    "says": "same"
+    "yes": 52,
+    "othersAsked": 106,
+    "othersYes": 46,
+    "says": "same",
+    "waiting": false
    }
   },
   {
@@ -2277,11 +2278,11 @@
    "outcome": null,
    "look": {
     "asked": 150,
-    "yes": 50,
-    "no": 0,
-    "othersAsked": 150,
-    "othersYes": 60,
-    "says": "same"
+    "yes": 58,
+    "othersAsked": 127,
+    "othersYes": 46,
+    "says": "same",
+    "waiting": false
    }
   },
   {
@@ -2290,11 +2291,11 @@
    "outcome": null,
    "look": {
     "asked": 150,
-    "yes": 54,
-    "no": 0,
-    "othersAsked": 150,
-    "othersYes": 60,
-    "says": "same"
+    "yes": 51,
+    "othersAsked": 181,
+    "othersYes": 73,
+    "says": "same",
+    "waiting": false
    }
   },
   {
@@ -2303,11 +2304,11 @@
    "outcome": null,
    "look": {
     "asked": 150,
-    "yes": 56,
-    "no": 0,
-    "othersAsked": 150,
-    "othersYes": 57,
-    "says": "same"
+    "yes": 53,
+    "othersAsked": 231,
+    "othersYes": 95,
+    "says": "same",
+    "waiting": false
    }
   },
   {
@@ -2316,11 +2317,11 @@
    "outcome": null,
    "look": {
     "asked": 150,
-    "yes": 54,
-    "no": 0,
-    "othersAsked": 150,
-    "othersYes": 63,
-    "says": "same"
+    "yes": 52,
+    "othersAsked": 154,
+    "othersYes": 64,
+    "says": "same",
+    "waiting": false
    }
   },
   {
@@ -2329,11 +2330,11 @@
    "outcome": null,
    "look": {
     "asked": 150,
-    "yes": 64,
-    "no": 0,
-    "othersAsked": 150,
-    "othersYes": 59,
-    "says": "same"
+    "yes": 61,
+    "othersAsked": 119,
+    "othersYes": 37,
+    "says": "same",
+    "waiting": false
    }
   },
   {
@@ -2342,11 +2343,11 @@
    "outcome": null,
    "look": {
     "asked": 150,
-    "yes": 61,
-    "no": 0,
-    "othersAsked": 150,
-    "othersYes": 63,
-    "says": "same"
+    "yes": 62,
+    "othersAsked": 184,
+    "othersYes": 82,
+    "says": "same",
+    "waiting": false
    }
   },
   {
@@ -2355,11 +2356,11 @@
    "outcome": null,
    "look": {
     "asked": 150,
-    "yes": 48,
-    "no": 0,
-    "othersAsked": 149,
-    "othersYes": 56,
-    "says": "same"
+    "yes": 53,
+    "othersAsked": 57,
+    "othersYes": 23,
+    "says": "same",
+    "waiting": false
    }
   },
   {
@@ -2368,11 +2369,11 @@
    "outcome": null,
    "look": {
     "asked": 150,
-    "yes": 50,
-    "no": 0,
-    "othersAsked": 150,
-    "othersYes": 59,
-    "says": "same"
+    "yes": 51,
+    "othersAsked": 163,
+    "othersYes": 74,
+    "says": "same",
+    "waiting": false
    }
   },
   {
@@ -2381,11 +2382,11 @@
    "outcome": null,
    "look": {
     "asked": 150,
-    "yes": 49,
-    "no": 0,
-    "othersAsked": 150,
-    "othersYes": 54,
-    "says": "same"
+    "yes": 53,
+    "othersAsked": 335,
+    "othersYes": 136,
+    "says": "same",
+    "waiting": false
    }
   }
  ]

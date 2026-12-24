@@ -3,7 +3,7 @@ import { and, asc, count, desc, eq, inArray, isNotNull, isNull, ne, sql } from "
 import { z } from "zod";
 import { DEFAULT_RULES, phaseOf, reservedSlug, rulesLocked, slugFrom, type Phase, type Rules } from "@/lib/ballot";
 import { dayIn, fromLocal, longDate, moment, validZone } from "@/lib/dates";
-import { nameKey } from "@/lib/names";
+import { hasDomain, hasLink, leadsAway, nameKey, withoutLinks } from "@/lib/names";
 import type { Plan } from "@/lib/plans";
 import { SETS, type SetId } from "@/lib/ready";
 import { database, withWorkspace, type Tx } from "../db/client";
@@ -19,22 +19,20 @@ import { forget, hold, vaultOf, type Ballot, type Publication } from "./public";
 import { addLine } from "./record";
 import { mustUpgrade, ownerEmails, planOf, usedVoters } from "./usage";
 import type { Actor } from "./workspaces";
+import { mustNotBeBarred } from "./names";
 
 // ---- Publications ----
 
 const NO_ADDRESS = "Leave web addresses out here. Your website has a field of its own.";
-/** Names of papers and ballots stand in mails to readers. A paper can be called "Harborton.com", but nothing here can lead to a page. */
-const noLink = (v: string) => !/https?:|www\.|\w\/\w*\.|\.\w+\//i.test(v);
-/** A title can carry the paper's own domain and no other one. "St. John's" and "No. 1" are fine. */
-function mustNotLead(title: string, p: Pick<Publication, "name" | "website">): void {
-  const own = `${p.name} ${p.website ?? ""}`.toLowerCase();
-  if (!noLink(title) || (title.toLowerCase().match(/\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,24}\b/g) ?? []).some((d) => !own.includes(d))) throw new Problem(NO_ADDRESS);
+/** Titles and questions stand in mails to readers, so no web address can be in them, also not the paper's own: anybody can claim any website. */
+function mustNotLead(title: string): void {
+  if (hasLink(title) || hasDomain(title)) throw new Problem(NO_ADDRESS);
 }
 const color = z.string().trim().toLowerCase().regex(/^#[0-9a-f]{6}$/, "Choose a colour.");
 const webAddress = z.string().trim().max(300).transform((v) => (v && !/^https?:\/\//i.test(v) ? `https://${v}` : v)).refine((v) => { if (!v) return true; try { return /^https?:$/.test(new URL(v).protocol) && new URL(v).hostname.includes("."); } catch { return false; } }, "Enter a full web address, like https://example.com.").transform((v) => v || null);
 export const publicationSchema = z.object({
-  name: z.string().trim().min(2, "Enter the name of the publication.").max(80).refine(noLink, NO_ADDRESS),
-  place: z.string().trim().min(2, "Enter the town or area.").max(80),
+  name: z.string().trim().min(2, "Enter the name of the publication.").max(80).refine((v) => !leadsAway(v), `${NO_ADDRESS} Only a paper that is called like “Harborton.com”, and nothing more, can have one as its name.`),
+  place: z.string().trim().min(2, "Enter the town or area.").max(80).refine((v) => !hasLink(v) && !hasDomain(v), NO_ADDRESS),
   country: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, "Choose a country."),
   region: z.string().trim().toUpperCase().max(3).transform((v) => v || null),
   timezone: z.string().refine(validZone, "Choose a time zone."),
@@ -78,7 +76,8 @@ export async function updatePublication(actor: Actor, id: string, input: z.input
     const [old] = await tx.select().from(publications).where(eq(publications.id, id));
     if (!old) throw new Problem("This publication does not exist.", "not_found");
     // The clock decides when a daily vote starts again and when a ballot closes.
-    if (old.timezone !== d.timezone && running.some((r) => rulesLocked(phaseOf(r.b)))) throw new Problem("The time zone cannot change while a vote is running.", "conflict");
+    // The country and the state decide which votes look as if they came from far away.
+    if ((old.timezone !== d.timezone || old.country !== d.country || old.region !== d.region) && running.some((r) => rulesLocked(phaseOf(r.b)))) throw new Problem("The country, the state and the time zone cannot change from the start of voting until the count is finished. The checks use them.", "conflict");
     await tx.update(publications).set({ ...d, ...(logoId ? { logoId } : {}) }).where(eq(publications.id, id));
     if (logoId) await dropImage(tx, old.logoId);
   });
@@ -98,7 +97,7 @@ export const treeSchema = z.array(z.object({
   categories: z.array(z.object({
     id: z.uuid().optional(),
     name: z.string().trim().min(1, "Every category needs a name.").max(100),
-    nominees: z.array(z.object({ id: z.uuid().optional(), name: z.string().trim().min(1).max(100) })).max(200, "Keep a category under 200 names."),
+    nominees: z.array(z.object({ id: z.uuid().optional(), name: z.string().transform(withoutLinks).pipe(z.string().min(1, "A name cannot be only a web address.").max(100)) })).max(200, "Keep a category under 200 names."),
   })).max(400),
 })).max(60, "Keep it under 60 groups.").refine((g) => g.reduce((n, x) => n + x.categories.length, 0) <= 500, "Keep the ballot under 500 categories.");
 
@@ -121,7 +120,7 @@ export async function createBallot(actor: Actor, input: { publicationId: string;
   const id = await withWorkspace(actor.workspaceId, async (tx) => {
     const [p] = await tx.select().from(publications).where(eq(publications.id, z.uuid().parse(input.publicationId)));
     if (!p) throw new Problem("This publication does not exist.", "not_found");
-    mustNotLead(title, p);
+    mustNotLead(title);
     const [row] = await tx.insert(ballots).values({ workspaceId: actor.workspaceId, publicationId: p.id, title, year: z.number().int().min(2020).max(2100).parse(input.year), slug: await ballotSlug(tx, p.id, title), rules: { ...DEFAULT_RULES, minCategories: Math.min(DEFAULT_RULES.minCategories, tree.reduce((n, g) => n + g.categories.length, 0) || DEFAULT_RULES.minCategories) } }).returning({ id: ballots.id });
     await writeTree(tx, actor.workspaceId, row!.id, tree, "last_year");
     return row!.id;
@@ -175,11 +174,13 @@ async function writeTree(tx: Tx, workspaceId: string, ballotId: string, tree: Tr
     for (let k = 0; k < names.length; k += 500) await tx.insert(nominees).values(names.slice(k, k + 500));
   }
 }
-const unique = (list: TreeNominee[]) => [...new Map(list.filter((n) => nameKey(n.name)).map((n) => [nameKey(n.name), n])).values()];
+/** Of two spellings of one business the first one stays. A row that is already on the ballot comes before a new one. */
+const unique = (list: TreeNominee[]) => { const kept = new Map<string, TreeNominee>(); for (const n of [...list.filter((x) => x.id), ...list.filter((x) => !x.id)]) { const key = nameKey(n.name); if (key && !kept.has(key)) kept.set(key, n); } return list.filter((n) => kept.get(nameKey(n.name)) === n); };
 async function writeNames(tx: Tx, workspaceId: string, ballotId: string, categoryId: string, list: TreeNominee[], source: "staff" | "last_year"): Promise<void> {
   const want = unique(list);
   const have = await tx.select({ id: nominees.id, name: nominees.name }).from(nominees).where(and(eq(nominees.categoryId, categoryId), eq(nominees.ballotId, ballotId), eq(nominees.status, "approved")));
   const kept = new Set(want.map((w) => w.id).filter(Boolean));
+  await mustNotBeBarred(tx, categoryId, want.map((w) => w.name));
   const drop = have.filter((h) => !kept.has(h.id)).map((h) => h.id);
   if (drop.length) await tx.delete(nominees).where(inArray(nominees.id, drop));
   for (const w of want) {
@@ -253,7 +254,7 @@ export async function saveSetup(actor: Actor, seen: Ballot, publication: Publica
   const now = new Date();
   if (dates.voteUntil <= now) throw new Problem("The end of voting is in the past.");
   const title = titleField.parse(input.title);
-  mustNotLead(title, publication);
+  mustNotLead(title);
   const slug = slugFrom(input.slug || title, 54);
   if (slug.length < 3) throw new Problem("Use at least three letters in the address.");
   const old = await withWorkspace(actor.workspaceId, async (tx) => {
@@ -405,7 +406,7 @@ export async function runAgain(actor: Actor, ballot: Ballot): Promise<string> {
   const tree = await readTree(actor.workspaceId, ballot.id);
   const firsts = new Map((ballot.result?.categories ?? []).map((c) => [c.id, c.winners.filter((w) => w.place === 1).map((w) => ({ name: w.name }))]));
   const year = ballot.year + 1;
-  const title = ballot.title.includes(String(ballot.year)) ? ballot.title.replace(String(ballot.year), String(year)) : ballot.title;
+  const title = ballot.title.includes(String(ballot.year)) ? ballot.title.replace(String(ballot.year), String(year)) : `${ballot.title.slice(0, 85)} ${year}`;
   const id = await createBallot(actor, { publicationId: ballot.publicationId, title, year, way: "copy", tree: tree.map((g) => ({ name: g.name, categories: g.categories.map((c) => ({ name: c.name, nominees: firsts.get(c.id) ?? [] })) })) });
   await withWorkspace(actor.workspaceId, async (tx) => {
     await tx.update(ballots).set({ rules: ballot.rules, intro: ballot.intro, copiedFrom: ballot.id }).where(eq(ballots.id, id));
@@ -436,7 +437,7 @@ export async function createPoll(actor: Actor, input: { publicationId: string; q
   const out = await withWorkspace(actor.workspaceId, async (tx) => {
     const [p] = await tx.select().from(publications).where(eq(publications.id, z.uuid().parse(input.publicationId)));
     if (!p) throw new Problem("This publication does not exist.", "not_found");
-    mustNotLead(question, p);
+    mustNotLead(question);
     const until = fromLocal(input.until, p.timezone);
     const now = new Date();
     if (!until || until.getTime() < now.getTime() + 600_000) throw new Problem("Choose an end that is at least ten minutes away.");

@@ -50,7 +50,9 @@ export default async function OverviewPage({ params }: { params: Promise<{ id: s
   const named = cats.reduce((n, x) => n + x.nominees.length, 0);
   const left = missing(b, tree);
   const over = mustUpgrade(c.plan.plan, used);
-  const first = b.rules.nominations ? `Nominations open on ${longDate(b.nominateFrom ?? new Date(), p.timezone)}.` : `Voting opens on ${longDate(b.voteFrom ?? new Date(), p.timezone)}.`;
+  const opens = (b.rules.nominations ? b.nominateFrom : b.voteFrom) ?? new Date();
+  const what = b.rules.nominations ? "Nominations open" : "Voting opens";
+  const first = opens.getTime() <= new Date().getTime() ? `${what} at once.` : `${what} on ${longDate(opens, p.timezone)}.`;
   return (
     <>
       {over && phase !== "winners" && <Notice kind="warning" title={`${num(used)} readers voted this year`} action={<LinkButton size="sm" look="plain" href="/app/settings/billing">See plans</LinkButton>}>The {c.plan.plan.name} plan covers {num(c.plan.plan.voters)}. {c.plan.plan.stop ? `New voters are turned away at ${num(c.plan.plan.stop)}, and winners` : "Everybody can keep voting, but winners"} go up only on a plan that fits.</Notice>}

@@ -102,7 +102,7 @@ export function CountView({ b, c, where }: { b: Pick<PublicBallot, "ballot" | "p
                 <>
                   <p className="mt-3">{r.rises.looked === 1 ? "For one of them" : `For ${num(r.rises.looked)} of them`} the voters were asked by mail whether they had voted, and as many other voters of the same category with them. Those who said yes:</p>
                   <ul className="mt-2 space-y-1.5">
-                    {r.rises.looks.map((x, i) => <li key={i} className="border-b border-line pb-1.5">{num(x.yes)} of {num(x.asked)} behind the rise, {num(x.othersYes)} of {num(x.othersAsked)} others. {x.aside ? "Those behind the rise who did not say yes were set aside." : "The votes stayed."}</li>)}
+                    {r.rises.looks.map((x, i) => <li key={i} className="border-b border-line pb-1.5">{x.early ? `${num(x.asked + x.othersAsked)} voters were asked, but the publisher finished the count before their two days to answer were over.` : `${num(x.yes)} of ${num(x.asked)} behind the rise, ${num(x.othersYes)} of ${num(x.othersAsked)} others.`} {x.aside ? "Those behind the rise who did not say yes were set aside." : "The votes stayed."}</li>)}
                   </ul>
                 </>
               )}
@@ -110,11 +110,12 @@ export function CountView({ b, c, where }: { b: Pick<PublicBallot, "ballot" | "p
           )}
           {r && (
             <Row q="Did the winners’ voters really vote?">
-              {r.firsts.asked === 0 ? "They were not asked." : (
+              {r.firsts.asked === 0 ? "They were not asked." : r.firsts.early === r.firsts.asked ? "Voters of the first places got a mail with that question. But the publisher finished the count before their two days to answer were over, so there is no result." : (
                 <>
-                  <p>After voting closed, voters of {r.firsts.asked === r.firsts.places ? "every first place" : `${num(r.firsts.asked)} of ${num(r.firsts.places)} first places`}, and as many others from the same categories, got one mail: did you vote? Bought mailboxes tend not to answer.</p>
+                  <p>After voting closed, voters of {r.firsts.asked === r.firsts.places ? "every first place" : `${num(r.firsts.asked)} of ${num(r.firsts.places)} first places`}, and others from the same categories, got one mail: did you vote? Bought mailboxes tend not to answer.</p>
                   <ul className="mt-3 space-y-1.5">
-                    <li className="border-b border-line pb-1.5">{num(r.firsts.voters.yes)} of {num(r.firsts.voters.asked)} for the first places said yes ({pct(r.firsts.voters.yes, r.firsts.voters.asked)}), and {num(r.firsts.voters.othersYes)} of {num(r.firsts.voters.othersAsked)} others ({pct(r.firsts.voters.othersYes, r.firsts.voters.othersAsked)}). Who voted in several categories is in here several times.</li>
+                    <li className="border-b border-line pb-1.5">{num(r.firsts.voters.yes)} of {num(r.firsts.voters.asked)} for the first places said yes ({pct(r.firsts.voters.yes, r.firsts.voters.asked)}), and {num(r.firsts.voters.othersYes)} of {num(r.firsts.voters.othersAsked)} others ({pct(r.firsts.voters.othersYes, r.firsts.voters.othersAsked)}). A reader who was asked about several categories is counted in each of them.</li>
+                    {(r.firsts.early ?? 0) > 0 && <li>In {many(r.firsts.early!, "category", "categories")} the publisher did not wait until the two days to answer were over.</li>}
                     {r.firsts.same > 0 && <li>In {many(r.firsts.same, "category", "categories")} both answered about equally often.</li>}
                     {r.firsts.fewer > 0 && <li><b>In {many(r.firsts.fewer, "category", "categories")} the voters of the first place answered far less often, and the publisher kept their votes.</b></li>}
                     {r.firsts.unclear > 0 && <li>In {many(r.firsts.unclear, "category", "categories")} too few answered to tell.</li>}

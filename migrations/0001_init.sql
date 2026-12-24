@@ -256,6 +256,8 @@ create index picks_nominee on picks (nominee_id);
 
 -- A vote that waits for its code. The picks move to the voter once the mailbox is confirmed.
 create table tickets (
+  -- One-way code of the connection that asked, for the limits of one day.
+  net text,
   id uuid primary key default gen_random_uuid(),
   workspace_id uuid not null,
   ballot_id uuid not null,
@@ -271,6 +273,7 @@ create table tickets (
   foreign key (ballot_id, workspace_id) references ballots (id, workspace_id) on delete cascade
 );
 create index tickets_mailbox on tickets (ballot_id, email_code);
+create index tickets_net on tickets (ballot_id, net, sent_at) where net is not null;
 create index tickets_age on tickets (sent_at) where payload is not null;
 
 -- Which browser may come back as which voter.

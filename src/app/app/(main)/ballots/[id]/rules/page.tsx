@@ -37,7 +37,7 @@ export default async function RulesPage({ params }: { params: Promise<{ id: stri
     <>
       <RulesForm id={id} zone={p.timezone} address={`${new URL(env().APP_URL).host}/${p.slug}`} open={b.publishedAt !== null} undecided={b.voteFrom === null && !b.copiedFrom} started={phase === "nominate" || phase === "tidy"} places={tree.reduce((n, g) => n + g.categories.length, 0)}
         setup={{ title: b.title, intro: b.intro, slug: b.slug, rules: b.rules, dates: { nominateFrom: local(b.nominateFrom, 14, "08:00"), nominateUntil: local(b.nominateUntil, 28, "20:00"), voteFrom: local(b.voteFrom, 35, "08:00"), voteUntil: local(b.voteUntil, 49, "20:00") } }} />
-      {b.rules.showAdvertisers && <Advertisers id={id} entries={list?.entries ?? null} doubts={list?.doubts ?? []} />}
+      {b.rules.showAdvertisers && <Advertisers id={id} entries={list?.entries ?? null} matched={list?.matched ?? []} doubts={list?.doubts ?? []} />}
     </>
   );
 }

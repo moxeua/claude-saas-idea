@@ -21,6 +21,7 @@ import { forget, hold, vaultOf, type Ballot, type Publication, type PublicBallot
 import { addLine, resultMark } from "./record";
 import { planOf } from "./usage";
 import type { Actor } from "./workspaces";
+import { spendMail } from "../email/caps";
 
 export const HOLD_HOURS = 48;
 export const OFFER_KINDS: Record<OfferKind, { name: string; does: string }> = {
@@ -100,6 +101,7 @@ export async function claimShop(b: PublicBallot, nomineeId: string, input: { con
   await limit(`claim:${(await origin()).address}`, 20, 86_400);
   await limit(`claim:${mail.box}`, 5, 86_400);
   const { ballot, publication } = b;
+  await spendMail(ballot.workspaceId, (await planOf(ballot.workspaceId)).plan);
   const vault = await vaultOf(ballot.workspaceId);
   const token = newToken();
   const shop = await withWorkspace(ballot.workspaceId, async (tx) => {

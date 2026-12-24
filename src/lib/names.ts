@@ -9,11 +9,21 @@ export function nameKey(name: string): string {
   return (short || plain).replace(/ /g, "");
 }
 
+/** Something in a text that leads to a page: a full address, or a path. "St. John's" and "No. 1" are fine. */
+export const hasLink = (v: string) => /https?:|www\.|\w\/\w*\.|\.\w+\//i.test(v);
+export const hasDomain = (v: string) => /[\p{L}\p{N}-]\.\p{L}{2,24}(?![\p{L}\p{N}])/u.test(v);
+/** Papers and accounts can be called "Harborton.com". Then that is the whole name, so that it cannot carry a message with an address in it. */
+export const leadsAway = (name: string) => hasLink(name) || (hasDomain(name) && /\s/.test(name.trim()));
+/** Pasted lists often have the address of the business behind its name. */
+export const withoutLinks = (name: string) => name.replace(/\s*[([]?\b(?:https?:\/\/|www\.)[^\s)\]]+[)\]]?/gi, "").trim();
+
+const TITLES = new Set(["dr", "mr", "mrs", "ms", "st"]);
+const words = (name: string) => name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/['’`.]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").replace(FILLER, " ").split(" ").filter((w) => w.length > 1 && !TITLES.has(w));
 const pairs = (s: string) => { const m = new Map<string, number>(); for (let i = 0; i < s.length - 1; i++) { const p = s.slice(i, i + 2); m.set(p, (m.get(p) ?? 0) + 1); } return m; };
 /** 0 to 1: how many letter pairs two names share. */
 export const likeness = (a: string, b: string): number => alike(read(a), read(b));
-type Read = { key: string; pairs: Map<string, number> };
-const read = (name: string): Read => { const key = nameKey(name); return { key, pairs: pairs(key) }; };
+type Read = { key: string; pairs: Map<string, number>; words: string[] };
+const read = (name: string): Read => { const key = nameKey(name); return { key, pairs: pairs(key), words: words(name) }; };
 function alike(a: Read, b: Read): number {
   const x = a.key;
   const y = b.key;
@@ -22,9 +32,12 @@ function alike(a: Read, b: Read): number {
   // "Joe's" for "Joe's Pizza Kitchen".
   const [short, long] = x.length < y.length ? [x, y] : [y, x];
   const starts = short.length >= 4 && long.startsWith(short) ? 0.82 : 0;
+  // "Amy Chen Dentistry" for "Dr. Amy Chen, DDS": every word of one stands in the other.
+  const [few, more] = a.words.length < b.words.length ? [a.words, b.words] : [b.words, a.words];
+  const within = few.length >= 2 && few.every((w) => more.includes(w)) ? 0.8 : 0;
   let both = 0;
   for (const [k, n] of a.pairs) both += Math.min(n, b.pairs.get(k) ?? 0);
-  return Math.max(starts, (2 * both) / Math.max(1, x.length + y.length - 2));
+  return Math.max(starts, within, (2 * both) / Math.max(1, x.length + y.length - 2));
 }
 
 /** Names in a list that a person probably meant, best first. */
@@ -52,12 +65,23 @@ export function lookalikes<T extends { id: string; name: string }>(list: T[], le
 
 /** For every name the one in the other list that it looks like most, best pairs first. For a person to decide. */
 export function nearest(names: string[], list: string[], skip: (name: string, other: string) => boolean = () => false, least = 0.72): [string, string][] {
-  const other = list.map((n) => [n, read(n)] as const);
+  const other = list.map((n) => ({ name: n, ...read(n) }));
+  // Only names that share enough letter pairs can be alike, so those are found first. The list can be thousands long.
+  const having = new Map<string, number[]>();
+  other.forEach((o, i) => { for (const p of o.pairs.keys()) { const at = having.get(p); if (at) at.push(i); else having.set(p, [i]); } });
   return names
     .map((name) => {
       const me = read(name);
+      const shared = new Map<number, number>();
+      for (const p of me.pairs.keys()) for (const i of having.get(p) ?? []) shared.set(i, (shared.get(i) ?? 0) + 1);
       let best: { to: string; score: number } | null = null;
-      for (const [to, r] of other) { const score = alike(me, r); if (score >= least && score > (best?.score ?? 0) && !skip(name, to)) best = { to, score }; }
+      for (const [i, n] of shared) {
+        const o = other[i]!;
+        // Two names that are alike share at least a third of the pairs of the shorter one.
+        if (n * 3 < Math.min(me.pairs.size, o.pairs.size)) continue;
+        const score = alike(me, o);
+        if (score >= least && score > (best?.score ?? 0) && !skip(name, o.name)) best = { to: o.name, score };
+      }
       return { name, best };
     })
     .filter((x): x is { name: string; best: { to: string; score: number } } => x.best !== null)

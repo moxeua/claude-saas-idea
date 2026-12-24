@@ -21,7 +21,7 @@ export function PracticeBar({ id, original }: { id: string; original: string }) 
   return (
     <div className="striped p-1.5">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 bg-paper px-4 py-3">
-        <p className="min-w-0 flex-1 basis-72"><b>Practice run.</b> All 1,200 voters and names here are invented. Nobody outside your account can see it.</p>
+        <p className="min-w-0 flex-1 basis-72"><b>Practice run.</b> The categories are yours. The 1,200 voters are invented, and so are the names: &ldquo;Example A&rdquo; stands where your businesses would, because none of them should be seen next to an invented result. Nobody outside your account can open this.</p>
         <span className="flex flex-wrap items-center gap-4">
           <Link className="link font-semibold" href={`/app/ballots/${original}`}>Back to the real ballot</Link>
           <Button size="sm" look="quiet" disabled={pending} onClick={() => run(() => deleteDraftAction(id))}>Throw it away</Button>

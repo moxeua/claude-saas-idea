@@ -53,5 +53,7 @@ function expand(ip: string): string[] {
   const b = tail ? tail.split(":") : [];
   return ip.includes("::") ? [...a, ...Array<string>(Math.max(0, 8 - a.length - b.length)).fill("0"), ...b] : a;
 }
+/** The bigger block a home gets its own from. One customer of a data center can hold thousands of homes. Null for the older kind of address. */
+export const neighbourhood = (home: string) => (home.includes(":") ? home.split(":").slice(0, 3).join(":") : null);
 /** Who is asking, for limits. */
 export const caller = async () => household(await clientIp());

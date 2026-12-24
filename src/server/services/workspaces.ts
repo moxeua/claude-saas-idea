@@ -9,6 +9,7 @@ import { sendEmail } from "../email/send";
 import { Problem } from "../errors";
 import { track } from "../events";
 import { emailField } from "./accounts";
+import { leadsAway } from "@/lib/names";
 
 /** What a service needs to know about the caller. Built from the session. */
 export interface Actor {
@@ -81,7 +82,7 @@ async function guardLastOwner(db: Tx, workspaceId: string, userId: string, next:
 }
 
 export async function updateWorkspace(actor: Actor, name: string): Promise<void> {
-  await (await database()).update(workspaces).set({ name: z.string().trim().min(1, "Enter a name.").max(80).parse(name) }).where(eq(workspaces.id, actor.workspaceId));
+  await (await database()).update(workspaces).set({ name: z.string().trim().min(1, "Enter a name.").max(80).refine((v) => !leadsAway(v), "Leave web addresses out here. The name stands in invitations.").parse(name) }).where(eq(workspaces.id, actor.workspaceId));
   await audit(actor, "Renamed the account");
 }
 

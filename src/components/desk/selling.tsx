@@ -72,7 +72,7 @@ export function Orders({ rows, several }: { rows: OrderLine[]; several?: boolean
         return (
           <li key={o.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line py-3">
             <div className="min-w-0 flex-1 basis-72">
-              <p><b>{o.shop}</b>, {o.offer}{(o.category || o.entry) && <span className="text-muted"> for {o.category ?? o.entry}</span>}</p>
+              <p><b>{o.shop}</b>, {o.offer}{(o.category || o.entry) && <span className="text-muted">{o.entry && o.entry !== o.shop && ` for ${o.entry}`}{o.category ? `${o.entry ? " in" : " for"} ${o.category}` : ""}</span>}</p>
               <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-muted"><Tag tone={tone}>{state}</Tag><span className="min-w-0 break-words">{o.price}, ordered {o.when}{several && `, ${o.ballot}`}, <a className="link" href={`mailto:${o.email}`}>{o.email}</a></span></p>
               {o.status === "late" && <p className="mt-1 text-sm">The payment came after the reservation ran out and somebody else took the place. Give the business another place or pay it back.</p>}
             </div>

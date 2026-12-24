@@ -17,9 +17,9 @@ const share = (part: number, all: number) => {
 const PATH: [string, string][] = [
   ["A reader votes", "The choices, the mailbox, and how the ballot was sent: connection, kind of device, clock, and how long it took."],
   ["The mailbox answers", "We mail six digits. Without them the vote does not exist. One mailbox has one ballot, also when somebody adds dots or a plus sign."],
-  ["The checks run", "Again and again until the end, because the ninth vote from one tablet changes how the first eight look."],
-  ["Voting closes", "The editor goes through the votes on hold and the sudden rises, without seeing which name they helped or who is ahead."],
-  ["The voters are asked", "If the paper wants to, one mail goes to voters of every first place and to as many others: did you vote?"],
+  ["The checks run", "Every ten minutes, because the ninth vote from one tablet changes how the first eight look. While people vote, a check never uses which name a vote was for. Otherwise staff could read from it who is ahead."],
+  ["Voting closes", "Now all checks run once with the names, and look for crowds around one of them. Then the editor goes through the votes on hold and the sudden rises, without seeing which name they helped or who is ahead."],
+  ["The voters are asked", "If the paper wants to, one mail goes to voters of every first place and to others drawn by the same lot: did you vote?"],
   ["The count is finished", "Now the standings open. From here nothing can change, for anybody."],
   ["The winners go public", "Together with the count page: what did not count, why, and what staff decided."],
 ];
@@ -126,7 +126,7 @@ export default function HowPage() {
           <p className="mt-4 max-w-prose">Somebody who buys a win in a hurry needs many votes in a short time. We look for every name that suddenly gets far more than its usual share, if that decides a first, second or third place.</p>
           <p className="mt-3 max-w-prose">A rise proves nothing. A bakery that mails its customers looks just the same. In our tests an honest vote with thirty categories had about {Math.round(data.rises / data.contests)} of them.</p>
           <p className="mt-3 max-w-prose">So the publisher can ask. The voters behind the rise get one question by mail, “Did you vote?”, and so do as many other voters from the same category. What matters is only whether one side answers far less than the other.</p>
-          <p className="mt-3 max-w-prose">Somebody with patience makes no rise. For that there is a second question to the whole ballot: up to {FIRST_SAMPLE} voters of every first place and as many others are asked, all on one day. Where the voters of a winner stay silent far more often, the rest of them are asked too, and two days later the publisher can set aside those who did not confirm.</p>
+          <p className="mt-3 max-w-prose">Somebody with patience makes no rise. For that there is a second question to the whole ballot: voters are drawn by lot until up to {FIRST_SAMPLE} of every first place are among them, with the same chance for everybody, and all get one mail on the same day. So nobody can tell from getting the mail, or not, who is ahead. The publisher sees the answers after two days, and later ones change nothing. Where the voters of a winner stay silent far more often, the rest of them are asked too, and two days later the publisher can set aside those who did not confirm.</p>
           <p className="mt-3 max-w-prose">The count page says what was asked, how many answered, and what came out. A publisher who never asks leaves a line that says so.</p>
         </div>
         <SecondLook />
@@ -189,7 +189,7 @@ export default function HowPage() {
         <dl className="border-t-[3px] border-ink">
           {([
             ["Before voting opens", "Set the categories, the names, the dates and the rules. Rules lock with the first possible vote."],
-            ["While it runs", "Remove a name, for one of seven fixed reasons. Move the closing date later, never earlier. They see how many people voted, and not who leads."],
+            ["While it runs", "Remove a name, for one of seven fixed reasons. Move the closing date later, never earlier. They see how many people voted, and not who leads. The town, the state and the time zone of the paper stay as they were, because the checks use them."],
             ["After closing", "Bring back a vote or set one aside, for a fixed reason. They see the signs on a vote, not the name it helped. A whole rise or the voters of a first place can only go two days after they were asked, and only if far fewer of them confirmed."],
             ["After the count", "Nothing. Not the votes, not the names, not the order."],
           ] as const).map(([name, text]) => (

@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { attempt, type Result } from "@/server/errors";
 import { caller, giveBack, limit } from "@/server/limits";
 import { acceptInvite, logIn, requestReset, resetPassword, sendVerification, signUp } from "@/server/services/accounts";
-import { currentUser, endSession, startSession } from "@/server/session";
+import { currentUser, endSession, signedInBefore, startSession } from "@/server/session";
 
 const text = (d: FormData, key: string) => String(d.get(key) ?? "");
 /** Only paths inside the app, so a link cannot send people to another site after signing in. */
@@ -25,7 +25,8 @@ export async function logInAction(_: Result | null, d: FormData): Promise<Result
     // Three counters. The strict one is for one account from one network, so that a stranger elsewhere cannot lock the owner out. The others
     // stop many networks against one account, and one network against many accounts. A right password does not count.
     const from = await caller();
-    const counters = [[`login:${from}:${email}`, 10], [`login-all:${email}`, 200], [`login-ip:${from}`, 50]] as const;
+    const counters: [string, number][] = [[`login:${from}:${email}`, 10], [`login-ip:${from}`, 50]];
+    if (!(await signedInBefore(email))) counters.push([`login-all:${email}`, 200]);
     for (const [key, most] of counters) await limit(key, most, 900);
     const { userId } = await logIn(email, text(d, "password"));
     for (const [key] of counters) await giveBack(key, 900);

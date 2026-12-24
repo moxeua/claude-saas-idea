@@ -28,6 +28,10 @@ export async function sendEmail<T extends TemplateName>(to: string, template: T,
   return (await sendMany(template, [{ to, data, options }])) > 0;
 }
 
+/** What people typed can look like a web address, and mail programs turn that into a link. An empty character after the dot stops them. */
+const OURS = new Set(["link", "code", "unsubscribe", "email", "from", "message"]);
+const harmless = <D>(data: D): D => Object.fromEntries(Object.entries(data as object).map(([k, v]) => [k, typeof v === "string" && !OURS.has(k) ? v.replace(/([\p{L}\p{N}])\.(?=\p{L}{2,})/gu, "$1.\u200b") : v])) as D;
+
 /** Stores many at once. They leave in batches of a hundred, codes first. */
 export async function sendMany<T extends TemplateName>(template: T, list: { to: string; data: Data<T>; options?: SendOptions }[]): Promise<number> {
   if (!list.length) return 0;
@@ -38,7 +42,7 @@ export async function sendMany<T extends TemplateName>(template: T, list: { to: 
     const rows = await db
       .insert(emails)
       .values(list.slice(i, i + 500).map(({ to, data, options = {} }) => {
-        const mail = renderMail(make(data));
+        const mail = renderMail(make(harmless(data)));
         return { recipient: to, template, subject: mail.subject, html: mail.html, body: mail.body, replyTo: options.replyTo ?? null, sender: options.sender ?? null, urgent: options.urgent ?? false, workspaceId: options.workspaceId ?? null, dedupeKey: options.dedupeKey ?? null };
       }))
       .onConflictDoNothing({ target: emails.dedupeKey })

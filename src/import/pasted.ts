@@ -1,4 +1,4 @@
-import { businessName, categoryName, isSentence, PLACE, readBallot, soundsLikeCategory, usable, type Imported, type ImportedCategory } from "./ballot";
+import { businessName, categoryName, finish, isSentence, PLACE, readBallot, soundsLikeCategory, usable, type Imported, type ImportedCategory, type Unread } from "./ballot";
 import { linesFromText, type Line } from "./lines";
 import { JUNK } from "./words";
 
@@ -39,27 +39,33 @@ function readRows(text: string, example: string): Imported | null {
   const columns = named.length ? named : Array.from({ length: width }, (_, i) => i).filter((i) => i !== at && i !== over && !body.every((r) => number(r[i] ?? "")));
   const found = new Map<string, ImportedCategory>();
   let group = "";
+  let heading: string | null = null;
   let last = "";
   let ignored = headed ? 1 : 0;
+  // What stands in the other columns, votes or phone numbers for example.
+  const rest: Unread[] = head.flatMap((h, i) => (h && i !== at && i !== over && !columns.includes(i) ? [{ text: `The column “${h}”`, under: [], page: true }] : []));
   for (const r of body) {
     // A row with one cell is a heading over the rows below it.
-    if (r.filter(Boolean).length === 1 && r[at] && columns.length > 1) { group = categoryName(r[at]); continue; }
+    if (r.filter(Boolean).length === 1 && r[at] && columns.length > 1) { if (heading) rest.push({ text: heading, under: [], page: true }); heading = r[at]; group = categoryName(r[at]); continue; }
     // Joined cells leave the category empty in the rows below.
     const name = r[at] ? categoryName(r[at]) : last;
-    if (!name || number(name)) { ignored++; continue; }
+    if (!name || number(name)) { ignored++; rest.push({ text: r.filter(Boolean).join(", "), under: [], page: false }); continue; }
     last = name;
+    heading = null;
     const c = found.get(name.toLowerCase()) ?? { group: over >= 0 && r[over] ? categoryName(r[over]) : group, name, nominees: [] };
     found.set(name.toLowerCase(), c);
     for (const i of columns) {
       const n = businessName(r[i] ?? "");
-      if (n && usable(n) && !c.nominees.some((x) => x.toLowerCase() === n.toLowerCase())) c.nominees.push(n);
+      if (n && !usable(n) && /[a-z]/i.test(n)) rest.push({ text: n, under: [c.name], page: isSentence(n) });
+      else if (n && usable(n) && !c.nominees.some((x) => x.toLowerCase() === n.toLowerCase())) c.nominees.push(n);
     }
   }
+  if (heading) rest.push({ text: heading, under: [], page: true });
   const categories = [...found.values()];
   if (categories.length < 2 || !categories.some((c) => c.nominees.length)) return null;
   // Any table has a first column. Without a word that tells, only one that sounds like categories is taken.
   if (!headed && !wanted && average(categories.map((c) => c.name), soundsLikeCategory) < 0.2) return null;
-  return { categories, ignored };
+  return finish(categories, ignored, rest);
 }
 
 /** Category names alone, one in each line. Shouted lines and lines that end with a colon are the groups. */
@@ -67,7 +73,7 @@ function readNames(lines: Line[], sure: boolean): Imported {
   const list = lines.filter((l) => !JUNK.test(l.text));
   const heading = (l: Line) => l.text.endsWith(":") || (l.style.endsWith("^") && list.filter((x) => x.style.endsWith("^")).length < list.length * 0.4);
   const own = list.filter((l) => !heading(l));
-  const nothing = { categories: [], ignored: lines.length };
+  const nothing = finish([], lines.length, []);
   if (own.length < 3 || own.some((l) => l.text.length > 60 || PLACE.test(l.text) || isSentence(l.text))) return nothing;
   if (!sure && average(own.map((l) => l.text), (t) => (/^category\b/i.test(t) ? 1 : soundsLikeCategory(t))) < 0.4) return nothing;
   const categories: ImportedCategory[] = [];
@@ -77,5 +83,5 @@ function readNames(lines: Line[], sure: boolean): Imported {
     const name = categoryName(l.text);
     if (name && !categories.some((c) => c.name.toLowerCase() === name.toLowerCase())) categories.push({ group, name, nominees: [] });
   }
-  return { categories, ignored: lines.length - list.length };
+  return finish(categories, lines.length - list.length, lines.filter((l) => !list.includes(l)).map((l) => ({ text: l.text, under: [], page: true })));
 }

@@ -226,6 +226,7 @@ export interface TicketPayload {
   trace: StoredTrace;
 }
 export const tickets = pgTable("tickets", {
+  net: text("net"),
   id: id(),
   workspaceId: workspace(),
   ballotId: ballot(),

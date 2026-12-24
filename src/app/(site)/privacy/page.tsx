@@ -63,7 +63,7 @@ export default function PrivacyPage() {
       <p>Tips for getting started are sent at most once each. You can switch them off in your account or with the link in the email.</p>
 
       <h2>Cookies and storage in your browser</h2>
-      <p>Only what is needed. Publishers get a cookie that keeps them signed in. Voters get a cookie that brings back their ballot, for 120 days, and the random number from the table above. Choices that you have not sent yet stay in your browser. So does what you prepare in a free tool, for a week. There are no advertising or tracking cookies, so there is no banner to click away.</p>
+      <p>Only what is needed. Publishers get a cookie that keeps them signed in, and one that tells the sign-in page that this browser was here before, so that strangers cannot lock them out. Voters get a cookie that brings back their ballot, for 120 days, and the random number from the table above. Choices that you have not sent yet stay in your browser. So does what you prepare in a free tool, for a week. There are no advertising or tracking cookies, so there is no banner to click away.</p>
 
       <h2>Who else handles data</h2>
       <Scroll label="Companies that process data for us">

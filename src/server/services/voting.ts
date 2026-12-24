@@ -13,7 +13,7 @@ import { sendEmail } from "../email/send";
 import { env } from "../env";
 import { Problem } from "../errors";
 import { track } from "../events";
-import { limit, TooMany } from "../limits";
+import { limit, neighbourhood, TooMany } from "../limits";
 import { readMailbox, veiled } from "@/lib/mailbox";
 import { isThrowaway, origin } from "../network";
 import { spendMail } from "../email/caps";
@@ -25,6 +25,8 @@ export const CODE_MINUTES = 30;
 const PER_DAY = 5;
 /** The same mailbox on all ballots together, so that nobody can fill a stranger’s inbox through many polls. */
 const PER_BOX = 12;
+/** So many codes can leave from one connection in a day before anybody looks how many came back. */
+const UNUSED = 50;
 /** On a daily ballot somebody whose browser forgets them needs a new code each day, so only the daily limit holds there. */
 const perBallot = (b: Ballot) => (b.rules.frequency === "daily" ? 500 : 10);
 /** With "once", every pick is stored under one day, so the database itself allows only one per category. */
@@ -110,6 +112,8 @@ export async function requestCode(b: PublicBallot, email: string, input: VoteInp
   const from = await origin();
   try {
     await limit(`code:net:${from.address}`, 300, 3_600);
+    const block = neighbourhood(from.address);
+    if (block) await limit(`code:block:${block}`, 900, 3_600);
   } catch (e) {
     if (e instanceof TooMany) throw new Problem("Many people are voting from this connection. Try again in a few minutes, or use mobile data.", "limit");
     throw e;
@@ -124,6 +128,7 @@ export async function requestCode(b: PublicBallot, email: string, input: VoteInp
   await refuseWhenFull(ballot, plan, phase, emailCode);
   await spendMail(ballot.workspaceId, plan);
 
+  const net = vault.fingerprint(`${ballot.id}:net:${from.address}`);
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
   const link = newToken(24);
   const payload: TicketPayload = { ...checked, optIn: options.optIn ? CODE_TEXT(publication.name) : null, shared: options.shared, trace: traceOf(vault, ballot.id, input.visit, from, (await headers()).get("user-agent") ?? "", mail) };
@@ -131,9 +136,12 @@ export async function requestCode(b: PublicBallot, email: string, input: VoteInp
     // Two requests at once for one mailbox take turns, so the limits hold.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${ballot.id + emailCode}, 1))`);
     const dayAgo = new Date(Date.now() - 86_400_000);
-    const [n] = await tx.select({ all: count(), today: sql<number>`count(*) filter (where ${gte(tickets.sentAt, dayAgo)})::int` }).from(tickets).where(and(eq(tickets.ballotId, ballot.id), eq(tickets.phase, phase), eq(tickets.emailCode, emailCode)));
-    if (n!.today >= PER_DAY || n!.all >= perBallot(ballot)) throw new Problem(n!.all >= perBallot(ballot) ? "This address has had all its codes for this ballot. Vote on a device that remembers you." : "This address has had five codes today. Look for the newest one in your mail, or try again tomorrow.", "limit");
-    const [row] = await tx.insert(tickets).values({ workspaceId: ballot.workspaceId, ballotId: ballot.id, phase, email: vault.sealJson(mail.address, `ticket:${ballot.id}`), emailCode, codeHash: vault.fingerprint(`code:${emailCode}:${code}`), linkHash: sha256(link), payload }).returning({ id: tickets.id });
+    const [n] = await tx.select({ all: count(), today: sql<number>`count(*) filter (where ${gte(tickets.sentAt, dayAgo)} and ${tickets.net} = ${net})::int` }).from(tickets).where(and(eq(tickets.ballotId, ballot.id), eq(tickets.phase, phase), eq(tickets.emailCode, emailCode)));
+    if (n!.today >= PER_DAY || n!.all >= perBallot(ballot)) throw new Problem(n!.all >= perBallot(ballot) ? "This address has had all its codes for this ballot. Vote on a device that remembers you." : "Five codes went to this address from here today. Look for the newest one in your mail, or try again tomorrow.", "limit");
+    // Somebody who asks for codes for other people never types one in. In an office or at a stand most do.
+    const [here] = await tx.select({ sent: count(), used: count(tickets.usedAt) }).from(tickets).where(and(eq(tickets.ballotId, ballot.id), eq(tickets.net, net), gte(tickets.sentAt, dayAgo)));
+    if (here!.sent >= UNUSED && here!.used * 10 < here!.sent) throw new Problem("Many codes were sent from this connection, and hardly any were used. Try again tomorrow, or use mobile data.", "limit");
+    const [row] = await tx.insert(tickets).values({ workspaceId: ballot.workspaceId, ballotId: ballot.id, net, phase, email: vault.sealJson(mail.address, `ticket:${ballot.id}`), emailCode, codeHash: vault.fingerprint(`code:${emailCode}:${code}`), linkHash: sha256(link), payload }).returning({ id: tickets.id });
     return row!.id;
   });
   await sendEmail(mail.address, "code", { code, title: ballot.title, paper: publication.name, phase, link: `${env().APP_URL}/${publication.slug}/${ballot.slug}/confirm?t=${link}`, minutes: CODE_MINUTES }, { workspaceId: ballot.workspaceId, sender: publication.name, replyTo: publication.replyTo ?? undefined, urgent: true });

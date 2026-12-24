@@ -1,8 +1,33 @@
+import { nameKey } from "../lib/names";
 import type { Line } from "./lines";
 import { CATEGORY_WORDS, JUNK } from "./words";
 
 export type ImportedCategory = { group: string; name: string; nominees: string[] };
-export type Imported = { categories: ImportedCategory[]; ignored: number };
+/** A line that is not in the result, with the categories it stood under. `page` marks what looks like the page around the list. */
+export type Unread = { text: string; under: string[]; page: boolean };
+/** Two spellings of one business in one category. The first one stays. */
+export type Joined = { category: string; kept: string; left: string };
+export type Imported = { categories: ImportedCategory[]; ignored: number; unread: Unread[]; joined: Joined[] };
+
+/** Nothing gets lost quietly: every line is in the list, or named as joined or as not read. */
+export function finish(categories: ImportedCategory[], ignored: number, rest: Unread[]): Imported {
+  const joined: Joined[] = [];
+  const list = categories.map((c) => {
+    const kept = new Map<string, string>();
+    for (const n of c.nominees) { const key = nameKey(n) || n; const same = kept.get(key); if (same === undefined) kept.set(key, n); else if (same !== n) joined.push({ category: c.name, kept: same, left: n }); }
+    return { ...c, nominees: [...kept.values()] };
+  });
+  const there = new Set(list.flatMap((c) => c.nominees.map((n) => `${c.name}\n${n.toLowerCase()}`)));
+  const unread = new Map<string, Unread>();
+  for (const r of rest) {
+    const under = r.under.filter((c) => list.some((x) => x.name === c) && !there.has(`${c}\n${r.text.toLowerCase()}`));
+    if (r.under.length && !under.length && list.some((x) => r.under.includes(x.name))) continue;
+    const key = r.text.toLowerCase();
+    const known = unread.get(key);
+    if (known) known.under = [...new Set([...known.under, ...under])]; else unread.set(key, { text: r.text.slice(0, 300), under, page: r.page });
+  }
+  return { categories: list, ignored, unread: [...unread.values()], joined };
+}
 
 /** "Winner:", "2nd place –", "Runner-up". An ordinal alone counts only before a colon or dash: Second Slice is a pizzeria. */
 export const PLACE = new RegExp(
@@ -13,7 +38,7 @@ export const PLACE = new RegExp(
     "|(?:gold|silver|bronze|platinum|first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th|favorite)(?=\\s*(?:[:.–—|-]|$))" +
   ")(?:\\s*[:.–—|-]+\\s*|\\s+|$)", "i");
 /** "2. Moe's" is second place; "40 Volume Salon" is a name. */
-const NUMBER = /^(?:#\d{1,2}[.):]?|\d{1,2}[.):])\s+(?=\S)/;
+const NUMBER = /^(?:#\d{1,3}[.):]?|\d{1,3}[.):])\s+(?=\S)/;
 const words = (t: string) => t.toLowerCase().replace(/['’]/g, "").split(/[^a-z]+/).filter(Boolean);
 
 /** How much a line sounds like a category: 0 to 1. */
@@ -41,6 +66,8 @@ function split(text: string): string[] {
   const rest = text.replace(PLACE, "");
   return (many ? rest.split(/\s*;\s*|,\s+(?!(?:inc|llc|ltd|pllc|p\.?c|pa|co|corp|md|m\.d|dds|d\.d\.s|dmd|dvm|cpa|lcpc|psy\.?d|ph\.?d|esq|jr|sr)\b)(?:and |& )?|\s+[•|]\s+/i) : rest.split(/\s*[;•]\s+|\s+[•|/]\s+/)).map(businessName).filter(Boolean);
 }
+/** "Best of Harborton 2026" over a list is its title. */
+const TITLE = /^(?:the )?(?:best of\b|.{0,40}(?:readers|people|reader|community)['’]?s?['’]? choice\b).*\b(?:19|20)\d\d\b|^(?:the )?(?:19|20)\d\d\b.{0,60}\b(?:best of|choice|winners|awards?)\b/i;
 /** Bold and capitals vary between names in one list; the kind of line does not. */
 const base = (style: string) => style.replace(/[*^]/g, "");
 /** "A Greek dining experience that's equal parts elegance and flavor" describes a place; it does not name one. */
@@ -55,7 +82,7 @@ export const categoryName = (t: string) => calm(tidy(t)).replace(/^best (?!of\b)
 
 const pattern = (t: string) => t.toLowerCase().replace(/\d+/g, "#");
 
-type Part = { text: string; style: string; place: boolean };
+type Part = { text: string; style: string; place: boolean; title?: boolean };
 
 function parts(lines: Line[]): Part[] {
   const out: Part[] = [];
@@ -64,17 +91,20 @@ function parts(lines: Line[]): Part[] {
   const listed = lines.filter((l) => l.text.length < 160 && !PLACE.test(l.text) && soundsLikeCategory(PAIR.exec(l.text)?.[1] ?? "") >= 0.5).length;
   const pairs = listed >= 8 && listed > lines.length * 0.1;
   let next = false;
-  for (const { text, style } of lines) {
-    if (JUNK.test(text) || !/[a-z]{2}/i.test(text)) continue;
+  for (const { text: raw, style } of lines) {
+    const bare = raw.replace(NUMBER, "");
+    if (JUNK.test(bare) || !/[a-z]{2}/i.test(raw)) continue;
+    // "1. Best Burger" is a category with a number before it. "2. Moe's" is second place, and businessName takes care of that.
+    const text = /^(?:the )?(?:best|favou?rite)\b/i.test(bare) ? bare : raw;
     // "Winner:" on a line of its own says what the next line is.
     if (/^\W*$/.test(text.replace(PLACE, ""))) { next = true; continue; }
     // Some pages put "Bronze" after the name, right before the next "Best …".
     const place = PLACE.test(text) || (next && !/^(?:the )?(?:best|favou?rite)\b/i.test(text));
     next = false;
     // "Best burger: Joe's Diner" and "Best burger – Joe's Diner"
-    const pair = !place && text.length < 160 ? PAIR.exec(text) : null;
+    const pair = !place && text.length < 160 && !TITLE.test(text) ? PAIR.exec(bare) : null;
     if (pair && (pairs || (soundsLikeCategory(pair[1]!) >= 0.5 && soundsLikeCategory(pair[2]!) < 0.8))) out.push({ text: pair[1]!, style: "pair-name", place: false }, { text: pair[2]!, style: "pair-value", place: false });
-    else out.push({ text, style, place });
+    else out.push({ text, style, place, title: TITLE.test(text) });
   }
   return out;
 }
@@ -85,15 +115,15 @@ function parts(lines: Line[]): Part[] {
  */
 export function readBallot(lines: Line[], example = ""): Imported {
   const all = parts(lines);
+  const done = (read: ReturnType<typeof attempt>) => finish(untitled(read.result), Math.max(0, all.length - read.used), [...read.rest, ...lines.filter((l) => JUNK.test(l.text.replace(NUMBER, "")) && !/^\W*$/.test(l.text.replace(PLACE, ""))).map((l) => ({ text: l.text, under: [], page: true }))]);
   const wanted = example.trim().toLowerCase();
   const model = wanted ? (all.find((p) => tidy(p.text).toLowerCase() === tidy(wanted).toLowerCase()) ?? all.find((p) => p.text.toLowerCase().includes(wanted))) : undefined;
-  if (wanted && !model) return { categories: [], ignored: all.length };
+  if (wanted && !model) return finish([], all.length, []);
   if (model) {
-    const read = attempt(all, (p) => p === model || (p.style === model.style && !p.place));
-    return { categories: untitled(read.result), ignored: Math.max(0, all.length - read.used) };
+    return done(attempt(all, (p) => p === model || (p.style === model.style && !p.place)));
   }
   const styles = [...new Set(all.map((p) => p.style))];
-  let best: { score: number; result: ImportedCategory[]; used: number } = { score: 0, result: [], used: 0 };
+  let best: ReturnType<typeof attempt> = { score: 0, result: [], used: 0, rest: [] };
   const count = (s: string) => all.filter((p) => p.style === s).length;
   const looks: { name: string; is: (p: Part) => boolean }[] = [
     // "Best burger", "Best bakery" … forty times over needs no other sign.
@@ -106,14 +136,14 @@ export function readBallot(lines: Line[], example = ""): Imported {
     const read = attempt(all, look.is);
     if (read.score > best.score) best = read;
   }
-  return { categories: untitled(best.result), ignored: Math.max(0, all.length - best.used) };
+  return best.result.length ? done(best) : finish([], all.length, []);
 }
 
 /** The headline of the page is not a group, even though everything stands under it. */
 const untitled = (list: ImportedCategory[]) => (list.length && list.every((c) => c.group === list[0]!.group) && /\b(best of|choice|winners|awards?|20\d\d)\b/i.test(list[0]!.group) ? list.map((c) => ({ ...c, group: "" })) : list);
 
-function attempt(all: Part[], isCategory: (p: Part) => boolean) {
-  const marks = all.map((p) => isCategory(p) && p.text.length <= 70);
+function attempt(all: Part[], isCategory: (p: Part) => boolean): { score: number; result: ImportedCategory[]; used: number; rest: Unread[] } {
+  const marks = all.map((p) => isCategory(p) && !p.title && p.text.length <= 70);
   // What do the lines under a category look like? The commonest look right after one.
   const after = new Map<string, number>();
   marks.forEach((m, i) => { const next = all[i + 1]; if (m && next && !marks[i + 1]) after.set(base(next.style), (after.get(base(next.style)) ?? 0) + 1); });
@@ -123,8 +153,15 @@ function attempt(all: Part[], isCategory: (p: Part) => boolean) {
   const placed = new Map<string, number>();
   for (const p of all) if (p.place) placed.set(base(p.style), (placed.get(base(p.style)) ?? 0) + 1);
   for (const [style, n] of placed) if (n >= 3 && n >= marks.filter(Boolean).length * 0.3) entries.add(style);
+  // Among names in small letters, a shouted "SERVICES" right before a category is a heading.
+  const shouted = all.filter((p, i) => !marks[i] && p.style.endsWith("^")).length <= all.length * 0.15;
   const result: ImportedCategory[] = [];
+  const rest: Unread[] = [];
+  const nothing = { score: 0, result: [], used: 0, rest: [] };
   let group = "";
+  // A heading with no category below it is a line like any other.
+  let over: string | null = null;
+  const head = (text: string | null) => { if (over) rest.push({ text: over, under: [], page: true }); over = text; if (text !== null) { group = calm(tidy(text)); current = undefined; used++; } };
   let current: ImportedCategory | undefined;
   let used = 0;
   let likely = 0;
@@ -136,7 +173,8 @@ function attempt(all: Part[], isCategory: (p: Part) => boolean) {
     if (marks[i]) {
       const next = all[i + 1];
       // A category followed straight away by another category is a heading over a group of them.
-      if (next && marks[i + 1] && !(current && current.nominees.length === 0)) { group = calm(tidy(p.text)); current = undefined; used++; return; }
+      if (next && marks[i + 1] && !(current && current.nominees.length === 0)) { head(p.text); return; }
+      over = null;
       const name = categoryName(p.text);
       const key = `${name.toLowerCase()}`;
       current = seen.get(key) ?? { group, name, nominees: [] };
@@ -144,28 +182,45 @@ function attempt(all: Part[], isCategory: (p: Part) => boolean) {
       used++;
       return;
     }
-    if (p.text.length > 140) { long++; return; }
+    const leave = (text = p.text, page = false) => rest.push({ text, under: current ? [current.name] : [], page });
+    if (p.text.length > 140) { long++; leave(p.text, true); return; }
+    if (p.title) { used++; return; }
+    if (shouted && p.style.endsWith("^") && !p.place && marks[i + 1] && soundsLikeCategory(p.text) === 1 && p.text.split(" ").length <= 5) { head(p.text); return; }
     if (current && (entries.has(base(p.style)) || p.place)) {
-      const names = split(p.text).filter(usable);
+      const all = split(p.text);
+      const names = all.filter(usable);
+      for (const n of all) if (!usable(n) && n.length > 1) leave(all.length > 1 ? n : p.text.replace(PLACE, "").trim(), isSentence(n) || JUNK.test(n) || !/[a-z]/i.test(n));
+      if (!all.length) leave(p.text, true);
       if (p.place) for (const n of names) said.add(n);
       // After ten names the list has ended and the page has moved on.
       if (names.length && current.nominees.length < 10) { for (const n of names) if (!current.nominees.some((x) => x.toLowerCase() === n.toLowerCase())) current.nominees.push(n); used++; }
-      else if (PLACE.test(p.text)) used++;
-    } else if (p.text.length <= 70 && /^h[1-4]/.test(p.style)) { group = calm(tidy(p.text)); current = undefined; used++; }
+      else { for (const n of names) leave(n); if (PLACE.test(p.text)) used++; }
+    } else if (p.text.length <= 70 && /^h[1-4]/.test(p.style)) head(p.text);
+    else leave(p.text, isSentence(p.text));
   });
+  head(null);
   const filled = result.filter((c) => c.nominees.length);
   // Three make a list. Two are enough when it says beside the names who won.
-  if (filled.length < (all.filter((p) => p.place).length >= 2 ? 2 : 3)) return { score: 0, result: [], used: 0 };
+  if (filled.length < (all.filter((p) => p.place).length >= 2 ? 2 : 3)) return nothing;
   // "Learn more", "10 nominees »", "CHAMBER MEMBER": words that come back under category after category belong to the page.
   const often = new Map<string, number>();
   for (const c of filled) for (const n of new Set(c.nominees.map(pattern))) often.set(n, (often.get(n) ?? 0) + 1);
-  for (const c of filled) { const left = c.nominees.filter((n) => (often.get(pattern(n)) ?? 0) < Math.max(5, filled.length * 0.15)); if (left.length) c.nominees = left; }
+  for (const c of filled) {
+    const page = (n: string) => !said.has(n) && (often.get(pattern(n)) ?? 0) >= Math.max(5, filled.length * 0.15);
+    const left = c.nominees.filter((n) => !page(n));
+    if (!left.length || left.length === c.nominees.length) continue;
+    // A grocer can win six categories, so what is taken off is named.
+    for (const n of c.nominees) if (page(n)) rest.push({ text: n, under: [c.name], page: false });
+    c.nominees = left;
+  }
   const names = filled.flatMap((c) => c.nominees);
   const wrong = names.filter((n) => !said.has(n) && soundsLikeCategory(n) >= 0.9).length / names.length;
   const sense = likely / result.length;
   // Any page has headings with text under them. Without category words or "winner" beside the names, it is not a list of awards.
-  if (sense < 0.3 && all.filter((p) => p.place).length < filled.length * 0.5) return { score: 0, result: [], used: 0 };
+  if (sense < 0.3 && all.filter((p) => p.place).length < filled.length * 0.5) return nothing;
   const fill = filled.length / result.length;
   const score = filled.length ** 0.75 * (0.15 + sense) * fill * (1 - wrong) * (all.length / (all.length + long * 0.5));
-  return { score, result: filled, used };
+  // A category without names is no category here, but its line was there.
+  for (const c of result) if (!c.nominees.length) rest.push({ text: c.name, under: [], page: false });
+  return { score, result: filled, used, rest };
 }

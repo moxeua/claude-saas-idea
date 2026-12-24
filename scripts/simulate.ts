@@ -157,9 +157,14 @@ for (let i = 0; i < contests; i++) {
       if (asked.has(`${c}|${name}`)) continue;
       asked.add(`${c}|${name}`);
       const order = (ids: string[]) => [...ids].sort((a, b) => mixed2.get(a)! - mixed2.get(b)!);
-      const others = order([...names].filter(([n]) => n !== name).flatMap(([, ids]) => ids)).slice(0, FIRST_SAMPLE);
+      // One order for everybody, until enough voters of the first place are among them. Then who got a mail says nothing about who is first.
+      const mine = new Set(own);
+      const everybody = order([...names.values()].flat());
+      let seen = 0;
+      const drawn = everybody.filter((id) => { if (seen >= FIRST_SAMPLE) return false; if (mine.has(id)) seen++; return true; });
+      const others = drawn.filter((id) => !mine.has(id));
       const ask = (ids: string[]) => readLook({ asked: ids.length, answered: ids.filter(says).length, othersAsked: others.length, othersAnswered: others.filter(says).length });
-      let finding = ask(order(own).slice(0, FIRST_SAMPLE));
+      let finding = ask(drawn.filter((id) => mine.has(id)));
       if (finding === "fewer" && own.length > FIRST_SAMPLE) finding = ask(own);
       const bought = Boolean(target && c === target[0] && name === target[1]);
       if (!bought) { firsts++; if (finding === "fewer") wronglyFirst++; }

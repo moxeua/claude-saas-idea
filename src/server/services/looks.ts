@@ -1,9 +1,9 @@
 import "server-only";
-import { and, count, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { FIRST_SAMPLE, readLook, type Finding2 } from "@/integrity/second-look";
 import { withWorkspace, type Tx } from "../db/client";
-import { categories, picks, publications, rises, voters } from "../db/schema";
+import { ballots, categories, picks, publications, rises, voters } from "../db/schema";
 import { sendMany } from "../email/send";
 import { Problem } from "../errors";
 import { track } from "../events";
@@ -22,6 +22,7 @@ const DAY = 86_400_000;
 export const LOOK_DAYS = 2;
 type Kind = "rise" | "first";
 type LookRow = typeof rises.$inferSelect;
+export interface Look { asked: number; yes: number; othersAsked: number; othersYes: number; says: Finding2; waiting: boolean }
 export interface LookView {
   id: string;
   category: string;
@@ -34,7 +35,8 @@ export interface LookView {
   /** The moment from which its votes can be set aside, while that is still ahead. */
   settleFrom: Date | null;
   outcome: "left" | "aside" | null;
-  look: { asked: number; yes: number; no: number; othersAsked: number; othersYes: number; says: Finding2 } | null;
+  /** The answers, as they stood when the time to answer was over. Until then only how many were asked. */
+  look: Look | null;
   /** A first place: how many of its voters were not in the sample. They are asked before anything is set aside. */
   rest: number;
 }
@@ -42,24 +44,34 @@ export interface LookView {
 /** What was found, by category and place. The name behind one stays sealed until the count is finished. */
 export async function listLooks(actor: Actor, ballotId: string, kind: Kind): Promise<LookView[]> {
   return withWorkspace(actor.workspaceId, async (tx) => {
+    const [b] = await tx.select({ practiceOf: ballots.practiceOf }).from(ballots).where(eq(ballots.id, ballotId));
+    const practice = Boolean(b?.practiceOf);
     const rows = await tx.select({ r: rises, category: categories.name }).from(rises).innerJoin(categories, eq(categories.id, rises.categoryId)).where(and(eq(rises.ballotId, ballotId), eq(rises.kind, kind))).orderBy(...(kind === "rise" ? [rises.place, desc(rises.votes)] : [categories.position, rises.askedAt]));
     const out: LookView[] = [];
-    for (const { r, category } of rows) out.push({ id: r.id, category, place: r.place, from: r.fromAt, to: r.toAt, votes: r.votes, usual: r.usual, askedAt: r.askedAt, settleFrom: ripeAt(r) > Date.now() ? new Date(ripeAt(r)) : null, outcome: r.outcome, look: await lookOf(tx, r), rest: restOf(r) });
+    for (const { r, category } of rows) out.push({ id: r.id, category, place: r.place, from: r.fromAt, to: r.toAt, votes: r.votes, usual: r.usual, askedAt: r.askedAt, settleFrom: ripeAt(r) > Date.now() ? new Date(ripeAt(r)) : null, outcome: r.outcome, look: await lookOf(tx, r, practice), rest: restOf(r) });
     return out;
   });
 }
 const ripeAt = (r: LookRow) => (r.askedAt ? r.askedAt.getTime() + LOOK_DAYS * DAY : 0);
 const restOf = (r: LookRow) => (r.kind === "first" ? Math.max(0, r.votes - r.voterIds.length) : 0);
 
-export async function lookOf(tx: Tx, r: LookRow): Promise<LookView["look"]> {
+/**
+ * What came back. While answers can still come, the numbers stay hidden: staff who had voted for every name themselves could answer their own
+ * mails one by one and see which one moves the number of the first place. Answers that come later do not change what is shown.
+ */
+export async function lookOf(tx: Tx, r: LookRow, practice: boolean): Promise<Look | null> {
   if (!r.askedAt) return null;
+  const until = new Date(ripeAt(r));
+  const waiting = !practice && until.getTime() > Date.now();
   const sums = async (ids: string[]) => {
-    if (!ids.length) return { asked: 0, yes: 0, no: 0 };
-    const [s] = await tx.select({ asked: sql<number>`count(${voters.lookAskedAt})::int`, yes: sql<number>`count(*) filter (where ${voters.lookAnswer})::int`, no: sql<number>`count(*) filter (where ${voters.lookAnswer} = false)::int` }).from(voters).where(inArray(voters.id, ids));
+    if (!ids.length) return { asked: 0, yes: 0 };
+    // Somebody whose address was erased cannot be asked. Counted as asked and silent, or erasing bought mailboxes would hide them.
+    const [s] = await tx.select({ asked: sql<number>`(count(*) filter (where ${voters.lookAskedAt} is not null or ${voters.email} is null))::int`, yes: sql<number>`(count(*) filter (where ${voters.lookAnswer} and ${practice ? sql`true` : lte(voters.lookAnsweredAt, until)}))::int` }).from(voters).where(inArray(voters.id, ids));
     return s!;
   };
   const [a, b] = [await sums(r.voterIds), await sums(r.others ?? [])];
-  return { ...a, othersAsked: b.asked, othersYes: b.yes, says: readLook({ asked: a.asked, answered: a.yes, othersAsked: b.asked, othersAnswered: b.yes }) };
+  if (waiting) return { asked: a.asked, yes: 0, othersAsked: b.asked, othersYes: 0, says: "too_early", waiting };
+  return { ...a, othersAsked: b.asked, othersYes: b.yes, says: readLook({ asked: a.asked, answered: a.yes, othersAsked: b.asked, othersAnswered: b.yes }), waiting };
 }
 
 type Fresh = Pick<typeof voters.$inferSelect, "id" | "email">;
@@ -103,12 +115,13 @@ async function rowFor(tx: Tx, ballot: Ballot, id: string): Promise<LookRow> {
   return r;
 }
 
-/** Everybody whose vote stands now. */
-const stands = sql`v.phase = 'vote' and v.email is not null and coalesce(case v.decision when 'keep' then 'counted' else v.decision end, v.status) = 'counted'`;
+/** Everybody whose vote stands now, also those whose address was erased. */
+const stands = sql`v.phase = 'vote' and coalesce(case v.decision when 'keep' then 'counted' else v.decision end, v.status) = 'counted'`;
 
 /**
- * The voters of every first place, and as many others from the same category, get the same question. The sample is drawn in one fixed order
- * for the whole ballot, so the same readers come up in many categories and far fewer mails are needed. Only for `only`, if given.
+ * The voters of every first place, and others from the same category, get the same question. Readers are taken in one fixed order for the whole
+ * ballot, until enough voters of the first place are among them. So the same readers come up in many categories, far fewer mails are needed,
+ * and in a category everybody has the same chance to be asked: who got a mail says nothing about who is first. Only for `only`, if given.
  */
 async function askFirsts(tx: Tx, ballot: Ballot, only?: string): Promise<{ fresh: Fresh[]; places: number }> {
   const { tally } = await standing(tx, ballot);
@@ -118,8 +131,8 @@ async function askFirsts(tx: Tx, ballot: Ballot, only?: string): Promise<{ fresh
   const groups = listOf<{ nominee: string; mine: boolean; all: number; ids: string[] }>(await tx.execute(sql`
     with firsts (category, nominee) as (values ${sql.join(firsts.map((f) => sql`(${f.category}::uuid, ${f.nominee}::uuid)`), sql`, `)}),
     people as (select f.nominee, p.voter_id, bool_or(p.nominee_id = f.nominee) as mine from firsts f join picks p on p.category_id = f.category join voters v on v.id = p.voter_id where p.ballot_id = ${ballot.id} and ${stands} group by 1, 2),
-    ranked as (select *, row_number() over (partition by nominee, mine order by md5(voter_id::text || ${ballot.id}::text)) as n, count(*) over (partition by nominee, mine) as amount from people)
-    select nominee, mine, max(amount)::int as all, to_json(array_agg(voter_id)) as ids from ranked where n <= ${FIRST_SAMPLE} group by 1, 2`));
+    ranked as (select *, count(*) filter (where mine) over (partition by nominee order by md5(voter_id::text || ${ballot.id}::text) rows between unbounded preceding and 1 preceding) as before, count(*) over (partition by nominee, mine) as amount from people)
+    select nominee, mine, max(amount)::int as all, to_json(array_agg(voter_id)) as ids from ranked where before < ${FIRST_SAMPLE} group by 1, 2`));
   const now = new Date();
   const rows = firsts.flatMap((f) => {
     const [own, others] = [groups.find((g) => g.nominee === f.nominee && g.mine), groups.find((g) => g.nominee === f.nominee && !g.mine)];
@@ -129,6 +142,8 @@ async function askFirsts(tx: Tx, ballot: Ballot, only?: string): Promise<{ fresh
   const ids = [...new Set(rows.flatMap((r) => [...r.voterIds, ...r.others]))];
   const fresh: Fresh[] = [];
   for (let i = 0; i < ids.length; i += 5_000) fresh.push(...(await mark(tx, ids.slice(i, i + 5_000))));
+  // Everybody was asked before, for another name. Then there is nothing to wait for that is not already running.
+  if (!fresh.length) await tx.update(rises).set({ askedAt: sql`(select max(${voters.lookAskedAt}) from voters where ${voters.id} = any(${sql.param(`{${ids.join(",")}}`)}::uuid[]))` }).where(and(eq(rises.ballotId, ballot.id), eq(rises.kind, "first"), inArray(rises.nomineeId, firsts.map((f) => f.nominee)), isNull(rises.outcome)));
   return { fresh, places: rows.length };
 }
 export async function askFirstPlaces(actor: Actor, ballot: Ballot): Promise<{ places: number; asked: number }> {
@@ -154,7 +169,7 @@ export async function askRest(actor: Actor, ballot: Ballot, id: string): Promise
     onlyWhile(await hold(tx, ballot), ["settle"], WHEN);
     const r = await rowFor(tx, ballot, id);
     if (!restOf(r) || r.outcome) throw new Problem("All of them were already asked.", "conflict");
-    ripe(ballot, r, await lookOf(tx, r));
+    ripe(ballot, r, await lookOf(tx, r, Boolean(ballot.practiceOf)));
     const all = listOf<{ id: string }>(await tx.execute(sql`select distinct p.voter_id as id from picks p join voters v on v.id = p.voter_id where p.nominee_id = ${r.nomineeId} and ${stands}`)).map((x) => x.id);
     const ids = [...new Set([...r.voterIds, ...all])];
     const fresh = await mark(tx, ids);
@@ -166,7 +181,7 @@ export async function askRest(actor: Actor, ballot: Ballot, id: string): Promise
   return work.length;
 }
 /** Real readers need time to answer, and only a clear difference is a reason. */
-function ripe(ballot: Ballot, r: LookRow, look: LookView["look"]): void {
+function ripe(ballot: Ballot, r: LookRow, look: Look | null): void {
   if (!r.askedAt || !look) throw new Problem("Ask for a second look first. A rise alone is no proof.", "conflict");
   if (!ballot.practiceOf && ripeAt(r) > Date.now()) throw new Problem("Wait two days after asking, so that real readers have had time to answer.", "conflict");
   if (look.says !== "fewer") throw new Problem(look.says === "same" ? "These voters confirmed about as often as the others, so there is no reason to set them aside." : "Too few people answered to tell the two groups apart, so these votes cannot be set aside for it.", "conflict");
@@ -186,9 +201,9 @@ export async function settleLook(actor: Actor, ballot: Ballot, id: string, outco
       await addLine(tx, ballot, "The publisher", r.kind === "rise" ? "rise_left" : "first_left", {});
       return { n: 0, fresh: [] };
     }
-    ripe(ballot, r, await lookOf(tx, r));
+    ripe(ballot, r, await lookOf(tx, r, Boolean(ballot.practiceOf)));
     if (restOf(r)) throw new Problem("Ask the rest of these voters first. So far only a sample got the mail.", "conflict");
-    const rows = await tx.update(voters).set({ decision: "aside", decidedReason: "no_answer" }).where(and(inArray(voters.id, r.voterIds), isNull(voters.decision), ne(voters.status, "aside"), or(isNull(voters.lookAnswer), eq(voters.lookAnswer, false)))).returning({ id: voters.id });
+    const rows = await tx.update(voters).set({ decision: "aside", decidedReason: "no_answer" }).where(and(inArray(voters.id, r.voterIds), or(eq(voters.decision, "keep"), and(isNull(voters.decision), ne(voters.status, "aside"))), or(isNull(voters.lookAnswer), eq(voters.lookAnswer, false)))).returning({ id: voters.id });
     await tx.update(rises).set({ outcome }).where(eq(rises.id, r.id));
     await addLine(tx, ballot, "The publisher", r.kind === "rise" ? "rise_aside" : "first_aside", { voters: rows.length, reason: "no_answer" });
     // Another name may come first here now. If first places were asked about, so is this one.
@@ -202,21 +217,23 @@ export async function settleLook(actor: Actor, ballot: Ballot, id: string, outco
 }
 
 /** What the looks said, for the count page. Without the category, because that would point at one name. */
-export async function looksFor(tx: Tx, ballotId: string, winners: Tally["categories"]): Promise<Pick<CountResult, "rises" | "firsts">> {
+export async function looksFor(tx: Tx, { id: ballotId, practiceOf }: Pick<Ballot, "id" | "practiceOf">, winners: Tally["categories"]): Promise<Pick<CountResult, "rises" | "firsts">> {
   const rows = await tx.select().from(rises).where(eq(rises.ballotId, ballotId)).orderBy(rises.place, desc(rises.votes));
+  const practice = Boolean(practiceOf);
   const found = rows.filter((r) => r.kind === "rise");
   const looks: CountResult["rises"]["looks"] = [];
   for (const r of found) {
-    const look = await lookOf(tx, r);
-    if (look) looks.push({ asked: look.asked, yes: look.yes, othersAsked: look.othersAsked, othersYes: look.othersYes, aside: r.outcome === "aside" });
+    const look = await lookOf(tx, r, practice);
+    if (look) looks.push({ asked: look.asked, yes: look.yes, othersAsked: look.othersAsked, othersYes: look.othersYes, aside: r.outcome === "aside", ...(look.waiting && { early: true }) });
   }
   const last = new Set(winners.flatMap((c) => c.winners.filter((w) => w.place === 1).map((w) => w.nomineeId)));
-  const firsts: CountResult["firsts"] = { places: last.size, asked: 0, same: 0, fewer: 0, unclear: 0, aside: 0, voters: { asked: 0, yes: 0, othersAsked: 0, othersYes: 0 } };
+  const firsts: CountResult["firsts"] = { places: last.size, asked: 0, same: 0, fewer: 0, unclear: 0, early: 0, aside: 0, voters: { asked: 0, yes: 0, othersAsked: 0, othersYes: 0 } };
   for (const r of rows.filter((x) => x.kind === "first")) {
     if (r.outcome === "aside") firsts.aside++;
     if (!last.has(r.nomineeId)) continue;
-    const look = (await lookOf(tx, r))!;
+    const look = (await lookOf(tx, r, practice))!;
     firsts.asked++;
+    if (look.waiting) { firsts.early!++; continue; }
     firsts[look.says === "too_early" ? "unclear" : look.says]++;
     firsts.voters.asked += look.asked;
     firsts.voters.yes += look.yes;

@@ -50,11 +50,14 @@ const doubtsIn = (list: Stored, onBallot: string[]): Doubt[] => {
   return nearest(open, list.names, (name, advertiser) => no.has(`${nameKey(name)}|${nameKey(advertiser)}`)).map(([name, advertiser]) => ({ name, advertiser }));
 };
 
-/** The list for the rules page: how long it is, and which names look like one of them without being the same. */
-export async function advertiserState(actor: Actor, ballotId: string): Promise<{ entries: number; doubts: Doubt[] } | null> {
+/** The list for the rules page: how long it is, which names on the ballot are on it, and which look like one of them without being the same. */
+export async function advertiserState(actor: Actor, ballotId: string): Promise<{ entries: number; matched: string[]; doubts: Doubt[] } | null> {
   return withWorkspace(actor.workspaceId, async (tx) => {
     const row = await open(tx, actor.vault, ballotId);
-    return row && { entries: row.entries, doubts: row.list ? doubtsIn(row.list, await namesOn(tx, ballotId)) : [] };
+    if (!row?.list) return row && { entries: row.entries, matched: [], doubts: [] };
+    const [names, listed] = [await namesOn(tx, ballotId), new Set([...row.list.names.map(nameKey), ...row.list.same])];
+    const matched = [...new Map(names.filter((n) => listed.has(nameKey(n))).map((n) => [nameKey(n), n])).values()].sort((a, b) => a.localeCompare(b));
+    return { entries: row.entries, matched, doubts: doubtsIn(row.list, names) };
   });
 }
 

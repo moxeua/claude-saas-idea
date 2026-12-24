@@ -59,7 +59,7 @@ export default function Home() {
             <LinkButton href="/signup?from=home" size="lg">Make your ballot</LinkButton>
             <LinkButton href="/sample/count" size="lg" look="plain">See a finished count</LinkButton>
           </div>
-          <p className="mt-4 text-sm text-muted">Free up to {num(PLANS.free.voters)} voters a year. No card, no call.</p>
+          <p className="mt-4 text-sm text-muted">{billingConnected() ? `Free up to ${num(PLANS.free.voters)} voters a year.` : `Free for now, with up to ${num(PLANS.free.stop!)} voters a year.`} No card, no call.</p>
         </div>
         <figure>
           <Rosette unfold pleats={72} tails="blue" className="mx-auto w-72 sm:w-80 lg:w-full" parts={[{ tone: "blue", n: sums.counted }, { tone: "gold", n: sums.held }, { tone: "red", n: sums.aside }]} label={`Of ${num(all)} voters, ${num(sums.counted)} were counted, ${num(sums.held)} stayed unclear and ${num(sums.aside)} were left out.`}>
@@ -139,7 +139,7 @@ export default function Home() {
           <div>
             <h3 className="text-xl">You get told when something is odd</h3>
             <p className="mt-3 max-w-prose">Every vote is checked for shared devices, foreign clocks, copied ballots and a dozen other signs. Votes nobody can be sure about wait for you, with the reason and never with the name they helped.</p>
-            <p className="mt-3 max-w-prose">When votes for one name shoot up and decide a place, you can ask those voters, and as many others, one question by mail: did you vote? You can ask the voters of every first place the same. We expect real readers to answer at about the same rate, whoever they chose, and bought mailboxes to stay silent.</p>
+            <p className="mt-3 max-w-prose">When votes for one name shoot up and decide a place, you can ask those voters, and as many others, one question by mail: did you vote? You can put the same question to voters of every first place. We expect real readers to answer at about the same rate, whoever they chose, and bought mailboxes to stay silent.</p>
             <p className="mt-4"><Link className="link font-semibold" href="/how-the-count-works">All checks, and what gets past them</Link></p>
           </div>
         </div>

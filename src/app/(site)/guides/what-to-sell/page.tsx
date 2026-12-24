@@ -11,15 +11,16 @@ export default function Page() {
       <h2>Four things, from first to last</h2>
       <Scroll label="What others sell and for how much">
         <table className="min-w-xl">
-          <thead><tr><th>What</th><th>When</th><th>Prices we found</th></tr></thead>
+          <thead><tr><th>What</th><th>Best sold</th><th>Prices we found</th></tr></thead>
           <tbody>
-            <tr><td><b>A bigger entry</b> with a picture, a line of text and a link</td><td>Before voting opens</td><td>$75 to $199 for a category</td></tr>
-            <tr><td><b>A category sponsor</b>, named above the race</td><td>Before nominations</td><td>$350 to $450. Las Vegas Review-Journal in 2022: <Out href="https://www.casino.org/vitalvegas/all-your-awkward-best-of-las-vegas-awards-questions-answered/">$3,500 for a main category</Out></td></tr>
-            <tr><td><b>A sponsor of the whole vote</b></td><td>Before anything</td><td>We found none in public</td></tr>
+            <tr><td><b>A bigger entry</b> with a picture, a line of text and a link</td><td>Before voting opens, so that it stands there for the whole vote</td><td>$75 to $199 for a category</td></tr>
+            <tr><td><b>A category sponsor</b>, named above the race</td><td>Before nominations open</td><td>$350 to $450. Las Vegas Review-Journal in 2022: <Out href="https://www.casino.org/vitalvegas/all-your-awkward-best-of-las-vegas-awards-questions-answered/">$3,500 for a main category</Out></td></tr>
+            <tr><td><b>A sponsor of the whole vote</b></td><td>First, before the vote is announced</td><td>We found none in public</td></tr>
             <tr><td><b>Packages for finalists and winners</b>: an ad in the winners’ issue, a plaque, tickets</td><td>After the count</td><td>$249 to $2,999</td></tr>
           </tbody>
         </table>
       </Scroll>
+      <p>You can still sell the first three until voting closes. Whoever buys later is seen for a shorter time.</p>
       <p className="text-sm text-muted">Prices without a link come from success stories chosen by <Out href="https://lab.secondstreet.com/">Second Street</Out>, a company that sells software for such votes. Read them as what worked for good sellers, not as an average.</p>
 
       <h2>What to charge the first time</h2>

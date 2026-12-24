@@ -20,7 +20,7 @@ test("the evening of the count: held voters, second looks, first places, the win
   const rises = page.getByRole("button", { name: "Ask for a second look" });
   if (await rises.count()) {
     await rises.first().click();
-    await expect(page.getByText(/said “Yes, that was me”/).first()).toBeVisible();
+    await expect(page.getByText(/^The answers appear here on /).first()).toBeVisible();
   }
   if (await page.getByRole("link", { name: "Look at them" }).count()) {
     await page.getByRole("link", { name: "Look at them" }).click();
@@ -30,13 +30,15 @@ test("the evening of the count: held voters, second looks, first places, the win
     await page.getByRole("button", { name: "Count", exact: true }).click();
     await page.goBack();
   }
-  // AC69: one mail to voters of every first place and as many others, once.
+  // AC69: one mail to voters of every first place and to others drawn by the same lot, once.
   await page.getByRole("button", { name: "Ask the voters of every first place" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Send the mails" }).click();
   await expect(page.getByRole("button", { name: "Ask the voters of every first place" })).toHaveCount(0);
   await fine(page, "first places asked");
   for (const name of names) expect(await page.content()).not.toContain(name);
   await page.getByRole("button", { name: "Finish the count" }).click();
+  // Finishing now is allowed, but nobody does it without knowing, and readers are told.
+  await expect(page.getByRole("dialog").getByText(/If you finish now, their answers are lost/)).toBeVisible();
   await page.getByRole("dialog").getByRole("button", { name: "Finish the count" }).click();
   await expect(page.getByRole("heading", { name: "Winners", exact: true })).toBeVisible();
   await fine(page, "count after the lock");
@@ -49,6 +51,7 @@ test("the evening of the count: held voters, second looks, first places, the win
   await expect(reader.page.getByText("First", { exact: true }).first()).toBeVisible();
   await reader.page.getByRole("link", { name: "How the votes were counted" }).first().click();
   await expect(reader.page.getByRole("heading", { name: "How the votes were counted" })).toBeVisible();
+  await expect(reader.page.getByText(/the publisher finished the count before their two days to answer were over, so there is no result/)).toBeVisible();
   expect(reader.problems).toEqual([]);
 
   // The lists can be downloaded, and every vote can be added up again.

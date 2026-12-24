@@ -9,11 +9,11 @@ export default function NotFound() {
       </Link>
       <div className="sheet p-6 sm:p-8">
         <h1 className="text-2xl">This page does not exist</h1>
-        <p className="mt-2 mb-5 text-muted">The address may be wrong, or the publisher has not opened this ballot yet.</p>
+        <p className="mt-2 mb-5 text-muted">The address may be wrong or incomplete. If you followed a link from a newspaper or a business, ask them for the right one.</p>
         <div className="flex flex-wrap gap-3">
           <LinkButton href="/">Home page</LinkButton>
           <LinkButton href="/app" look="plain">
-            Your ballots
+            For publishers: your ballots
           </LinkButton>
         </div>
       </div>

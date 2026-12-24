@@ -1,5 +1,6 @@
 import "server-only";
 import { and, eq, gt } from "drizzle-orm";
+import { createHmac } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
@@ -19,6 +20,15 @@ export async function startSession(userId: string, workspaceId: string | null): 
   const expiresAt = new Date(Date.now() + DAYS * 86_400_000);
   await db.insert(sessions).values({ id: sha256(token), userId, workspaceId, expiresAt, userAgent: ((await headers()).get("user-agent") ?? "").slice(0, 200) });
   (await cookies()).set(cookieName(), token, { httpOnly: true, secure: env().APP_URL.startsWith("https://"), sameSite: "lax", path: "/", expires: expiresAt });
+  await rememberBrowser(userId);
+}
+
+/** A browser that has signed in to an account before. Strangers who type wrong passwords all day cannot lock it out. */
+const browserMark = (email: string) => createHmac("sha256", `browser:${env().DATA_KEY ?? "dev"}`).update(email).digest("base64url");
+export const signedInBefore = async (email: string) => (await cookies()).get("fr_browser")?.value === browserMark(email);
+async function rememberBrowser(userId: string): Promise<void> {
+  const [u] = await (await database()).select({ email: users.email }).from(users).where(eq(users.id, userId));
+  if (u) (await cookies()).set("fr_browser", browserMark(u.email), { httpOnly: true, secure: env().APP_URL.startsWith("https://"), sameSite: "lax", path: "/login", maxAge: 400 * 86_400 });
 }
 
 export async function endSession(): Promise<void> {

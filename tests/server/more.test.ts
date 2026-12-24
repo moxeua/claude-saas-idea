@@ -126,7 +126,7 @@ describe("spelling after voting has opened", () => {
 });
 
 describe("downloads", () => {
-  it("the votes add up to the result, and a group small enough to be one person is never named", async () => {
+  it("the votes add up to the result, and what did not count is never listed by name", async () => {
     const made = await openBallot(actor);
     const [c] = made.tree[0]!.categories;
     const [a, b] = c!.nominees;
@@ -141,9 +141,9 @@ describe("downloads", () => {
     const { headers, rows } = await makeTable(actor, await now(made.id), "votes");
     expect(headers).toEqual(["Category", "Name", "Result", "Reason", "Votes"]);
     expect(rows.filter((r) => r[2] === "Counted").map((r) => [r[1], r[4]])).toEqual([[a!.name, 30], [b!.name, 12]]);
-    expect(rows.filter((r) => r[2] === "Set aside")).toEqual([[c!.name, b!.name, "Set aside", expect.stringMatching(/^Staff: /), 11]]);
-    // Three voters alone could be recognised, so their votes are only a number at the end.
-    expect(rows.at(-1)).toEqual(["All categories", "", "Not counted", expect.stringContaining("fewer than 10"), 3]);
+    // Staff choose whom to set aside. By name, a group with one stranger in it would show what the stranger chose.
+    expect(rows.filter((r) => r[2] === "Set aside").map((r) => [r[0], r[1], r[4]]).sort()).toEqual([["All categories", "", 11], ["All categories", "", 3]]);
+    expect(rows.filter((r) => r[2] === "Set aside").every((r) => String(r[3]).startsWith("Staff: "))).toBe(true);
     expect(rows.reduce((n, r) => n + Number(r[4]), 0)).toBe(56);
   });
   it("AC39 shops go out as a table, and AC52 the whole account as one file", async () => {

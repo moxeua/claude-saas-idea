@@ -1,3 +1,6 @@
+/** Dots, dashes and ticks that stand before the entries of a list. "- 40 -" and "–5 °C" keep theirs. */
+const BULLET = /^(?:[•◦▪▫●○■□►▶‣⁃∙·✓✔➤★☆*]+|[-–—](?=\s+[^\d\s]))\s*(?=\S)/;
+
 /** A line of text as it looked on the page it was copied from. */
 export type Line = { text: string; style: string };
 
@@ -19,7 +22,7 @@ export function linesFromDom(root: Node): Line[] {
   let heading = "";
   let list = false;
   const flush = () => {
-    const clean = text.replace(/[\s\u00a0\u200b]+/g, " ").trim();
+    const clean = text.replace(/[\s\u00a0\u200b]+/g, " ").trim().replace(BULLET, "");
     if (clean) lines.push({ text: clean, style: `${heading || (list ? "li" : "p")}${!heading && bold >= clean.length * 0.8 ? "*" : ""}${kind(clean)}` });
     text = "";
     bold = 0;
@@ -51,6 +54,12 @@ export function linesFromDom(root: Node): Line[] {
   return lines;
 }
 
-/** Plain text, for example from a document or an email. */
+/** Plain text, for example from a document or an email. A row from a table is a line for each cell, so that the first one can be a category. */
 export const linesFromText = (text: string): Line[] =>
-  text.split(/\r?\n/).map((t) => t.replace(/[\s\u00a0\u200b]+/g, " ").trim()).filter(Boolean).map((t) => ({ text: t, style: `p${kind(t)}` }));
+  text.split(/\r?\n/).flatMap((row) => {
+    const cells = row.split("\t").map((t) => t.replace(/[\s\u00a0\u200b]+/g, " ").trim()).filter(Boolean);
+    return cells.map((cell, i) => {
+      const t = cell.replace(BULLET, "");
+      return { text: t, style: `${cells.length > 1 ? (i ? "cell" : "row") : t === cell ? "p" : "li"}${kind(t)}` };
+    });
+  });

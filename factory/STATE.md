@@ -15,6 +15,8 @@
 | S6, build | | | | All 73 criteria have a test. Load: 20 readers a second for five minutes, none lost |
 | S7, security | 1 | | 1 critical, 5 high | 29 findings. All fixed except one accepted (sign-up says that an account exists); the attacks are repeated as tests |
 | S7, customer audit | 1 | | 3 high | 19 findings. All fixed except the operator's name, which only the owner can give |
+| S7, security | 2 | | 0 critical, 6 high | A fresh reviewer tried to find out who is ahead and to bend a result as staff. All fixed; each attack is a test in `attacks-staff.test.ts`. Three small ones are accepted and written into the threat model |
+| S7, customer audit | 2 | | 3 high | 19 findings: pasted lists, finishing before the answers are in, pictures, texts. Fixed, except the operator's name and billing, which need the owner |
 | S7, outside view | 1 | 24 as a business, 8 for reaching customers | | 21 points. Answered in the product: call list, price list, packages for winners, link to a prepared ballot, question to the first places, calm main sample, "who runs this". Left to the owner: offer to the first papers, price for one ballot, whether polls count towards the limit |
 
 **Waiting on the owner:** accounts for going online (see [docs/deploy.md](../docs/deploy.md)), and a yes before any publisher is contacted.

@@ -85,6 +85,32 @@ describe("last year's winners as text", () => {
     expect(pasted("Best Bakery\nWinner: Shop A\n\nBest Florist\nWinner: Shop B")).toEqual([["", "Bakery", "Shop A"], ["", "Florist", "Shop B"]]);
     expect(pasted("Call Ann on Monday\nBuy milk\nPay the printer")).toEqual([]);
   });
+  it("AC27 reads bullets, numbers, dashes and rows from a table, alone or mixed", () => {
+    const pasted = (text: string) => readPasted({ page: [], text }).categories.map((c) => [c.group, c.name, ...c.nominees]);
+    const three = [["", "Pizza", "Joe’s Pizza"], ["", "Bakery", "Mill"], ["", "Florist", "Bloom"]];
+    expect(pasted("• Best Pizza\n• Winner – Joe’s Pizza\n• Best Bakery\n• Winner – Mill\n• Best Florist\n• Winner – Bloom")).toEqual(three);
+    expect(pasted("1. Pizza - Joe’s Pizza\n2. Bakery - Mill\n3. Florist - Bloom")).toEqual(three);
+    expect(pasted("- Best Pizza: Joe’s Pizza\n- Best Bakery: Mill\n- Best Florist: Bloom")).toEqual(three);
+    expect(pasted("Best Pizza\tJoe’s Pizza\tTony’s\nBest Bakery\tMill\tFox")).toEqual([["", "Pizza", "Joe’s Pizza", "Tony’s"], ["", "Bakery", "Mill", "Fox"]]);
+    expect(pasted("Best Coffee Shop\nWinner: Bean Co\n\nSERVICES\nBest Plumber\tSmith & Sons\tRoto-Rooter\tA1 Drain\nBest Dentist\tDr. Amy Chen\tFamily Dental")).toEqual([["", "Coffee Shop", "Bean Co"], ["Services", "Plumber", "Smith & Sons", "Roto-Rooter", "A1 Drain"], ["Services", "Dentist", "Dr. Amy Chen", "Family Dental"]]);
+    expect(pasted("Best of Harborton 2026\nSubscribe today!\n• Best Bakery\nMill\nFox\n1. Best Burger\nMoe’s\n42nd Street Burgers\nBest Coffee Shop\nWinner: Bean Co\nRunner-up: Java Hut")).toEqual([["", "Bakery", "Mill", "Fox"], ["", "Burger", "Moe’s", "42nd Street Burgers"], ["", "Coffee Shop", "Bean Co", "Java Hut"]]);
+  });
+  it("AC27 names every line it did not take, and every spelling it joined", () => {
+    const long = "The Extraordinarily Long Named Coffee Roasting Company and Community Gathering Place of Greater Zanesfield";
+    const a = readPasted({ page: [], text: `Best Coffee Shop\nWinner: Bean Co\nFinalists: ${long}, Java Hut\nBest Bakery\nWinner: Mill` });
+    expect(a.unread).toEqual([{ text: long, under: ["Coffee Shop"], page: false }]);
+    const b = readPasted({ page: [], text: "Best Pizza\nWinner: Joe’s Pizza\nFinalists: Joe’s Pizza LLC, Tony’s\nBest Bakery\nWinner: Mill" });
+    expect(b.categories[0]!.nominees).toEqual(["Joe’s Pizza", "Tony’s"]);
+    expect(b.joined).toEqual([{ category: "Pizza", kept: "Joe’s Pizza", left: "Joe’s Pizza LLC" }]);
+    // One grocer can win category after category. That looks like a button of the page, so it is asked.
+    const c = readPasted({ page: [], text: ["Bakery", "Florist", "Pizza", "Coffee Shop", "Dentist", "Plumber", "Gym"].map((x, i) => `Best ${x}\n${["Mill", "Bloom", "Tony’s", "Bean Co", "Dr. Hall", "A1 Drain", "Ironworks"][i]}\nWegner’s`).join("\n") });
+    expect(c.unread).toEqual([{ text: "Wegner’s", under: ["Bakery", "Florist", "Pizza", "Coffee Shop", "Dentist", "Plumber", "Gym"], page: false }]);
+    // Whatever is pasted, no word of it goes without a trace.
+    const mess = `Best Bakery\nMill\n${"Fox ".repeat(30)}\n12 Main Street\nBest Pizza\tJoe’s\t555-0134 call us\nCall Ann on Monday, she knows more about all of this than anybody else here does\nwww.mill.test\nBest Florist\nBloom; Petal; 9 to 5 Flowers\n${Array.from({ length: 14 }, (_, i) => `Flower Shop ${"ABCDEFGHIJKLMN"[i]}`).join("\n")}\nTHE END`;
+    const d = readPasted({ page: [], text: mess });
+    const all = JSON.stringify(d).toLowerCase();
+    for (const word of mess.toLowerCase().match(/[a-z’.]{3,}/g)!) if (word !== "best") expect(all, word).toContain(word);
+  });
   it("takes nothing from a page without a list", () => {
     expect(read("We had a lovely year. Thank you to everyone who took part in our little contest.\nSee you next spring.")).toEqual([]);
     expect(read("")).toEqual([]);
