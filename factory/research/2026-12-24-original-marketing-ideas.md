@@ -27,6 +27,15 @@ A platform, community or coaching programme sets milestones (first $10K, 1,000 o
 
 **Weak points:** nobody sells this as software today, so there is no proof a business pays for the tool rather than for the award. An award is an occasional purchase, so monthly revenue per customer may be low. Lemon Squeezy and other merchants of record only allow digital goods: either the customer connects their own account at the print partner and pays it directly, or another way to take payment is needed. Print quality and delivery become our problem.
 
+**Deeper check on A, same day (cost and making of the award):**
+
+| Fact | Source | Label |
+|---|---|---|
+| Dreamship prints a custom acrylic plaque for $12.15 to $14.90, one piece at a time, made in 1 to 4 business days, US shipping $5.49, ships to the US and 128 more countries, orders can be sent through its API | [Dreamship](https://dreamship.com/products/custom-acrylic-plaque) | vendor |
+| Merchize sells a custom-shape acrylic plaque on a wood or acrylic base from $11.99 including shipping, made in 1 to 3 days in Vietnam, 4 to 7 business days to the US, 10 to 15 to the EU | [Merchize](https://merchize.com/product/custom-acrylic-plaque/) | vendor |
+
+So a simple personalised award costs about $18 to $20 delivered in the US and can arrive in one to two weeks, against Kajabi's 8 to 10 weeks. Not checked: print quality (no sample ordered), prices outside the US, heavier crystal or metal awards. Payment: the monthly software fee can go through Lemon Squeezy, but money for the physical award cannot, so it needs PayPal, a local card gateway, or the customer's own account at the print partner. That choice is the owner's.
+
 ### B. "Switch from a competitor" offers, automated
 A customer of a rival uploads their invoice. The tool reads the vendor, plan and months left, and issues a matching credit or discount on a new account.
 
