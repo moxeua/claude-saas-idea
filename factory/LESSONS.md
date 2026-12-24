@@ -13,3 +13,7 @@ Read at the start of every stage. The template's lessons (repo `moxeua/ideas`, `
 - 2026-12-23 [S1] The simulated cheat was caught by the very slips the author had written into it. → For every simulated opponent, add one with all slips removed, and publish that number beside the good one.
 - 2026-12-23 [S1] The evidence was about a different complaint than the one the product answered. → Read what customers defend themselves against, word for word, and make that the promise.
 - 2026-12-23 [S1] A number that sounded like the answer measured something narrower than the question. → For each number shown to the public, write next to it who recorded it and what it leaves out.
+- 2026-12-24 [S6] Mail never left on a real Postgres although 133 tests were green: the failure happened after the answer and was only written to the log. → In server tests, any error the app reports by itself fails the test that caused it.
+- 2026-12-24 [S6] The load test found that fault, not the tests. → Run the load test on the real database as soon as the core works, not at the end.
+- 2026-12-24 [S6] After a restart the old server still held the port, and three runs measured the old build. → Start servers directly (not through npx), keep the pid of the real process, and check the build before trusting a run.
+- 2026-12-24 [S7] Writing the documents found a promise the code did not keep (failed jobs on the owner's desk) although a test named the criterion. → A test that names a criterion proves only what it checks; read both side by side once.

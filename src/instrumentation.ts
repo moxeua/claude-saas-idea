@@ -14,6 +14,6 @@ export async function register() {
     const { report } = await import("@/server/errors");
     const run = () => void runJobs().catch((e) => report(e, "jobs"));
     setTimeout(run, 60_000).unref();
-    setInterval(run, 3_600_000).unref();
+    setInterval(run, 600_000).unref();
   }
 }

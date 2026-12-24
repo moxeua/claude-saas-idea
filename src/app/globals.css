@@ -164,3 +164,8 @@
 @media print {
   .no-print { display: none !important; }
 }
+
+/* The bar at the foot of a ballot must not hide what somebody reaches with the keyboard. */
+html:has([data-bar]) {
+  scroll-padding-bottom: 9rem;
+}

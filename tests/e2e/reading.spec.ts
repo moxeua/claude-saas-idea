@@ -17,6 +17,24 @@ for (const path of [...site, "/login", "/signup", "/forgot", ...reader])
     await fine(page, `${path} on a phone`);
   });
 
+test("AC25 the bar at the foot of a ballot never hides what the keyboard has reached", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.goto(OPEN);
+  const hidden: string[] = [];
+  for (let i = 0; i < 45; i++) {
+    await page.keyboard.press("Tab");
+    const covered = await page.evaluate(() => {
+      const bar = document.querySelector("[data-bar]")!;
+      const at = document.activeElement!;
+      if (at === document.body || bar.contains(at)) return null;
+      const target = at.closest("label") ?? at;
+      return target.getBoundingClientRect().bottom > bar.getBoundingClientRect().top + 1 ? target.textContent!.slice(0, 40) : null;
+    });
+    if (covered) hidden.push(covered);
+  }
+  expect(hidden).toEqual([]);
+});
+
 test("AC25 the public pages can be read without JavaScript", async ({ browser }) => {
   const { page } = await somebody(browser, { javaScriptEnabled: false });
   await page.goto("/");

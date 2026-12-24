@@ -2,6 +2,6 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "buildCommand": "npm run db:migrate && npm run build",
-  "regions": ["fra1"],
-  "crons": [{ "path": "/api/cron", "schedule": "7 5 * * *" }]
+  "regions": ["iad1"],
+  "crons": [{ "path": "/api/cron", "schedule": "*/10 * * * *" }]
 }

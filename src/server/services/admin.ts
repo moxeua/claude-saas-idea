@@ -3,9 +3,10 @@ import { and, count, desc, eq, gte, ilike, isNotNull, or, sql } from "drizzle-or
 import { z } from "zod";
 import { entitlement, PAID_PLANS, PLANS } from "@/lib/plans";
 import { database, withWorkspace } from "../db/client";
-import { ballots, billingEvents, emails, events, nominees, publications, reports, supportMessages, workspaces } from "../db/schema";
+import { ballots, billingEvents, emails, events, facts, nominees, publications, reports, supportMessages, workspaces } from "../db/schema";
 import { Problem } from "../errors";
 import { cloudRangesAge } from "../network";
+import type { LastRun } from "./jobs";
 import { removeName } from "./names";
 import { forget } from "./public";
 import { addLine } from "./record";
@@ -105,8 +106,10 @@ export async function systemState() {
   const db = await database();
   const mail = await db.select({ status: emails.status, n: count() }).from(emails).groupBy(emails.status);
   const problems = await db.select({ id: emails.id, template: emails.template, status: emails.status, error: emails.error, createdAt: emails.createdAt }).from(emails).where(sql`${emails.status} in ('failed', 'held')`).orderBy(desc(emails.createdAt)).limit(20);
-  const [waiting] = await db.select({ oldest: sql<string | null>`min(${emails.createdAt})::text` }).from(emails).where(eq(emails.status, "queued"));
-  return { mail, problems, oldest: waiting?.oldest ? new Date(waiting.oldest) : null, ranges: await cloudRangesAge() };
+  const [waiting] = await db.select({ oldest: sql<string | null>`min(${emails.createdAt})::text`, code: sql<string | null>`min(${emails.createdAt}) filter (where ${emails.urgent})::text` }).from(emails).where(eq(emails.status, "queued"));
+  const [jobs] = await db.select({ payload: facts.payload }).from(facts).where(eq(facts.key, "jobs"));
+  const date = (v: string | null | undefined) => (v ? new Date(v) : null);
+  return { mail, problems, oldest: date(waiting?.oldest), oldestCode: date(waiting?.code), jobs: (jobs?.payload as LastRun | undefined) ?? null, ranges: await cloudRangesAge() };
 }
 
 export const supportInbox = async () => (await database()).select().from(supportMessages).orderBy(sql`case ${supportMessages.status} when 'open' then 0 else 1 end`, desc(supportMessages.createdAt)).limit(200);

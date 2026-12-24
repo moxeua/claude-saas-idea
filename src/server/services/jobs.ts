@@ -4,10 +4,10 @@ import { phaseOf } from "@/lib/ballot";
 import { longDate, moment } from "@/lib/dates";
 import { PLANS, usd } from "@/lib/plans";
 import { database, withWorkspace } from "../db/client";
-import { authTokens, ballots, emails, events, invites, memberships, nominees, publications, rateLimits, rises, sessions, shops, supportMessages, tickets, users, voterKeys, voters, workspaces, advertisers } from "../db/schema";
+import { authTokens, ballots, emails, events, facts, invites, memberships, nominees, publications, rateLimits, rises, sessions, shops, supportMessages, tickets, users, voterKeys, voters, workspaces, advertisers } from "../db/schema";
 import { retryEmails, sendEmail } from "../email/send";
 import { env } from "../env";
-import { report } from "../errors";
+import { causeOf, report } from "../errors";
 import { cloudRangesAge, refreshCloudRanges } from "../network";
 import { advance } from "./ballots";
 import { judgeBallot } from "./count";
@@ -25,11 +25,13 @@ type Running = { ballot: typeof ballots.$inferSelect; publication: typeof public
 export async function runJobs(now = new Date()): Promise<Record<string, number>> {
   const db = await database();
   const done = { moved: 0, judged: 0, mails: 0, tips: 0, purged: 0, ranges: 0, errors: 0 };
+  const problems: string[] = [];
   const guard = async (run: () => Promise<number>, key: Exclude<keyof typeof done, "errors">) => {
     try {
       done[key] += await run();
     } catch (e) {
       done.errors++;
+      problems.push(`${STEP_NAMES[key]}: ${causeOf(e).slice(0, 200)}`);
       await report(e, "jobs");
     }
   };
@@ -45,7 +47,16 @@ export async function runJobs(now = new Date()): Promise<Record<string, number>>
   await guard(() => purge(now), "purged");
   await guard(async () => { const age = await cloudRangesAge(); return process.env.VITEST || env().LOCAL_MAIL_DIR || (age && now.getTime() - age.getTime() < 7 * DAY) ? 0 : refreshCloudRanges(); }, "ranges");
   await guard(() => retryEmails(now), "mails");
+  // The owner's desk shows when this last ran, and what went wrong.
+  const run: LastRun = { at: new Date().toISOString(), done, problems: problems.slice(0, 10) };
+  await db.insert(facts).values({ key: "jobs", payload: run }).onConflictDoUpdate({ target: facts.key, set: { payload: run, updatedAt: new Date() } });
   return done;
+}
+const STEP_NAMES = { moved: "Opening and closing ballots", judged: "Checking voters", mails: "Mail", tips: "Tips and reminders", purged: "Deleting old data", ranges: "Addresses of hosting companies" } as const;
+export interface LastRun {
+  at: string;
+  done: Record<string, number>;
+  problems: string[];
 }
 
 /** Opens and closes ballots by date. A poll that closed also shows its result. */

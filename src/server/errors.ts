@@ -42,12 +42,13 @@ export function failure(e: unknown): Failure {
   return { ok: false, error: "Something went wrong on our side. Nothing was changed. Try again, or write to support.", code: "server" };
 }
 
+/** The database driver says what went wrong in the cause; its message only repeats the query. */
+export const causeOf = (e: unknown): string => (e instanceof Error ? (e.cause instanceof Error ? e.cause.message : e.message) : String(e));
+
 export async function report(e: unknown, where: string): Promise<void> {
   const error = e instanceof Error ? e : new Error(String(e));
-  // The database driver says what went wrong in the cause; the message only repeats the query.
-  const cause = error.cause instanceof Error ? error.cause.message : undefined;
-  console.error(JSON.stringify({ level: "error", where, message: error.message.slice(0, 400), cause, stack: error.stack?.split("\n").slice(0, 6) }));
+  console.error(JSON.stringify({ level: "error", where, message: error.message.slice(0, 400), cause: error.cause ? causeOf(error) : undefined, stack: error.stack?.split("\n").slice(0, 6) }));
   const { ERROR_WEBHOOK_URL } = env();
   if (!ERROR_WEBHOOK_URL) return;
-  await fetch(ERROR_WEBHOOK_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: `Fairest error in ${where}: ${cause ?? error.message.slice(0, 300)}` }), signal: AbortSignal.timeout(3000) }).catch(() => {});
+  await fetch(ERROR_WEBHOOK_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: `Fairest error in ${where}: ${causeOf(error).slice(0, 300)}` }), signal: AbortSignal.timeout(3000) }).catch(() => {});
 }

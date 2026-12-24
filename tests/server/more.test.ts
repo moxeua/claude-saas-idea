@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { GET as badge } from "@/app/api/badge/[publication]/[ballot]/[nominee]/route";
 import { phaseOf } from "@/lib/ballot";
 import { database, withWorkspace } from "@/server/db/client";
-import { emails, nominees, picks, users, voters } from "@/server/db/schema";
+import { ballots, emails, nominees, picks, publications, users, voters } from "@/server/db/schema";
 import { mailSettled } from "@/server/email/send";
 import { funnel, FUNNEL, grantPlan, listWorkspacesForAdmin, publicBallotsForAdmin, removeEntryAsOwner, reportsForAdmin, setSuspended, systemState, takeDown } from "@/server/services/admin";
 import { getBallot, publishWinners } from "@/server/services/ballots";
@@ -17,6 +17,7 @@ import { stopTips } from "@/server/services/support";
 import { planOf, usedVoters } from "@/server/services/usage";
 import type { Actor } from "@/server/services/workspaces";
 import { actorFor, clearCookies, close, DAY, mailTo, openBallot, paidPlan, person, request, seen, setWorkspace, vote } from "./helpers";
+import { reported } from "./request";
 
 let actor: Actor;
 let owner: Awaited<ReturnType<typeof person>>;
@@ -202,6 +203,21 @@ describe("AC54 the owner's desk", () => {
     expect((await planOf(other.workspaceId)).plan.id).toBe("free");
     await (await database()).insert(emails).values({ recipient: "x@example.com", template: "code", subject: "x", html: "x", body: "x", status: "failed", error: "bounced" });
     expect((await systemState()).problems.some((p) => p.error === "bounced")).toBe(true);
+  });
+  it("shows when the scheduled work last ran and which step failed, while the others go on", async () => {
+    const made = await openBallot(actor);
+    await runJobs();
+    expect((await systemState()).jobs).toMatchObject({ problems: [], done: { errors: 0 } });
+    const db = await database();
+    // A time zone that does not exist stops the mail about closing, and nothing else.
+    await db.update(publications).set({ timezone: "Nowhere/Land" }).where(eq(publications.id, made.publication.id));
+    await db.update(ballots).set({ voteFrom: new Date(Date.now() - 9 * DAY), voteUntil: new Date(Date.now() + 2 * DAY) }).where(eq(ballots.id, made.id));
+    await runJobs();
+    const { jobs } = await systemState();
+    expect(jobs!.done.errors).toBe(1);
+    expect(jobs!.problems).toEqual([expect.stringMatching(/^Mail: .*Nowhere/)]);
+    expect(Date.now() - Date.parse(jobs!.at)).toBeLessThan(10_000);
+    reported("Nowhere");
   });
   it("takes a page down with a line on the record, and closes a publisher's pages while suspended", async () => {
     const made = await openBallot(actor);

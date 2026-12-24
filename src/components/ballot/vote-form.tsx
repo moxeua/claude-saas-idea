@@ -132,7 +132,7 @@ export function VoteForm(p: Props) {
               </div>
             </section>
           ))}
-          <div className={cx("z-20 mt-12 -mx-4 border-t-[3px] border-ink bg-paper px-4 py-3 sm:mx-0 sm:px-0", !p.embedded && "sticky bottom-0")}>
+          <div data-bar={p.embedded ? undefined : ""} className={cx("z-20 mt-12 -mx-4 border-t-[3px] border-ink bg-paper px-4 py-3 sm:mx-0 sm:px-0", !p.embedded && "sticky bottom-0")}>
             {problem && <div className="mb-3">{problem}</div>}
             <div className="flex items-center gap-4">
               <Rosette className="size-14 shrink-0" pleats={Math.min(48, Math.max(12, categories.length))} parts={[{ tone: "own", n }, { tone: "blank", n: Math.max(0, categories.length - n) }]} />

@@ -1,4 +1,5 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import jsQR from "jsqr";
 import { ballotPath, expect, fine, goPublic, linkIn, mail, openVoting, PAPER, pasteList, signIn, somebody, test, unique } from "./helpers";
 
 test("the evening of the count: held voters, second looks, the lock, the winners", async ({ page, browser }) => {
@@ -49,7 +50,7 @@ test("the evening of the count: held voters, second looks, the lock, the winners
   expect(file.suggestedFilename()).toMatch(/\.csv$/);
 });
 
-test("AC17 and AC36: a shop claims its page, orders a bigger entry, and it shows once it is paid", async ({ page, browser }) => {
+test("AC15, AC17 and AC36: a shop claims its page, orders a bigger entry, and it shows once it is paid", async ({ page, browser }) => {
   test.setTimeout(120_000);
   await signIn(page);
   const { ballot, url } = await ownBallot(page);
@@ -82,7 +83,7 @@ test("AC17 and AC36: a shop claims its page, orders a bigger entry, and it shows
   await expect(shop.page.getByRole("heading", { name: "Stand out on the ballot" })).toBeVisible();
   await fine(shop.page, "shop's own page");
   await shop.page.getByRole("button", { name: "Reserve it" }).click();
-  await expect(shop.page.getByRole("link", { name: "Pay now" })).toHaveAttribute("href", /^https:\/\/buy\.stripe\.com\/test_example/);
+  await expect(shop.page.getByRole("link", { name: "Pay now" }).first()).toHaveAttribute("href", /^https:\/\/buy\.stripe\.com\/test_example/);
   await page.reload();
   await page.getByRole("button", { name: "Mark as paid" }).click();
   await expect(page.getByText("Paid", { exact: true }).first()).toBeVisible();
@@ -94,12 +95,32 @@ test("AC17 and AC36: a shop claims its page, orders a bigger entry, and it shows
   await shop.page.getByRole("link", { name: "Poster to print" }).click();
   await expect(shop.page.getByRole("heading", { name: /Harbor Bakery/ })).toBeVisible();
   await fine(shop.page, "poster");
+  // What a phone sees in the window of the shop. AC15
+  const code = await scan(shop.page, shop.page.getByRole("img", { name: /opens our page/ }));
+  await shop.page.goto(code);
+  await expect(shop.page.locator("h1")).toContainText("Harbor Bakery");
+  expect(new URL(shop.page.url()).pathname).toContain(new URL(url, code).pathname);
   await shop.page.goto(url);
   const entry = shop.page.locator("li").filter({ hasText: "Harbor Bakery" }).first();
   await expect(entry).toContainText("Paid");
   await expect(entry).toContainText("wood oven");
   expect(shop.problems).toEqual([]);
 });
+
+/** Photographs a QR code and reads it the way a phone does. */
+async function scan(page: Page, code: Locator): Promise<string> {
+  const png = (await code.screenshot()).toString("base64");
+  const { data, width, height } = await page.evaluate(async (b64) => {
+    const picture = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: "image/png" }));
+    const canvas = new OffscreenCanvas(picture.width, picture.height);
+    const brush = canvas.getContext("2d")!;
+    brush.drawImage(picture, 0, 0);
+    return { data: [...brush.getImageData(0, 0, picture.width, picture.height).data], width: picture.width, height: picture.height };
+  }, png);
+  const read = jsQR(new Uint8ClampedArray(data), width, height);
+  expect(read, "the code can be read").not.toBeNull();
+  return read!.data;
+}
 
 /** A fresh public ballot of the demo paper, with nominations over and voting open. */
 async function ownBallot(page: Page) {

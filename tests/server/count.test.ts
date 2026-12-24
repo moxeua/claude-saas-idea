@@ -46,14 +46,14 @@ describe("counting", () => {
     expect(result.voters).toEqual({ counted: 72, held: 0, aside: 40 });
   });
 
-  it("AC41 the winners need a finished count, and stay hidden until they are published", async () => {
+  it("AC18 and AC41 the winners need a finished count, and stay hidden until they are published", async () => {
     const { id, publication, tree } = await openBallot(actor);
     await crowd(id, tree[0]!.categories[0]!.nominees[0]!.id, 25);
     await expect(publishWinners(actor, await now(id), publication)).rejects.toThrow("Finish the count first");
     await expect(finishCount(actor, await now(id))).rejects.toThrow();
     await finishCount(actor, await close(actor, id));
     await expect(finishCount(actor, await now(id))).rejects.toThrow();
-    // AC18: finished is not public.
+    // Finished is not public.
     expect((await readCount(await now(id))).result).toBeNull();
     await publishWinners(actor, await now(id), publication);
     expect((await readCount(await now(id))).result).not.toBeNull();

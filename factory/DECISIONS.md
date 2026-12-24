@@ -21,3 +21,8 @@
 | 2026-12-23 | First paid plan at $39 with selling included | VoterFly's middle plan costs $39 and sells sponsors; bigger entries cost $129 there | Claude |
 | 2026-12-23 | Leave S1 at 64 of 100 after two reviews and go on | The open points need talks with publishers, which need the owner's yes; the owner asked for the work to be finished without him. The final report says so | Claude, on the owner's instruction |
 | 2026-12-23 | The money lines have two sources, each marked: bought on this ballot (recorded by Fairest) and advertisers of the past year (declared by the publisher, locked before voting) | Second review: critics mean advertising in the paper, not only on the ballot | Claude |
+| 2026-12-24 | Our own sign-in, mail queue and jobs instead of Supabase Auth, Inngest and Sentry | One app and one Postgres are easier for one person to run ([ADR 1](../docs/adr/0001-one-app-one-database.md)) | Claude |
+| 2026-12-24 | No sign-in with Google or Facebook, no text messages, no mail campaigns, no own domain, no contests or prize draws at launch | Each needs keys, approvals or money from the owner, or is another product. Listed in the final report for him to overrule | Claude |
+| 2026-12-24 | Servers in Washington, D.C. | The first customers are American papers | Claude |
+| 2026-12-24 | A daily ballot has no total limit of codes per mailbox, only five a day | A browser that forgets needs a new code each day | Claude |
+| 2026-12-24 | No hosting project created | It needs terms accepted and secrets typed, which only the owner can do | Claude |

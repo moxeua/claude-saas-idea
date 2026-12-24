@@ -1,7 +1,7 @@
 name: Import test
 on:
   push:
-    paths: ["src/import/**", "scripts/*.ts", ".github/workflows/try-import.yml"]
+    paths: ["src/import/**", "scripts/try-import.ts", "scripts/winners-pages.ts", ".github/workflows/try-import.yml"]
 permissions:
   contents: read
 jobs:
