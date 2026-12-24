@@ -24,7 +24,7 @@ export default async function DataPage() {
       {role === "owner" && (
         <section className="border-t-[3px] border-ink pt-5">
           <h2 className="text-xl">Take everything with you</h2>
-          <p className="mt-1 mb-4 max-w-prose text-muted">One file with your papers, ballots, results, public records, shops, orders and the readers who asked for your newsletter.</p>
+          <p className="mt-1 mb-4 max-w-prose text-muted">One file with your papers, ballots, results, public records, businesses, orders and the readers who asked for your newsletter.</p>
           <DownloadLink size="md" href="/app/export/account">Download the account</DownloadLink>
         </section>
       )}

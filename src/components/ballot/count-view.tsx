@@ -44,6 +44,8 @@ export function CountView({ b, c, where }: { b: Pick<PublicBallot, "ballot" | "p
   const s = c.sums;
   const all = c.total.voters;
   const of = (tone: Pleat) => (s ? { blue: s.counted, gold: s.held, red: s.aside }[tone as "blue" | "gold" | "red"] : 0);
+  const decided = c.staff ? c.staff.kept + c.staff.aside : 0;
+  const places = r?.categories.reduce((n, x) => n + x.winners.length, 0) ?? 0;
   const reasons = Object.entries(s?.reasons ?? {}).map(([k, v]) => ({ k, ...v, n: v.aside + v.held })).sort((a, z) => z.n - a.n);
   const paid = [...b.sponsors.map((x) => `${x.name} (whole ballot)`), ...b.groups.flatMap((g) => g.categories.flatMap((x) => [...(x.sponsor ? [`${x.sponsor.name} (sponsor of ${x.name})`] : []), ...x.nominees.filter((n) => n.paid).map((n) => `${n.name} (bigger entry in ${x.name})`)]))];
   return (
@@ -57,7 +59,7 @@ export function CountView({ b, c, where }: { b: Pick<PublicBallot, "ballot" | "p
         </div>
         <div>
           <h2 id="numbers" className="text-2xl">{s ? "What became of every voter" : "So far"}</h2>
-          <p className="mt-2 max-w-prose">{many(all, "person", "people")} confirmed a mailbox and cast {many(c.total.votes, "vote")}. {s ? "Each voter gets one verdict for the whole ballot, by the same checks, without anyone seeing whom they chose." : "What was counted, held and set aside is shown once voting has closed, so nobody can try out what gets through."}</p>
+          <p className="mt-2 max-w-prose">{all === 1 ? "One mailbox was" : `${num(all)} mailboxes were`} confirmed, and {many(c.total.votes, "vote")} came from {all === 1 ? "it" : "them"}. {s ? `Each voter gets one verdict for the whole ballot, by the same checks${decided ? ` and, for ${num(decided)}, by the publisher` : ""}. Nobody who decides sees whom a voter chose.` : "What was counted, held and set aside is shown once voting has closed, so nobody can try out what gets through."}</p>
           {s && (
             <table className="mt-5 w-full max-w-xl">
               <thead className="sr-only"><tr><th>Verdict</th><th>Voters</th><th>Share</th></tr></thead>
@@ -89,13 +91,37 @@ export function CountView({ b, c, where }: { b: Pick<PublicBallot, "ballot" | "p
           {s && c.staff && (
             <Row q="Did the publisher change anything?">
               {c.staff.kept + c.staff.aside === 0 ? "No voter was kept or set aside by hand." : `${publication.name} kept ${many(c.staff.kept, "voter")} the checks had doubts about, and set aside ${num(c.staff.aside)} more. Whoever decides sees how a vote was cast, never for whom.`}
-              {r && ` ${r.staff.places ? `That changed ${many(r.staff.places, "place")}.` : "It changed no place."}`}
+              {r && ` ${r.staff.places ? `That changed ${num(r.staff.places)} of ${num(places)} places.` : "It changed no place."}`}
               {r && r.heldCategories > 0 && ` In ${many(r.heldCategories, "category", "categories")} the held votes could have changed a place.`}
             </Row>
           )}
           {r && (
             <Row q="Were there sudden rises?">
-              {r.rises.deciding ? <>In {many(r.rises.deciding, "case")}, votes for one name came in a short time and decided a place. That can be a shop that asked its customers, or votes that were bought. {r.rises.looked ? `For ${num(r.rises.looked)} of them the voters were asked again by mail, next to as many others.` : "The voters were not asked again."} {r.rises.aside ? `In ${num(r.rises.aside)}, those who did not confirm were set aside.` : "None of these votes were set aside for that."}</> : "No name won its place through a sudden rise."}
+              {r.rises.deciding ? <>In {many(r.rises.deciding, "case")}, votes for one name came in a short time and decided a place. That can be a business that asked its customers, or votes that were bought. {!r.rises.looked && "The voters were not asked again, and none of these votes were set aside for that."}</> : "No name won its place through a sudden rise."} Votes that were bought slowly, over the whole time, do not show as a rise.
+              {r.rises.looked > 0 && (
+                <>
+                  <p className="mt-3">{r.rises.looked === 1 ? "For one of them" : `For ${num(r.rises.looked)} of them`} the voters were asked by mail whether they had voted, and as many other voters of the same category with them. Those who said yes:</p>
+                  <ul className="mt-2 space-y-1.5">
+                    {r.rises.looks.map((x, i) => <li key={i} className="border-b border-line pb-1.5">{num(x.yes)} of {num(x.asked)} behind the rise, {num(x.othersYes)} of {num(x.othersAsked)} others. {x.aside ? "Those behind the rise who did not say yes were set aside." : "The votes stayed."}</li>)}
+                  </ul>
+                </>
+              )}
+            </Row>
+          )}
+          {r && (
+            <Row q="Did the winners’ voters really vote?">
+              {r.firsts.asked === 0 ? "They were not asked." : (
+                <>
+                  <p>After voting closed, voters of {r.firsts.asked === r.firsts.places ? "every first place" : `${num(r.firsts.asked)} of ${num(r.firsts.places)} first places`}, and as many others from the same categories, got one mail: did you vote? Bought mailboxes tend not to answer.</p>
+                  <ul className="mt-3 space-y-1.5">
+                    <li className="border-b border-line pb-1.5">{num(r.firsts.voters.yes)} of {num(r.firsts.voters.asked)} for the first places said yes ({pct(r.firsts.voters.yes, r.firsts.voters.asked)}), and {num(r.firsts.voters.othersYes)} of {num(r.firsts.voters.othersAsked)} others ({pct(r.firsts.voters.othersYes, r.firsts.voters.othersAsked)}). Who voted in several categories is in here several times.</li>
+                    {r.firsts.same > 0 && <li>In {many(r.firsts.same, "category", "categories")} both answered about equally often.</li>}
+                    {r.firsts.fewer > 0 && <li><b>In {many(r.firsts.fewer, "category", "categories")} the voters of the first place answered far less often, and the publisher kept their votes.</b></li>}
+                    {r.firsts.unclear > 0 && <li>In {many(r.firsts.unclear, "category", "categories")} too few answered to tell.</li>}
+                    {r.firsts.aside > 0 && <li>{r.firsts.aside === 1 ? "One name that came first" : `${num(r.firsts.aside)} names that came first`} lost the votes nobody confirmed.</li>}
+                  </ul>
+                </>
+              )}
             </Row>
           )}
           <Row q="Did anyone pay?">
@@ -103,7 +129,7 @@ export function CountView({ b, c, where }: { b: Pick<PublicBallot, "ballot" | "p
             {r && (
               <ul className="mt-3 space-y-1.5">
                 <li>{!ballot.rules.showBought ? "The publisher chose not to show how many winners bought something here." : `${num(r.money.bought)} of the ${many(r.money.winners, "first-place business", "first-place businesses")} bought something on this ballot.`}</li>
-                <li>{!ballot.rules.showAdvertisers ? "The publisher chose not to show how many winners advertise with them." : r.money.advertisers === null ? "The publisher has not given a list of its advertisers, so we cannot say how many of the winners advertise." : `${num(r.money.advertisers)} of the ${many(r.money.winners, "first-place business", "first-place businesses")} ${r.money.advertisers === 1 ? "is" : "are"} on the list of ${many(r.money.listed ?? 0, "advertiser")} the publisher gave before voting opened. The list is the publisher’s own.`}</li>
+                <li>{!ballot.rules.showAdvertisers ? "The publisher chose not to show how many winners advertise with them." : r.money.advertisers === null ? "The publisher has not given a list of its advertisers, so we cannot say how many of the winners advertise." : `${num(r.money.advertisers)} of the ${many(r.money.winners, "first-place business", "first-place businesses")} ${r.money.advertisers === 1 ? "is" : "are"} on the list of ${many(r.money.listed ?? 0, "advertiser")} the publisher gave before voting opened. The list is the publisher’s own, and it is matched by name.${r.money.near ? ` For ${r.money.near === 1 ? "one more" : `${num(r.money.near)} more`} a similar name is on the list, and the publisher did not say whether it is the same business.` : ""}`}</li>
               </ul>
             )}
             {!r && (!ballot.rules.showBought || !ballot.rules.showAdvertisers) && <p className="mt-3">{!ballot.rules.showBought && "The publisher chose not to show how many winners bought something here. "}{!ballot.rules.showAdvertisers && "The publisher chose not to show how many winners advertise with them."}</p>}
@@ -135,7 +161,7 @@ export function CountView({ b, c, where }: { b: Pick<PublicBallot, "ballot" | "p
 
       <section className="mt-14" aria-labelledby="record">
         <h2 id="record" className="text-2xl">The record</h2>
-        <p className="mt-2 max-w-prose">Everything done to this ballot since it went online. Nobody can take a line out or change it: each one carries a mark made from the line before, and every voter’s receipt shows the newest mark of that moment.</p>
+        <p className="mt-2 max-w-prose">Everything done to this ballot since it went online. The publisher cannot take a line out or change one. Each line carries a mark made from the line before, and every voter’s receipt shows the newest mark of that moment. So if anybody else changed a line, us included, voters who kept their receipt could notice.</p>
         {c.broken !== null && <p role="alert" className="mt-4 border-t-3 border-red bg-red-wash px-4 py-3 font-semibold">The record is broken at line {c.broken}. A line was changed or removed. Do not trust what stands below, and please tell us.</p>}
         <Scroll label="The record" className="mt-5 border-t-[3px] border-ink">
           <table className="w-full min-w-2xl text-sm">
@@ -153,9 +179,10 @@ export function CountView({ b, c, where }: { b: Pick<PublicBallot, "ballot" | "p
             </tbody>
           </table>
         </Scroll>
+        {c.respelled.length > 0 && <p className="mt-4 max-w-prose text-sm">Spellings that were put right while voting was open: {c.respelled.map((x) => `${x.from} is now ${x.to} (${x.category})`).join("; ")}.</p>}
         {!c.lines.length && <p className="mt-3 text-muted">The record starts when the ballot goes online.</p>}
       </section>
-      <p className="mt-10 max-w-prose text-sm text-muted">What this page cannot promise: a careful person with many real mailboxes can still slip through, and we say how much we miss in <Link className="link" href="/how-the-count-works">how the count works</Link>. Names of voters are never shown to anyone here.</p>
+      <p className="mt-10 max-w-prose text-sm text-muted">What this page cannot promise: a careful seller with many real mailboxes can still slip through, and we say how much we miss in <Link className="link" href="/how-the-count-works">how the count works</Link>. Names of voters are never shown to anyone here.</p>
     </>
   );
 }

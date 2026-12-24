@@ -29,7 +29,7 @@ export function Start({ papers, first }: { papers: Paper[]; first: boolean }) {
     // Only the browser knows what was prepared in a free tool before signing up.
     const b = readBrought();
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (b) { setBrought(b); setWay("tool"); }
+    if (b) { setBrought(b); setWay("tool"); if (b.paper) setTitle(b.paper.title); }
   }, []);
   const ways = brought ? [{ id: "tool", name: `What you prepared: ${brought.from}`, text: many(brought.tree.reduce((n, g) => n + g.categories.length, 0), "category", "categories") }, ...WAYS] : WAYS;
   const year = new Date().getFullYear() + (new Date().getMonth() > 9 ? 1 : 0);
@@ -40,7 +40,7 @@ export function Start({ papers, first }: { papers: Paper[]; first: boolean }) {
         <h1 className="mt-1 text-3xl">Who runs the vote?</h1>
         <p className="mt-2 mb-7 text-muted">Readers see this name on the ballot. Votes from far outside your area get a second look.</p>
         <ActionForm action={async (previous, d) => { const r = await createPublicationAction(previous, d); if (r.ok) { setPlace(String(d.get("place"))); setPaper({ ...r.data, place: String(d.get("place")) }); } return r.ok ? { ok: true } : r; }}>
-          <PublicationFields />
+          <PublicationFields key={brought?.paper?.name} start={brought?.paper} />
           <Submit size="lg" className="w-fit" busy="One moment">Next</Submit>
         </ActionForm>
       </div>

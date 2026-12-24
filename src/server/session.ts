@@ -90,6 +90,11 @@ export async function requireRole(...roles: Role[]): Promise<Context> {
   return context;
 }
 
+/** Whatever sends mail to strangers under our name needs an account whose own address is confirmed. */
+export function mustBeConfirmed(c: Context): void {
+  if (!c.user.emailVerifiedAt) throw new Problem("Confirm your email address first. The link is in your inbox.", "forbidden");
+}
+
 /** Admin pages do not exist for anyone who is not on the list. */
 export async function requireAdmin(): Promise<User> {
   const user = await currentUser();

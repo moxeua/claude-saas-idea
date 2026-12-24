@@ -13,7 +13,7 @@ export default function SecurityPage() {
       <ul>
         <li>No page and no download shows how a certain person voted. Not to the publisher, and not in our own admin pages.</li>
         <li>Staff who decide on a doubtful vote see why it looks odd. They do not see which name it helped.</li>
-        <li>Nobody sees standings before the count is finished. The server does not hand them out, so there is nothing to find in the browser either.</li>
+        <li>Nobody sees standings before the count is finished. The server does not hand them out, so there is nothing to find in the browser either. Whoever runs the database, and that is us, could still add them up. <Link href="/about">Who we are</Link></li>
         <li>The receipt shows a voter their own choices. Whoever has the receipt can see them, so we ask voters to keep it to themselves.</li>
       </ul>
 
@@ -34,7 +34,7 @@ export default function SecurityPage() {
       <h2>Access</h2>
       <ul>
         <li>Connections use HTTPS. Passwords are stored as scrypt hashes. Changing a password signs out all other devices.</li>
-        <li>Owners, editors and sellers have different rights. Sellers see shops and orders, not voters.</li>
+        <li>Owners, editors and sellers have different rights. Sellers see businesses and orders, not voters.</li>
         <li>Repeated wrong passwords and codes are slowed down, and so are floods of votes.</li>
         <li>Only the ballot itself can be shown inside another website, because publishers put it into theirs. All other pages refuse to be framed.</li>
       </ul>

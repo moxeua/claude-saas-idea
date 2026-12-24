@@ -8,7 +8,7 @@ const reasonOf = (d: Detail) => {
 };
 const n = (d: Detail, key: string) => Number(d[key] ?? 0);
 const DATE = { nominations_end: "The end of nominations", voting_starts: "The start of voting", voting_ends: "The end of voting" } as Record<string, string>;
-const SOLD = { entry: "A bigger entry was sold", category: "A category sponsor was sold", ballot: "A ballot sponsor was sold" } as Record<string, string>;
+const SOLD = { entry: "A bigger entry was sold", category: "A category sponsor was sold", ballot: "A ballot sponsor was sold", winner: "A winner package was sold, after the count" } as Record<string, string>;
 
 /** One line of the public record as a sentence. Numbers and listed reasons only, never a name. */
 export function recordText(action: string, d: Detail): string {
@@ -21,7 +21,7 @@ export function recordText(action: string, d: Detail): string {
     case "joined": return `Joined ${many(n(d, "names"), "spelling")} of one name in ${d.category}${d.nominations ? `. Together they have ${many(n(d, "nominations"), "nomination")}` : ""}.`;
     case "respelled": return `Put the spelling of a name right in ${d.category}.`;
     case "moved": return `Moved a name from ${d.from} to ${d.to}.`;
-    case "removed": return `Took a name off in ${d.category}: ${reasonOf(d)}.${"votes" in d ? ` ${d.votes === null ? "It had fewer than 20 votes" : `It had ${many(n(d, "votes"), "vote")}`}, now shown on a line of their own.` : ""}`;
+    case "removed": return `Took a name off in ${d.category}: ${reasonOf(d)}.`;
     case "restored": return `Put a name back in ${d.category}.`;
     case "finalists": return `Took the most nominated names forward: ${num(n(d, "on"))} on the ballot, ${num(n(d, "off"))} not.`;
     case "names_ready": return `Approved the list of names in ${many(n(d, "categories"), "category", "categories")}.${n(d, "dropped") ? ` ${many(n(d, "dropped"), "category", "categories")} without names left the ballot.` : ""}`;
@@ -34,8 +34,12 @@ export function recordText(action: string, d: Detail): string {
     case "looked": return `Asked for a second look at a rise: ${many(n(d, "asked"), "voter")} behind it and ${num(n(d, "others"))} others got a mail.`;
     case "rise_left": return "Looked at a rise and left the votes as they are.";
     case "rise_aside": return `Set aside ${many(n(d, "voters"), "voter")} of a rise who did not confirm.`;
+    case "firsts_looked": return `Asked about ${many(n(d, "places"), "first place")}: ${many(n(d, "asked"), "voter")} got a mail, half of them from other names in the same categories.`;
+    case "rest_looked": return `Asked ${many(n(d, "asked"), "more voter")} of a first place.`;
+    case "first_left": return "Looked at a first place and left the votes as they are.";
+    case "first_aside": return `Set aside ${many(n(d, "voters"), "voter")} of a first place who did not confirm.`;
     case "paper": return `Entered paper votes in ${d.category}: ${n(d, "change") > 0 ? "+" : ""}${num(n(d, "change"))}.`;
-    case "sold": return `${SOLD[String(d.kind)] ?? "Something was sold"}.`;
+    case "sold": return `${SOLD[String(d.kind)] ?? "Something was sold"}${d.late ? " while people voted and paid after the count" : ""}.`;
     case "sale_undone": return "A sale was taken back.";
     case "finished": return `Finished the count: ${many(n(d, "counted"), "voter")} counted, ${num(n(d, "held"))} held, ${num(n(d, "aside"))} set aside. Nothing can change from here.`;
     case "winners": return "Published the winners.";

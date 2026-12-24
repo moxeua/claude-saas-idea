@@ -4,7 +4,7 @@ import { phaseOf } from "@/lib/ballot";
 import { longDate, moment } from "@/lib/dates";
 import { PLANS, usd } from "@/lib/plans";
 import { database, withWorkspace } from "../db/client";
-import { authTokens, ballots, emails, events, facts, invites, memberships, nominees, publications, rateLimits, rises, sessions, shops, supportMessages, tickets, users, voterKeys, voters, workspaces, advertisers } from "../db/schema";
+import { authTokens, ballots, emails, events, facts, invites, memberships, nominees, publications, rateLimits, readyBallots, rises, sessions, shops, supportMessages, tickets, users, voterKeys, voters, workspaces, advertisers } from "../db/schema";
 import { retryEmails, sendEmail } from "../email/send";
 import { env } from "../env";
 import { causeOf, report } from "../errors";
@@ -101,7 +101,7 @@ async function tell(r: Running, now: Date): Promise<number> {
     if (phase === "vote" && ballot.kind === "ballot" && left < 3 * DAY && left > DAY && ballot.voteUntil!.getTime() - ballot.voteFrom!.getTime() > 5 * DAY) n += Number(await sendEmail(o.email, "closingSoon", { title: ballot.title, url: `${env().APP_URL}/${publication.slug}/${ballot.slug}`, closes: moment(ballot.voteUntil!, zone), ballotId: ballot.id, voters: await voterCount() }, opts(`closing-${ballot.voteUntil!.getTime()}`)));
     if (phase === "settle" && ballot.closedAt && ballot.kind === "ballot") {
       const [held] = await withWorkspace(ballot.workspaceId, (tx) => tx.select({ n: sql<number>`count(*)::int` }).from(voters).where(and(eq(voters.ballotId, ballot.id), eq(voters.phase, "vote"), eq(voters.status, "check"), isNull(voters.decision))));
-      const [rose] = await withWorkspace(ballot.workspaceId, (tx) => tx.select({ n: sql<number>`count(*)::int` }).from(rises).where(eq(rises.ballotId, ballot.id)));
+      const [rose] = await withWorkspace(ballot.workspaceId, (tx) => tx.select({ n: sql<number>`count(*)::int` }).from(rises).where(and(eq(rises.ballotId, ballot.id), eq(rises.kind, "rise"))));
       n += Number(await sendEmail(o.email, "closed", { title: ballot.title, ballotId: ballot.id, voters: await voterCount(), held: held!.n, rises: rose!.n }, opts("closed")));
     }
   }
@@ -151,9 +151,11 @@ export async function purge(now: Date): Promise<number> {
   await db.delete(sessions).where(lt(sessions.expiresAt, now));
   await db.delete(authTokens).where(lt(authTokens.expiresAt, ago(7)));
   await db.delete(invites).where(and(isNull(invites.acceptedAt), lt(invites.expiresAt, ago(30))));
+  await db.delete(readyBallots).where(lt(readyBallots.expiresAt, now));
   await db.delete(rateLimits).where(lt(rateLimits.windowStart, ago(2)));
   await db.delete(emails).where(and(ne(emails.status, "queued"), lt(emails.createdAt, ago(400))));
   await db.update(emails).set({ html: "", body: "" }).where(and(ne(emails.status, "queued"), lt(emails.createdAt, ago(2)), ne(emails.html, "")));
+  await db.delete(emails).where(and(inArray(emails.template, ["code", "look"]), lt(emails.createdAt, ago(2))));
   await db.delete(events).where(lt(events.createdAt, ago(400)));
   await db.delete(supportMessages).where(and(eq(supportMessages.status, "closed"), lt(supportMessages.createdAt, ago(365))));
   // Votes that were never confirmed are forgotten the next day. The row stays, because it counts the codes sent.

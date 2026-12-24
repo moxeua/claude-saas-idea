@@ -187,11 +187,14 @@ create table nominees (
   category_id uuid not null,
   name text not null,
   name_key text not null,
+  -- As it stood when voting opened. Every later spelling is compared with this one.
+  opening_name text,
   status text not null check (status in ('proposed', 'approved', 'merged', 'removed')),
   merged_into uuid,
   source text not null default 'staff' check (source in ('staff', 'reader', 'last_year')),
   removed_reason text,
   removed_after_opening boolean not null default false,
+  removed_by text check (removed_by in ('publisher', 'fairest')),
   shop_id uuid,
   about text not null default '',
   link text,
@@ -307,7 +310,7 @@ create table offers (
   id uuid primary key default gen_random_uuid(),
   workspace_id uuid not null,
   ballot_id uuid not null,
-  kind text not null check (kind in ('entry', 'category', 'ballot')),
+  kind text not null check (kind in ('entry', 'category', 'ballot', 'winner')),
   name text not null,
   about text not null default '',
   price_cents integer not null check (price_cents between 0 and 10000000),
@@ -321,13 +324,26 @@ create table offers (
 );
 create index offers_ballot on offers (ballot_id);
 
+-- The sales people's list: one line per business, by the key of its name.
+create table calls (
+  ballot_id uuid not null,
+  workspace_id uuid not null,
+  name_key text not null,
+  state text not null default 'open' check (state in ('open', 'called', 'maybe', 'yes', 'no')),
+  phone text not null default '',
+  note text not null default '',
+  updated_at timestamptz not null default now(),
+  primary key (ballot_id, name_key),
+  foreign key (ballot_id, workspace_id) references ballots (id, workspace_id) on delete cascade
+);
+
 create table orders (
   id uuid primary key default gen_random_uuid(),
   workspace_id uuid not null,
   ballot_id uuid not null,
   offer_id uuid not null,
   shop_id uuid not null,
-  kind text not null check (kind in ('entry', 'category', 'ballot')),
+  kind text not null check (kind in ('entry', 'category', 'ballot', 'winner')),
   nominee_id uuid,
   category_id uuid,
   status text not null default 'reserved' check (status in ('reserved', 'paid', 'late', 'cancelled')),
@@ -350,13 +366,14 @@ create table orders (
 create index orders_ballot on orders (ballot_id, status);
 create index orders_offer on orders (offer_id);
 
--- Sudden rises that decide a place, found when the vote closes.
+-- Second looks: sudden rises that decide a place, found when the vote closes, and first places whose voters were asked.
 create table rises (
   id uuid primary key default gen_random_uuid(),
   workspace_id uuid not null,
   ballot_id uuid not null,
   category_id uuid not null,
   nominee_id uuid not null,
+  kind text not null default 'rise' check (kind in ('rise', 'first')),
   from_at timestamptz not null,
   to_at timestamptz not null,
   votes integer not null,
@@ -370,6 +387,7 @@ create table rises (
   foreign key (ballot_id, workspace_id) references ballots (id, workspace_id) on delete cascade
 );
 create index rises_ballot on rises (ballot_id);
+create unique index rises_first on rises (nominee_id) where kind = 'first';
 
 -- What staff changed, in public. Lines can be added, never changed or taken away.
 create table record (
@@ -460,6 +478,21 @@ create table facts (
   updated_at timestamptz not null default now()
 );
 
+-- Ballots we prepared for a paper from the winners it published itself, behind a private link. No account, no person.
+create table ready_ballots (
+  id uuid primary key default gen_random_uuid(),
+  token_hash text not null unique,
+  paper text not null,
+  place text not null,
+  title text not null,
+  source_url text not null,
+  tree jsonb not null,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  opened_at timestamptz,
+  taken_at timestamptz
+);
+
 create table events (
   id bigint generated always as identity primary key,
   name text not null,
@@ -535,7 +568,7 @@ do $$
 declare
   t text;
 begin
-  foreach t in array array['images', 'publications', 'ballots', 'groups', 'categories', 'shops', 'nominees', 'voters', 'picks', 'tickets', 'voter_keys', 'paper_votes', 'advertisers', 'offers', 'orders', 'rises', 'record', 'notes', 'reports', 'counts', 'audit_log'] loop
+  foreach t in array array['images', 'publications', 'ballots', 'groups', 'categories', 'shops', 'nominees', 'voters', 'picks', 'tickets', 'voter_keys', 'paper_votes', 'advertisers', 'offers', 'orders', 'calls', 'rises', 'record', 'notes', 'reports', 'counts', 'audit_log'] loop
     execute format('alter table %I enable row level security', t);
     execute format(
       'create policy workspace_only on %I to fairest_app using (workspace_id = nullif(current_setting(''app.workspace_id'', true), '''')::uuid) with check (workspace_id = nullif(current_setting(''app.workspace_id'', true), '''')::uuid)', t);

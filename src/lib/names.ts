@@ -11,18 +11,19 @@ export function nameKey(name: string): string {
 
 const pairs = (s: string) => { const m = new Map<string, number>(); for (let i = 0; i < s.length - 1; i++) { const p = s.slice(i, i + 2); m.set(p, (m.get(p) ?? 0) + 1); } return m; };
 /** 0 to 1: how many letter pairs two names share. */
-export function likeness(a: string, b: string): number {
-  const x = nameKey(a);
-  const y = nameKey(b);
+export const likeness = (a: string, b: string): number => alike(read(a), read(b));
+type Read = { key: string; pairs: Map<string, number> };
+const read = (name: string): Read => { const key = nameKey(name); return { key, pairs: pairs(key) }; };
+function alike(a: Read, b: Read): number {
+  const x = a.key;
+  const y = b.key;
   if (!x || !y) return 0;
   if (x === y) return 1;
   // "Joe's" for "Joe's Pizza Kitchen".
   const [short, long] = x.length < y.length ? [x, y] : [y, x];
   const starts = short.length >= 4 && long.startsWith(short) ? 0.82 : 0;
-  const p = pairs(x);
-  const q = pairs(y);
   let both = 0;
-  for (const [k, n] of p) both += Math.min(n, q.get(k) ?? 0);
+  for (const [k, n] of a.pairs) both += Math.min(n, b.pairs.get(k) ?? 0);
   return Math.max(starts, (2 * both) / Math.max(1, x.length + y.length - 2));
 }
 
@@ -41,11 +42,28 @@ export function similar<T extends { name: string }>(typed: string, list: T[], le
 /** Pairs in one category that look like the same business, for a person to decide. */
 export function lookalikes<T extends { id: string; name: string }>(list: T[], least = 0.72): [T, T][] {
   const found: { pair: [T, T]; score: number }[] = [];
+  const keys = list.map((x) => read(x.name));
   for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
-    const score = likeness(list[i]!.name, list[j]!.name);
+    const score = alike(keys[i]!, keys[j]!);
     if (score >= least) found.push({ pair: [list[i]!, list[j]!], score });
   }
   return found.sort((a, b) => b.score - a.score).slice(0, 50).map((f) => f.pair);
+}
+
+/** For every name the one in the other list that it looks like most, best pairs first. For a person to decide. */
+export function nearest(names: string[], list: string[], skip: (name: string, other: string) => boolean = () => false, least = 0.72): [string, string][] {
+  const other = list.map((n) => [n, read(n)] as const);
+  return names
+    .map((name) => {
+      const me = read(name);
+      let best: { to: string; score: number } | null = null;
+      for (const [to, r] of other) { const score = alike(me, r); if (score >= least && score > (best?.score ?? 0) && !skip(name, to)) best = { to, score }; }
+      return { name, best };
+    })
+    .filter((x): x is { name: string; best: { to: string; score: number } } => x.best !== null)
+    .sort((a, b) => b.best.score - a.best.score)
+    .slice(0, 100)
+    .map((x) => [x.name, x.best.to]);
 }
 
 const RUDE = /\b(f+u+c+k\w*|s+h+i+t+\w*|c+u+n+t+\w*|bitch\w*|asshole\w*|n[i1]gg\w*|fag+(ot)?s?|whore\w*|slut\w*|retard\w*|rapist\w*|p[a]?edo\w*|nazi\w*)\b/i;

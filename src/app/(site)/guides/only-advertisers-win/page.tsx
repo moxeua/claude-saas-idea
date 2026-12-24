@@ -32,7 +32,7 @@ export default function Page() {
       <p>Only the last one gives a reader something to hold. It also shows the weak spot of doing it alone: nobody outside can see how it was counted.</p>
 
       <h2>Why the suspicion is reasonable</h2>
-      <p>Advertisers do win more often than chance in many towns, and not because anybody cheats. A business that advertises tends to be bigger and better known, and it is used to asking people for things. It hangs up the poster and mails its customers. So “there is no connection” is probably wrong, and a reader who knows two winners from your back page will not believe it.</p>
+      <p>Advertisers may well win more often than others, and not because anybody cheats. A business that advertises tends to be bigger and better known, and it is used to asking people for things. It hangs up the poster and mails its customers. So “there is no connection” is a risky thing to say, and a reader who knows two winners from your back page will not believe it.</p>
       <p>What you can say truthfully is narrower: money does not add votes, does not move names, and does not decide who is on the ballot. Then show it.</p>
 
       <h2>Count your winners in an hour</h2>

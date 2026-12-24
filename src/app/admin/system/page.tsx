@@ -1,7 +1,7 @@
 import { Notice, PageTitle, Scroll } from "@/components/ui";
 import { emailConnected } from "@/server/email/send";
 import { money, systemState } from "@/server/services/admin";
-import { billingConnected } from "@/server/services/billing";
+import { billingConnected } from "@/server/paddle";
 import { requireAdmin } from "@/server/session";
 
 const when = (d: Date) => `${d.toISOString().slice(0, 16).replace("T", " ")} UTC`;

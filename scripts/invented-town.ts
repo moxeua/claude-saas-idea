@@ -2,14 +2,16 @@
 // The count is not: these votes go through the same code as real ones.
 import { randomBytes, randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { inventVoters } from "../src/integrity/invent";
+import { CHEATS, inventVoters, type Invented, type InventedYear } from "../src/integrity/invent";
 import { DEFAULT_RULES, type Rules } from "../src/lib/ballot";
 import { toLocal } from "../src/lib/dates";
 import { sha256 } from "../src/server/crypto";
 import { withWorkspace } from "../src/server/db/client";
 import { ballots, nominees, offers, orders, shops, voters } from "../src/server/db/schema";
 import { advance, createBallot, createPublication, getBallot, publishBallot, publishWinners, readTree, saveSetup, type SavedGroup, type TreeGroup } from "../src/server/services/ballots";
-import { askSecondLook, decide, finishCount, listRises, listVoters, saveAdvertisers, settleRise } from "../src/server/services/count";
+import { saveAdvertisers } from "../src/server/services/advertisers";
+import { decide, finishCount, listVoters } from "../src/server/services/count";
+import { askFirstPlaces, askRest, askSecondLook, listLooks, settleLook } from "../src/server/services/looks";
 import { namesReady, removeName } from "../src/server/services/names";
 import { writeInvented } from "../src/server/services/practice";
 import type { Publication } from "../src/server/services/public";
@@ -35,7 +37,7 @@ const HOUR = 3_600_000;
 export type Clock = (at: number) => void;
 export const townPaper = (actor: Actor, name = "The Quillhaven Courier", color = "#1c6b4f"): Promise<Publication> => createPublication(actor, { name, place: "Quillhaven", country: "US", region: "OH", timezone: "America/New_York", website: "", color });
 
-export async function townBallot(actor: Actor, p: Publication, o: { title: string; year: number; opens: number; days: number; voters: number; seed: number; clock: Clock; until?: "vote" | "settle" | "winners"; rules?: Partial<Rules>; now?: number }): Promise<string> {
+export async function townBallot(actor: Actor, p: Publication, o: { title: string; year: number; opens: number; days: number; voters: number; seed: number; clock: Clock; until?: "vote" | "settle" | "winners"; rules?: Partial<Rules>; now?: number; kind?: InventedYear }): Promise<string> {
   o.clock(o.opens - 21 * DAY);
   const id = await createBallot(actor, { publicationId: p.id, title: o.title, year: o.year, tree: TOWN, way: "ready" });
   const get = async () => (await getBallot(actor.workspaceId, id)).ballot;
@@ -55,7 +57,7 @@ export async function townBallot(actor: Actor, p: Publication, o: { title: strin
 
   const tree = await readTree(actor.workspaceId, id);
   const end = Math.min(closes, o.now ?? closes);
-  const people = inventVoters(tree.flatMap((g) => g.categories).map((c) => ({ id: c.id, names: c.nominees.map((n) => n.id) })), { country: p.country, region: p.region, zone: p.timezone }, o.opens, closes, o.seed, o.voters).filter((v) => v.confirmed < end).map((v) => ({ ...v, mail: { ...v.mail, box: v.mail.box.replace(/@.*/, "@mail.example") } }));
+  const people = inventVoters(tree.flatMap((g) => g.categories).map((c) => ({ id: c.id, names: c.nominees.map((n) => n.id) })), { country: p.country, region: p.region, zone: p.timezone }, o.opens, closes, o.seed, o.voters, o.kind).filter((v) => v.confirmed < end).map((v) => ({ ...v, mail: { ...v.mail, box: v.mail.box.replace(/@.*/, "@mail.example") } }));
   await withWorkspace(actor.workspaceId, (tx) => writeInvented(tx, actor, id, people, (n) => `SAMPLE-${n.slice(0, 13).toUpperCase()}`));
   if ((o.until ?? "winners") === "vote") return id;
 
@@ -67,16 +69,24 @@ export async function townBallot(actor: Actor, p: Publication, o: { title: strin
   o.clock(closes + 11 * HOUR);
   const { rows } = await listVoters(actor, id, { show: "check", page: 0 });
   if (rows.length > 3) await decide(actor, await get(), rows.slice(0, 3).map((r) => r.id), "keep", "household");
-  for (const rise of await listRises(actor, id)) {
-    o.clock(closes + 12 * HOUR);
-    await askSecondLook(actor, await get(), rise.id);
-  }
-  o.clock(closes + 3 * DAY);
+  o.clock(closes + 12 * HOUR);
+  for (const rise of await listLooks(actor, id, "rise")) await askSecondLook(actor, await get(), rise.id);
+  await askFirstPlaces(actor, await get());
+  let at = closes + 3 * DAY;
+  o.clock(at);
   await answers(actor, id);
-  for (const rise of await listRises(actor, id)) await settleRise(actor, await get(), rise.id, rise.look?.says === "fewer" ? "aside" : "left");
-  o.clock(closes + 3 * DAY + HOUR);
+  for (const rise of await listLooks(actor, id, "rise")) await settleLook(actor, await get(), rise.id, rise.look?.says === "fewer" ? "aside" : "left");
+  for (let round = 0; round < 4; round++) {
+    const odd = (await listLooks(actor, id, "first")).filter((x) => !x.outcome && !x.settleFrom && x.look?.says === "fewer");
+    if (!odd.length) break;
+    for (const x of odd) await (x.rest ? askRest(actor, await get(), x.id) : settleLook(actor, await get(), x.id, "aside"));
+    at += 2 * DAY + HOUR;
+    o.clock(at);
+    await answers(actor, id);
+  }
+  o.clock(at + HOUR);
   await finishCount(actor, await get());
-  o.clock(closes + 5 * DAY);
+  o.clock(at + 2 * DAY);
   await publishWinners(actor, await get(), p);
   return id;
 }
@@ -84,12 +94,10 @@ export async function townBallot(actor: Actor, p: Publication, o: { title: strin
 /** Four in ten readers answer a second look, one in twenty bought mailboxes. Both rates are guesses. */
 async function answers(actor: Actor, ballotId: string) {
   await withWorkspace(actor.workspaceId, async (tx) => {
-    const asked = (await tx.select().from(voters).where(eq(voters.ballotId, ballotId))).filter((v) => v.lookAskedAt).sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
-    const seen = { cheat: 0, honest: 0 };
+    const asked = (await tx.select().from(voters).where(eq(voters.ballotId, ballotId))).filter((v) => v.lookAskedAt && !v.lookAnsweredAt);
     for (const v of asked) {
-      const cheat = v.invented === "patient" || v.invented === "farm" || v.invented === "tablet";
-      const n = cheat ? seen.cheat++ : seen.honest++;
-      if (cheat ? n % 20 === 7 : n % 5 < 2) await tx.update(voters).set({ lookAnsweredAt: new Date(), lookAnswer: true }).where(eq(voters.id, v.id));
+      const cheat = CHEATS.includes(v.invented as Invented);
+      if (parseInt(sha256(v.emailCode ?? "").slice(0, 6), 16) % 100 < (cheat ? 5 : 40)) await tx.update(voters).set({ lookAnsweredAt: new Date(), lookAnswer: true }).where(eq(voters.id, v.id));
     }
   });
 }

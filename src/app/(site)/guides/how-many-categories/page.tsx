@@ -12,7 +12,7 @@ const PICKS = 12;
 
 export default function Page() {
   return (
-    <GuidePage slug="how-many-categories" lead="Shops want more categories, because each one is a chance to win. Readers want fewer. Arithmetic settles most of it." next={{ title: `Start from a list`, text: "175 categories in twelve groups. Tick the ones that fit your town and take them with you.", href: "/tools/categories", label: "Open the list" }}>
+    <GuidePage slug="how-many-categories" lead="Businesses want more categories, because each one is a chance to win. Readers want fewer. Arithmetic settles most of it." next={{ title: `Start from a list`, text: "175 categories in twelve groups. Tick the ones that fit your town and take them with you.", href: "/tools/categories", label: "Open the list" }}>
       <h2>The calculation</h2>
       <p>Guess how many people will vote, and how many categories an average person fills in. Multiply, and divide by the number of categories. That is what an average category gets. The real ones differ a lot: pizza gets five times as many votes as accountants.</p>
       <p>If every voter fills in {PICKS} categories, it looks like this:</p>

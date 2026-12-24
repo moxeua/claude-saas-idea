@@ -13,7 +13,7 @@ export default function TermsPage() {
       <DraftNotice />
       <h2>1. The parties</h2>
       <Operator />
-      <p>These terms apply between {operatorName()} (“we”) and the business or organization that opens an account (“you”, the publisher). Fairest is not for consumers. Whoever creates an account confirms that they may do so for their organization. Voters and shops do not sign these terms. They deal with you.</p>
+      <p>These terms apply between {operatorName()} (“we”) and the business or organization that opens an account (“you”, the publisher). Fairest is not for consumers. Whoever creates an account confirms that they may do so for their organization. Voters and businesses do not sign these terms. They deal with you.</p>
       <h2>2. What the service does</h2>
       <p>Fairest runs opinion votes such as “best of our town”: it collects nominations and votes, checks them, counts them, and publishes the result with a record of the count. The checks compare votes with each other. They find many false votes and not all of them, and now and then they set aside an honest one. We describe their limits on <Link href="/how-the-count-works#misses">a public page</Link>. We do not certify that a result is free of false votes.</p>
       <h2>3. What you may not use it for</h2>
@@ -26,11 +26,11 @@ export default function TermsPage() {
       </ul>
       <p>If a ballot breaks these rules or puts others at risk, we can take it off the web. Unless there is an emergency, we write to you first.</p>
       <h2>4. Your duties as the publisher</h2>
-      <p>The vote is yours. You choose the categories, approve the names, set the rules, answer voters and shops, and decide on doubtful votes. You mark paid entries as our pages do, and sell nothing that changes the count. You answer for what you publish. If a business or a person asks not to be listed, you look at it without delay.</p>
+      <p>The vote is yours. You choose the categories, approve the names, set the rules, answer voters and businesses, and decide on doubtful votes. You mark paid entries as our pages do, and sell nothing that changes the count. You answer for what you publish. If a business or a person asks not to be listed, you look at it without delay.</p>
       <h2>5. The count stays public</h2>
       <p>Once voting has opened, the rules cannot change. Once the winners are out, the count page and its record stay online as they are, also after you cancel. If you delete your account, they are removed, and the address then says that the publisher removed them, and when.</p>
-      <h2>6. Selling to shops</h2>
-      <p>If you sell entries or sponsorships through Fairest, the contract is between you and the shop. The money goes to you directly and never through us. You issue the invoice, pay the taxes and handle refunds.</p>
+      <h2>6. Selling to businesses</h2>
+      <p>If you sell entries or sponsorships through Fairest, the contract is between you and the business. The money goes to you directly and never through us. You issue the invoice, pay the taxes and handle refunds.</p>
       <h2>7. Your data</h2>
       <p>Voters’ addresses and everything else you collect stay yours. You give us the right to process them only to run the service for you. The <Link href="/dpa">data processing agreement</Link> is part of these terms. To send a newsletter to voters, you need the consent that they gave on the ballot, and you follow the law on commercial email where they live.</p>
       <h2>8. Plans and payment</h2>

@@ -1,5 +1,6 @@
 import { bigint, boolean, customType, date, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import type { AsideReason, KeepReason, RemoveReason, Rules } from "@/lib/ballot";
+import type { CallState } from "@/lib/calls";
 import type { PaidPlan, PlanId } from "@/lib/plans";
 import type { Finding, Status, Trace } from "@/integrity/types";
 import type { CountResult } from "../services/result";
@@ -164,11 +165,14 @@ export const nominees = pgTable("nominees", {
   categoryId: uuid("category_id").notNull(),
   name: text("name").notNull(),
   nameKey: text("name_key").notNull(),
+  /** As it stood when voting opened. Every later spelling is compared with this one. */
+  openingName: text("opening_name"),
   status: text("status").$type<NomineeStatus>().notNull(),
   mergedInto: uuid("merged_into"),
   source: text("source").$type<"staff" | "reader" | "last_year">().notNull().default("staff"),
   removedReason: text("removed_reason").$type<RemoveReason>(),
   removedAfterOpening: boolean("removed_after_opening").notNull().default(false),
+  removedBy: text("removed_by").$type<"publisher" | "fairest">(),
   shopId: uuid("shop_id"),
   about: text("about").notNull().default(""),
   link: text("link"),
@@ -240,7 +244,7 @@ export const voterKeys = pgTable("voter_keys", { keyHash: text("key_hash").prima
 export const paperVotes = pgTable("paper_votes", { workspaceId: workspace(), ballotId: ballot(), categoryId: uuid("category_id").notNull(), nomineeId: uuid("nominee_id").primaryKey(), votes: integer("votes").notNull(), createdAt: created() });
 export const advertisers = pgTable("advertisers", { ballotId: uuid("ballot_id").primaryKey(), workspaceId: workspace(), names: bytes("names"), entries: integer("entries").notNull(), updatedAt: at("updated_at").notNull().defaultNow() });
 
-export type OfferKind = "entry" | "category" | "ballot";
+export type OfferKind = "entry" | "category" | "ballot" | "winner";
 export const offers = pgTable("offers", {
   id: id(),
   workspaceId: workspace(),
@@ -278,12 +282,24 @@ export const orders = pgTable("orders", {
   createdAt: created(),
 });
 
+export const calls = pgTable("calls", {
+  ballotId: ballot(),
+  workspaceId: workspace(),
+  nameKey: text("name_key").notNull(),
+  state: text("state").$type<CallState>().notNull().default("open"),
+  phone: text("phone").notNull().default(""),
+  note: text("note").notNull().default(""),
+  updatedAt: at("updated_at").notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.ballotId, t.nameKey] })]);
+
 export const rises = pgTable("rises", {
   id: id(),
   workspaceId: workspace(),
   ballotId: ballot(),
   categoryId: uuid("category_id").notNull(),
   nomineeId: uuid("nominee_id").notNull(),
+  /** A sudden rise, or the first place of a category. */
+  kind: text("kind").$type<"rise" | "first">().notNull().default("rise"),
   fromAt: at("from_at").notNull(),
   toAt: at("to_at").notNull(),
   votes: integer("votes").notNull(),
@@ -333,6 +349,21 @@ export const auditLog = pgTable("audit_log", {
   action: text("action").notNull(),
   detail: text("detail").notNull().default(""),
   createdAt: created(),
+});
+
+/** Ballots we prepared for a paper. Only their private link opens them. */
+export const readyBallots = pgTable("ready_ballots", {
+  id: id(),
+  tokenHash: text("token_hash").notNull(),
+  paper: text("paper").notNull(),
+  place: text("place").notNull(),
+  title: text("title").notNull(),
+  sourceUrl: text("source_url").notNull(),
+  tree: jsonb("tree").$type<{ name: string; categories: { name: string; nominees: { name: string }[] }[] }[]>().notNull(),
+  createdAt: at("created_at").notNull().defaultNow(),
+  expiresAt: at("expires_at").notNull(),
+  openedAt: at("opened_at"),
+  takenAt: at("taken_at"),
 });
 
 export const facts = pgTable("facts", { key: text("key").primaryKey(), payload: jsonb("payload").$type<unknown>().notNull(), updatedAt: at("updated_at").notNull().defaultNow() });

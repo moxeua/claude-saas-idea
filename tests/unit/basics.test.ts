@@ -147,7 +147,7 @@ describe("words on the page", () => {
       expect(text, a).toMatch(/^[A-Z].*\.$/);
       expect(text, a).not.toMatch(/undefined|NaN|null|_/);
     }
-    expect(recordText("removed", { category: "Pizza", reason: "closed", votes: null })).toBe("Took a name off in Pizza: the business has closed. It had fewer than 20 votes, now shown on a line of their own.");
+    expect(recordText("removed", { category: "Pizza", reason: "closed" })).toBe("Took a name off in Pizza: the business has closed.");
     expect(recordText("kept", { voters: 1, reason: "known" })).toBe("Kept 1 voter: we know this reader.");
     expect(Object.keys(REMOVE_REASONS)).toHaveLength(7);
   });

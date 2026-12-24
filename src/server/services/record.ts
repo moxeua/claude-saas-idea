@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { asc, desc, eq, sql } from "drizzle-orm";
 import type { Tx } from "../db/client";
 import { record, type RecordDetail } from "../db/schema";
+import type { CountResult } from "./result";
 
 /**
  * The public record of what staff changed on a ballot. Each line carries a mark made from its own text and the mark
@@ -34,14 +35,24 @@ export async function lastMark(tx: Tx, ballotId: string): Promise<{ line: number
   return last ?? null;
 }
 
-/** The first line where the record does not add up, or null when it is whole. */
-export function brokenAt(ballotId: string, lines: RecordLine[]): number | null {
+/** One mark for the whole result, written into the line that finishes the count. A winner that was swapped later no longer fits it. */
+export function resultMark(result: CountResult): string {
+  const { seal: _, ...rest } = result;
+  // Postgres keeps no order of keys, so they are sorted at every depth.
+  const plain = (v: unknown): unknown => (Array.isArray(v) ? v.map(plain) : v && typeof v === "object" ? Object.entries(v).filter(([, x]) => x !== undefined).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, x]) => [k, plain(x)]) : v);
+  return createHash("sha256").update(JSON.stringify(plain(rest))).digest("hex");
+}
+
+/** The first line where the record does not add up, or null when it is whole. With a result, also the line that fixed it. */
+export function brokenAt(ballotId: string, lines: RecordLine[], result: CountResult | null = null): number | null {
   let previous = FIRST;
   for (const [i, l] of lines.entries()) {
     if (l.line !== i + 1 || l.previous !== previous || markOf(ballotId, l) !== l.mark) return i + 1;
     previous = l.mark;
   }
-  return null;
+  if (!result) return null;
+  const fixed = lines.findLast((l) => typeof l.detail.result === "string");
+  return fixed?.detail.result === resultMark(result) ? null : (fixed?.line ?? lines.length);
 }
 export const shortMark = (mark: string) => mark.slice(0, 12);
 /** Which line a mark from a receipt belongs to. */

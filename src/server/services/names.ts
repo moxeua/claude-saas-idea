@@ -3,6 +3,7 @@ import { and, count, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { phaseOf, REMOVE_REASONS, type RemoveReason } from "@/lib/ballot";
 import { likeness, lookalikes, nameKey } from "@/lib/names";
+import { renameCall } from "./calls";
 import { withWorkspace, type Tx } from "../db/client";
 import { ballots, categories, nominees, orders, picks, reports, shops } from "../db/schema";
 import { Problem } from "../errors";
@@ -11,8 +12,8 @@ import { sendEmail } from "../email/send";
 import { limit } from "../limits";
 import { origin } from "../network";
 import { emailField } from "./accounts";
-import { forget, type Ballot, type PublicBallot } from "./public";
-import { addLine } from "./record";
+import { forget, hold, type Ballot, type PublicBallot } from "./public";
+import { addLine, resultMark } from "./record";
 import { ownerEmails } from "./usage";
 import type { Actor } from "./workspaces";
 
@@ -25,13 +26,15 @@ export interface NameRow {
   source: "staff" | "reader" | "last_year";
   shop: string | null;
   removedReason: RemoveReason | null;
+  /** Who took it off. A name that Fairest took off cannot be put back by the publisher. */
+  removedBy: "publisher" | "fairest" | null;
 }
 export interface NameCategory {
   id: string;
   name: string;
   group: string;
   names: NameRow[];
-  /** Pairs that look like the same place. */
+  /** Pairs that look like the same place, among the most nominated names. */
   alike: [string, string][];
 }
 
@@ -40,13 +43,13 @@ export async function listNames(workspaceId: string, ballotId: string): Promise<
   return withWorkspace(workspaceId, async (tx) => {
     const cats = await tx.select({ id: categories.id, name: categories.name, group: sql<string>`(select g.name from groups g where g.id = ${categories.groupId})` }).from(categories).where(eq(categories.ballotId, ballotId)).orderBy(categories.position);
     const rows = await tx
-      .select({ id: nominees.id, categoryId: nominees.categoryId, name: nominees.name, status: nominees.status, source: nominees.source, shop: shops.name, removedReason: nominees.removedReason, nominations: sql<number>`(select count(*)::int from picks p join voters v on v.id = p.voter_id where p.nominee_id = ${nominees.id} and v.phase = 'nominate')` })
+      .select({ id: nominees.id, categoryId: nominees.categoryId, name: nominees.name, status: nominees.status, source: nominees.source, shop: shops.name, removedReason: nominees.removedReason, removedBy: nominees.removedBy, nominations: sql<number>`(select count(*)::int from picks p join voters v on v.id = p.voter_id where p.nominee_id = ${nominees.id} and v.phase = 'nominate')` })
       .from(nominees)
       .leftJoin(shops, eq(shops.id, nominees.shopId))
       .where(and(eq(nominees.ballotId, ballotId), inArray(nominees.status, ["proposed", "approved", "removed"])));
     return cats.map((c) => {
       const names = rows.filter((r) => r.categoryId === c.id).map(({ categoryId: _, ...r }) => r as NameRow).sort((a, b) => Number(a.status === "removed") - Number(b.status === "removed") || b.nominations - a.nominations || a.name.localeCompare(b.name));
-      return { ...c, names, alike: lookalikes(names.filter((n) => n.status !== "removed")).map(([a, b]) => [a.id, b.id] as [string, string]) };
+      return { ...c, names, alike: lookalikes(names.filter((n) => n.status !== "removed").slice(0, 400)).map(([a, b]) => [a.id, b.id] as [string, string]) };
     });
   });
 }
@@ -54,6 +57,7 @@ export async function listNames(workspaceId: string, ballotId: string): Promise<
 const id = z.uuid();
 const ids = z.array(id).min(1, "Choose at least one name.").max(2_000);
 const early = ["draft", "soon", "nominate", "tidy"];
+const TAKEN_OFF = "Fairest took this name off the ballot, so it cannot come back here. Write to us if you think that is wrong.";
 function mustBeEarly(ballot: Ballot) {
   if (!early.includes(phaseOf(ballot))) throw new Problem("Voting has opened, so the names stay as they are. A name can still be taken off with a reason.", "conflict");
 }
@@ -62,15 +66,19 @@ async function categoryName(tx: Tx, categoryId: string): Promise<string> {
 }
 
 export async function approveNames(actor: Actor, ballot: Ballot, list: string[]): Promise<number> {
-  mustBeEarly(ballot);
-  const n = await withWorkspace(actor.workspaceId, async (tx) => (await tx.update(nominees).set({ status: "approved" }).where(and(eq(nominees.ballotId, ballot.id), inArray(nominees.id, ids.parse(list)), eq(nominees.status, "proposed"))).returning({ id: nominees.id })).length);
+  const chosen = ids.parse(list);
+  const n = await withWorkspace(actor.workspaceId, async (tx) => {
+    mustBeEarly(await hold(tx, ballot));
+    return (await tx.update(nominees).set({ status: "approved" }).where(and(eq(nominees.ballotId, ballot.id), inArray(nominees.id, chosen), eq(nominees.status, "proposed"))).returning({ id: nominees.id })).length;
+  });
   forget(ballot.id);
   return n;
 }
 
 /** The most nominated names of every category go on, the rest are taken off. Names with the same number as the last one go on too. */
 export async function takeFinalists(actor: Actor, ballot: Ballot): Promise<{ on: number; off: number }> {
-  if (phaseOf(ballot) !== "tidy") throw new Problem("Finalists are chosen after nominations end and before voting opens.", "conflict");
+  const mustBeTidy = (b: Ballot) => { if (phaseOf(b) !== "tidy") throw new Problem("Finalists are chosen after nominations end and before voting opens.", "conflict"); };
+  mustBeTidy(ballot);
   const all = await listNames(actor.workspaceId, ballot.id);
   const on: string[] = [];
   const off: string[] = [];
@@ -81,6 +89,7 @@ export async function takeFinalists(actor: Actor, ballot: Ballot): Promise<{ on:
     for (const n of live) (n.nominations >= last || live.length <= ballot.rules.finalists || n.shop ? on : off).push(n.id);
   }
   await withWorkspace(actor.workspaceId, async (tx) => {
+    mustBeTidy(await hold(tx, ballot));
     if (on.length) await tx.update(nominees).set({ status: "approved" }).where(inArray(nominees.id, on));
     if (off.length) await tx.update(nominees).set({ status: "removed", removedReason: null }).where(inArray(nominees.id, off));
     await addLine(tx, ballot, "The publisher", "finalists", { places: ballot.rules.finalists, on: on.length, off: off.length });
@@ -90,45 +99,52 @@ export async function takeFinalists(actor: Actor, ballot: Ballot): Promise<{ on:
 }
 
 export async function addName(actor: Actor, ballot: Ballot, categoryId: string, typed: string): Promise<void> {
-  mustBeEarly(ballot);
   const name = z.string().trim().min(1, "Write a name.").max(100).parse(typed);
   await withWorkspace(actor.workspaceId, async (tx) => {
+    mustBeEarly(await hold(tx, ballot));
+    const [barred] = await tx.select({ id: nominees.id }).from(nominees).where(and(eq(nominees.categoryId, id.parse(categoryId)), eq(nominees.nameKey, nameKey(name)), eq(nominees.removedBy, "fairest")));
+    if (barred) throw new Problem(TAKEN_OFF, "conflict");
     const [row] = await tx.insert(nominees).values({ workspaceId: actor.workspaceId, ballotId: ballot.id, categoryId: id.parse(categoryId), name, nameKey: nameKey(name), status: "approved" }).onConflictDoNothing().returning({ id: nominees.id });
     if (!row) throw new Problem("This name is already in the category.", "conflict");
     if (ballot.publishedAt) await addLine(tx, ballot, "The publisher", "added", { category: await categoryName(tx, categoryId) });
   });
   forget(ballot.id);
 }
-/** Once people have voted, only the spelling can be put right. Otherwise votes for one shop could be handed to another. */
+/**
+ * Once people have voted, only the spelling can be put right, and only until the count is finished. The new spelling is compared with the
+ * names as they stood when voting opened, never with the last correction, so that many small steps lead nowhere either.
+ */
 export async function renameName(actor: Actor, ballot: Ballot, nomineeId: string, typed: string): Promise<void> {
-  const opened = !early.includes(phaseOf(ballot));
   const name = z.string().trim().min(1, "Write a name.").max(100).parse(typed);
   await withWorkspace(actor.workspaceId, async (tx) => {
+    const now = await hold(tx, ballot);
+    if (now.finishedAt) throw new Problem("The count is finished, so the spellings stay as they are. Write to us if one is wrong.", "conflict");
+    const opened = !early.includes(phaseOf(now));
     const [me] = await tx.select().from(nominees).where(and(eq(nominees.id, id.parse(nomineeId)), eq(nominees.ballotId, ballot.id)));
     if (!me) throw new Problem("This name does not exist.", "not_found");
     const [other] = await tx.select({ id: nominees.id }).from(nominees).where(and(eq(nominees.categoryId, me.categoryId), eq(nominees.nameKey, nameKey(name)), inArray(nominees.status, ["proposed", "approved"]), sql`${nominees.id} <> ${me.id}`));
     if (other) throw new Problem(opened ? "Another name in this category is the same." : "Another name in this category is the same. Merge the two instead.", "conflict");
     if (opened && name !== me.name) {
-      const rivals = await tx.select({ name: nominees.name }).from(nominees).where(and(eq(nominees.categoryId, me.categoryId), inArray(nominees.status, ["approved", "removed"]), sql`${nominees.id} <> ${me.id}`));
-      const near = likeness(me.name, name);
+      const rivals = await tx.select({ name: sql<string>`coalesce(${nominees.openingName}, ${nominees.name})` }).from(nominees).where(and(eq(nominees.categoryId, me.categoryId), inArray(nominees.status, ["approved", "removed"]), sql`${nominees.id} <> ${me.id}`));
+      const near = likeness(me.openingName ?? me.name, name);
       if (near < 0.6 || rivals.some((r) => likeness(r.name, name) >= near)) throw new Problem("After voting has opened only the spelling can be put right. This looks like a different name.", "conflict");
-      const [b] = await tx.select({ result: ballots.result }).from(ballots).where(eq(ballots.id, ballot.id)).for("update");
-      if (b?.result) await tx.update(ballots).set({ result: { ...b.result, categories: b.result.categories.map((c) => ({ ...c, winners: c.winners.map((w) => (w.nomineeId === me.id ? { ...w, name } : w)) })) } }).where(eq(ballots.id, ballot.id));
       await addLine(tx, ballot, "The publisher", "respelled", { category: await categoryName(tx, me.categoryId) });
     }
-    await tx.update(nominees).set({ name, nameKey: nameKey(name) }).where(eq(nominees.id, me.id));
+    await tx.update(nominees).set({ name, nameKey: nameKey(name), ...(opened ? { openingName: me.openingName ?? me.name } : {}) }).where(eq(nominees.id, me.id));
+    await renameCall(tx, me.ballotId, me.nameKey, nameKey(name));
   });
   forget(ballot.id);
 }
 
 /** Joins names that mean the same place. Every nomination moves along, none is lost. */
 export async function mergeNames(actor: Actor, ballot: Ballot, into: string, from: string[]): Promise<number> {
-  mustBeEarly(ballot);
   const list = ids.parse(from).filter((x) => x !== into);
   return withWorkspace(actor.workspaceId, async (tx) => {
+    mustBeEarly(await hold(tx, ballot));
     const rows = await tx.select().from(nominees).where(and(eq(nominees.ballotId, ballot.id), inArray(nominees.id, [id.parse(into), ...list]))).for("update");
     const target = rows.find((r) => r.id === into);
     if (!target || target.status === "merged" || rows.some((r) => r.categoryId !== target.categoryId)) throw new Problem("Only names of the same category can be merged.");
+    if (rows.some((r) => r.removedBy === "fairest")) throw new Problem(TAKEN_OFF, "conflict");
     const others = rows.filter((r) => r.id !== into).map((r) => r.id);
     if (!others.length) throw new Problem("Choose two names to merge.");
     // One reader has one pick per category, so moving picks inside a category cannot collide.
@@ -147,12 +163,13 @@ export async function mergeNames(actor: Actor, ballot: Ballot, into: string, fro
 
 /** Moves a name to another category. A reader who already chose there keeps that choice. */
 export async function moveName(actor: Actor, ballot: Ballot, nomineeId: string, categoryId: string): Promise<void> {
-  mustBeEarly(ballot);
   await withWorkspace(actor.workspaceId, async (tx) => {
+    mustBeEarly(await hold(tx, ballot));
     const [me] = await tx.select().from(nominees).where(and(eq(nominees.id, id.parse(nomineeId)), eq(nominees.ballotId, ballot.id)));
     const [to] = await tx.select().from(categories).where(and(eq(categories.id, id.parse(categoryId)), eq(categories.ballotId, ballot.id)));
     if (!me || !to) throw new Problem("This name or category does not exist.", "not_found");
     if (me.categoryId === to.id) return;
+    if (me.removedBy === "fairest") throw new Problem(TAKEN_OFF, "conflict");
     let [there] = await tx.select({ id: nominees.id }).from(nominees).where(and(eq(nominees.categoryId, to.id), eq(nominees.nameKey, me.nameKey), inArray(nominees.status, ["proposed", "approved"])));
     there ??= (await tx.insert(nominees).values({ workspaceId: me.workspaceId, ballotId: me.ballotId, categoryId: to.id, name: me.name, nameKey: me.nameKey, status: me.status === "removed" ? "proposed" : me.status, source: me.source, shopId: me.shopId, about: me.about, link: me.link, imageId: me.imageId }).returning({ id: nominees.id }))[0]!;
     await tx.execute(sql`insert into picks (ballot_id, workspace_id, voter_id, category_id, nominee_id, day, created_at) select ballot_id, workspace_id, voter_id, ${to.id}, ${there.id}, day, created_at from picks where nominee_id = ${me.id} on conflict do nothing`);
@@ -164,30 +181,31 @@ export async function moveName(actor: Actor, ballot: Ballot, nomineeId: string, 
   forget(ballot.id);
 }
 
-/** Takes a name off. After voting closed only we can do that, for legal reasons. */
+/** Takes a name off. After voting closed only we can do that, for legal reasons. The record says that it happened and why, never how many votes the name had: while people vote, that would open the sealed standings one name at a time. */
 export async function removeName(actor: Pick<Actor, "workspaceId">, ballot: Ballot, nomineeId: string, reason: string, by: "The publisher" | "Fairest" = "The publisher"): Promise<void> {
-  const phase = phaseOf(ballot);
-  if (by === "The publisher" && !early.includes(phase) && phase !== "vote") throw new Problem("Voting has closed, so no name can be taken off any more. Write to us if there is a legal reason.", "conflict");
   if (!Object.hasOwn(REMOVE_REASONS, reason)) throw new Problem("Choose a reason from the list.");
   await withWorkspace(actor.workspaceId, async (tx) => {
+    const now = await hold(tx, ballot);
+    const phase = phaseOf(now);
+    if (by === "The publisher" && !early.includes(phase) && phase !== "vote") throw new Problem("Voting has closed, so no name can be taken off any more. Write to us if there is a legal reason.", "conflict");
     const [me] = await tx.select().from(nominees).where(and(eq(nominees.id, id.parse(nomineeId)), eq(nominees.ballotId, ballot.id))).for("update");
     if (!me || me.status === "merged") throw new Problem("This name does not exist.", "not_found");
-    const opened = !early.includes(phase);
-    const [n] = await tx.select({ n: count() }).from(picks).where(eq(picks.nomineeId, me.id));
-    await tx.update(nominees).set({ status: "removed", removedReason: reason as RemoveReason, removedAfterOpening: opened }).where(eq(nominees.id, me.id));
-    if (phase === "winners" || phase === "counted") {
-      const [b] = await tx.select({ result: ballots.result }).from(ballots).where(eq(ballots.id, ballot.id));
-      if (b?.result) await tx.update(ballots).set({ result: { ...b.result, categories: b.result.categories.map((c) => ({ ...c, winners: c.winners.filter((w) => w.nomineeId !== me.id) })) } }).where(eq(ballots.id, ballot.id));
-    }
-    if (ballot.publishedAt) await addLine(tx, ballot, by, "removed", { category: await categoryName(tx, me.categoryId), reason, ...(opened ? { votes: n!.n >= 20 ? n!.n : null } : {}) });
+    const removedBy = by === "Fairest" ? "fairest" : (me.removedBy ?? "publisher");
+    await tx.update(nominees).set({ status: "removed", removedReason: reason as RemoveReason, removedAfterOpening: !early.includes(phase), removedBy }).where(eq(nominees.id, me.id));
+    const result = now.result && { ...now.result, categories: now.result.categories.map((c) => ({ ...c, winners: c.winners.filter((w) => w.nomineeId !== me.id) })) };
+    if (result) await tx.update(ballots).set({ result }).where(eq(ballots.id, ballot.id));
+    if (now.publishedAt) await addLine(tx, ballot, by, "removed", { category: await categoryName(tx, me.categoryId), reason, ...(result ? { result: resultMark(result) } : {}) });
   });
   forget(ballot.id);
 }
 /** A name taken off by mistake can come back while people still vote. Its votes were kept all along. */
 export async function restoreName(actor: Actor, ballot: Ballot, nomineeId: string): Promise<void> {
-  if (phaseOf(ballot) !== "vote") mustBeEarly(ballot);
   await withWorkspace(actor.workspaceId, async (tx) => {
-    const [row] = await tx.update(nominees).set({ status: "approved", removedReason: null, removedAfterOpening: false }).where(and(eq(nominees.id, id.parse(nomineeId)), eq(nominees.ballotId, ballot.id), eq(nominees.status, "removed"))).returning({ c: nominees.categoryId });
+    const now = await hold(tx, ballot);
+    if (phaseOf(now) !== "vote") mustBeEarly(now);
+    const [me] = await tx.select({ by: nominees.removedBy }).from(nominees).where(and(eq(nominees.id, id.parse(nomineeId)), eq(nominees.ballotId, ballot.id)));
+    if (me?.by === "fairest") throw new Problem(TAKEN_OFF, "conflict");
+    const [row] = await tx.update(nominees).set({ status: "approved", removedReason: null, removedAfterOpening: false, removedBy: null }).where(and(eq(nominees.id, id.parse(nomineeId)), eq(nominees.ballotId, ballot.id), eq(nominees.status, "removed"))).returning({ c: nominees.categoryId });
     if (row && ballot.publishedAt) await addLine(tx, ballot, "The publisher", "restored", { category: await categoryName(tx, row.c) });
   });
   forget(ballot.id);
@@ -195,9 +213,10 @@ export async function restoreName(actor: Actor, ballot: Ballot, nomineeId: strin
 
 /** The staff's yes to the list. Voting opens at the planned time, or at once when that has passed. */
 export async function namesReady(actor: Actor, ballot: Ballot): Promise<void> {
-  if (phaseOf(ballot) !== "tidy") throw new Problem("The names can be approved after nominations end.", "conflict");
-  if (ballot.namesReadyAt) return;
   await withWorkspace(actor.workspaceId, async (tx) => {
+    const now = await hold(tx, ballot);
+    if (phaseOf(now) !== "tidy") throw new Problem("The names can be approved after nominations end.", "conflict");
+    if (now.namesReadyAt) return;
     const [open] = await tx.select({ n: count() }).from(nominees).where(and(eq(nominees.ballotId, ballot.id), eq(nominees.status, "proposed")));
     if (open!.n) throw new Problem(`${open!.n} ${open!.n === 1 ? "name is" : "names are"} still waiting. Approve or take them off first.`);
     const thin = await tx.execute(sql`select c.id from categories c where c.ballot_id = ${ballot.id} and not exists (select from nominees n where n.category_id = c.id and n.status = 'approved')`);

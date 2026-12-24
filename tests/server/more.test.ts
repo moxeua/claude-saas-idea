@@ -9,14 +9,14 @@ import { funnel, FUNNEL, grantPlan, listWorkspacesForAdmin, publicBallotsForAdmi
 import { getBallot, publishWinners } from "@/server/services/ballots";
 import { decide, finishCount, listVoters, savePaper } from "@/server/services/count";
 import { readCount } from "@/server/services/countpage";
-import { exportAccount, makeTable, voteLines } from "@/server/services/exports";
+import { exportAccount, makeTable } from "@/server/services/exports";
 import { runJobs } from "@/server/services/jobs";
 import { addName, mergeNames, moveName, removeName, renameName, reportName, restoreName } from "@/server/services/names";
 import { forget, loadPublic } from "@/server/services/public";
 import { stopTips } from "@/server/services/support";
 import { planOf, usedVoters } from "@/server/services/usage";
 import type { Actor } from "@/server/services/workspaces";
-import { actorFor, clearCookies, close, DAY, mailTo, openBallot, paidPlan, person, request, seen, setWorkspace, vote } from "./helpers";
+import { actorFor, clearCookies, close, crowd, DAY, mailTo, openBallot, paidPlan, person, request, seen, setWorkspace, vote } from "./helpers";
 import { reported } from "./request";
 
 let actor: Actor;
@@ -117,31 +117,34 @@ describe("spelling after voting has opened", () => {
     await expect(renameName(actor, await now(made.id), a!.id, "Vince’s Tacos")).rejects.toThrow("different name");
     await expect(renameName(actor, await now(made.id), a!.id, b!.name)).rejects.toThrow("the same");
     await readers(made, c!.id, a!.id, 2);
-    await finishCount(actor, await close(actor, made.id));
     await renameName(actor, await now(made.id), a!.id, "Aldo’s Pizzas");
+    await finishCount(actor, await close(actor, made.id));
+    await expect(renameName(actor, await now(made.id), a!.id, "Aldo’s Pizza")).rejects.toThrow("spellings stay");
     expect((await now(made.id)).result!.categories.find((x) => x.id === c!.id)!.winners[0]!.name).toBe("Aldo’s Pizzas");
     expect((await readCount(await now(made.id))).broken).toBeNull();
   });
 });
 
 describe("downloads", () => {
-  it("every single vote can be added up again, without an address in it", async () => {
+  it("the votes add up to the result, and a group small enough to be one person is never named", async () => {
     const made = await openBallot(actor);
     const [c] = made.tree[0]!.categories;
-    await readers(made, c!.id, c!.nominees[0]!.id, 3);
-    await readers(made, c!.id, c!.nominees[1]!.id, 2);
-    await expect(voteLines(actor, await now(made.id)).next()).rejects.toThrow();
-    const { rows: voterRows } = await listVoters(actor, made.id, { show: "all", page: 0 });
-    await decide(actor, await now(made.id), [voterRows[0]!.id], "aside", "pattern");
+    const [a, b] = c!.nominees;
+    await crowd(made.id, a!.id, 30);
+    await crowd(made.id, b!.id, 12);
+    await expect(makeTable(actor, await now(made.id), "votes")).rejects.toThrow("sealed");
+    const few = await crowd(made.id, a!.id, 3);
+    const many = await crowd(made.id, b!.id, 11);
+    await decide(actor, await now(made.id), few, "aside", "pattern");
+    await decide(actor, await now(made.id), many, "aside", "not_reader");
     await finishCount(actor, await close(actor, made.id));
-    const rows: string[][] = [];
-    for await (const part of voteLines(actor, await now(made.id))) rows.push(...part.rows);
-    expect(rows).toHaveLength(5);
-    expect(rows.filter((r) => r[4] === "Set aside")).toHaveLength(1);
-    expect(rows.find((r) => r[4] === "Set aside")![5]).toMatch(/^Staff: /);
-    expect(JSON.stringify(rows)).not.toContain("@");
-    const won = (await now(made.id)).result!.categories.find((x) => x.id === c!.id)!.winners;
-    for (const w of won) expect(rows.filter((r) => r[4] === "Counted" && r[3] === w.name)).toHaveLength(w.votes);
+    const { headers, rows } = await makeTable(actor, await now(made.id), "votes");
+    expect(headers).toEqual(["Category", "Name", "Result", "Reason", "Votes"]);
+    expect(rows.filter((r) => r[2] === "Counted").map((r) => [r[1], r[4]])).toEqual([[a!.name, 30], [b!.name, 12]]);
+    expect(rows.filter((r) => r[2] === "Set aside")).toEqual([[c!.name, b!.name, "Set aside", expect.stringMatching(/^Staff: /), 11]]);
+    // Three voters alone could be recognised, so their votes are only a number at the end.
+    expect(rows.at(-1)).toEqual(["All categories", "", "Not counted", expect.stringContaining("fewer than 10"), 3]);
+    expect(rows.reduce((n, r) => n + Number(r[4]), 0)).toBe(56);
   });
   it("AC39 shops go out as a table, and AC52 the whole account as one file", async () => {
     const made = await openBallot(actor);

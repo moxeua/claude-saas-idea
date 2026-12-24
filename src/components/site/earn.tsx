@@ -8,7 +8,7 @@ const ROWS = [
 ] as const;
 /** The publisher's own arithmetic. We state no result of anyone. */
 export function Earn() {
-  const [v, setV] = useState({ entries: 30, entryPrice: 100, sponsors: 8, sponsorPrice: 350 });
+  const [v, setV] = useState({ entries: 10, entryPrice: 100, sponsors: 2, sponsorPrice: 350 });
   const id = useId();
   const total = v.entries * v.entryPrice + v.sponsors * v.sponsorPrice;
   const slide = (key: keyof typeof v, name: string, min: number, max: number, step: number, show: string) => (
@@ -26,7 +26,7 @@ export function Earn() {
           {slide(r.price, r.priceName, r.low, r.high, r.by, usd(v[r.price]))}
         </fieldset>
       ))}
-      <p className="flex flex-wrap items-baseline justify-between gap-x-6 py-5"><span>You keep</span><output className="font-head text-3xl font-extrabold tabular-nums" aria-live="polite">{usd(total)}</output></p>
+      <p className="flex flex-wrap items-baseline justify-between gap-x-6 py-5"><span>Sales before costs</span><output className="font-head text-3xl font-extrabold tabular-nums" aria-live="polite">{usd(total)}</output></p>
     </div>
   );
 }

@@ -116,8 +116,11 @@ describe("AC65 every mail at its moment, once", () => {
     const { page, tree, id } = await openBallot(actor);
     await vote(page, "quiet@example.com", { [tree[0]!.categories[0]!.id]: tree[0]!.categories[0]!.nominees[0]!.id }, { optIn: true });
     await close(actor, id);
-    for (const d of [0, 3, 30, 310]) await run(new Date(Date.now() + d * DAY));
+    await run(new Date());
     expect((await mailTo("quiet@example.com")).map((m) => m.template)).toEqual(["code"]);
+    // Two days later not even the code mail is left, and nothing new came.
+    for (const d of [3, 30, 310]) await run(new Date(Date.now() + d * DAY));
+    expect(await mailTo("quiet@example.com")).toEqual([]);
   });
 });
 

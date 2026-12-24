@@ -5,7 +5,7 @@ import { DraftNotice, Operator, operatorName } from "@/components/site/operator"
 import { Scroll } from "@/components/ui";
 import { processors } from "@/server/processors";
 
-export const metadata: Metadata = { title: "Privacy notice", description: "What Fairest stores about voters, shops and publishers, why, for how long, and your rights.", alternates: { canonical: "/privacy" } };
+export const metadata: Metadata = { title: "Privacy notice", description: "What Fairest stores about voters, businesses and publishers, why, for how long, and your rights.", alternates: { canonical: "/privacy" } };
 
 function Kept({ label, rows }: { label: string; rows: [string, string, string][] }) {
   return (
@@ -24,7 +24,7 @@ export default function PrivacyPage() {
       <DraftNotice />
       <h2>Who is responsible</h2>
       <Operator />
-      <p>For votes, nominations and shop pages, the publisher who runs the ballot decides. Its name is at the top of the ballot. We store and count the votes for it, under a <Link href="/dpa">data processing agreement</Link>. For publishers’ accounts and visits to this website, {operatorName()} decides.</p>
+      <p>For votes, nominations and business pages, the publisher who runs the ballot decides. Its name is at the top of the ballot. We store and count the votes for it, under a <Link href="/dpa">data processing agreement</Link>. For publishers’ accounts and visits to this website, {operatorName()} decides.</p>
 
       <h2 id="voters" className="scroll-mt-6">When you vote or nominate</h2>
       <p>You need no account. To make sure that one person has one ballot, we store this:</p>
@@ -42,7 +42,7 @@ export default function PrivacyPage() {
       <p><b>Mail:</b> the code, and at most one question whether you voted. We send voters nothing else and never pass on addresses.</p>
       <p><b>Your rights:</b> write to the publisher, who can erase your address in the app. Your anonymous vote stays in the count. If you write to us, we pass it on. The legal basis is the interest of the publisher and its readers in a fair vote, and your consent for a newsletter (Art. 6(1)(f) and (a) GDPR).</p>
 
-      <h2>When you claim your shop’s page</h2>
+      <h2>When you claim the page of your business</h2>
       <p>We store your name, your email address, and what you put on the page: a text, a link, a picture, your orders. The publisher sees all of it. The page is public. It is kept as long as the ballot is online. A claim that you do not confirm is deleted after 14 days. We count how often your entry was opened and clicked, without knowing by whom.</p>
 
       <h2>When you visit this website</h2>

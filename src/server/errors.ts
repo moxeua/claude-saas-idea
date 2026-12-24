@@ -43,11 +43,13 @@ export function failure(e: unknown): Failure {
 }
 
 /** The database driver says what went wrong in the cause; its message only repeats the query. */
-export const causeOf = (e: unknown): string => (e instanceof Error ? (e.cause instanceof Error ? e.cause.message : e.message) : String(e));
+export const causeOf = (e: unknown): string => plain(e instanceof Error ? (e.cause instanceof Error ? e.cause.message : e.message) : String(e));
+/** The driver puts the values of a query behind "params:". They can hold addresses and sign-in links, so they never reach a log. */
+const plain = (text: string) => text.replace(/\s*params:[\s\S]*$/i, "").replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "(address)").slice(0, 400);
 
 export async function report(e: unknown, where: string): Promise<void> {
   const error = e instanceof Error ? e : new Error(String(e));
-  console.error(JSON.stringify({ level: "error", where, message: error.message.slice(0, 400), cause: error.cause ? causeOf(error) : undefined, stack: error.stack?.split("\n").slice(0, 6) }));
+  console.error(JSON.stringify({ level: "error", where, message: plain(error.message), cause: error.cause ? causeOf(error) : undefined, stack: error.stack?.split("\n").filter((l) => /^\s+at /.test(l)).slice(0, 6) }));
   const { ERROR_WEBHOOK_URL } = env();
   if (!ERROR_WEBHOOK_URL) return;
   await fetch(ERROR_WEBHOOK_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: `Fairest error in ${where}: ${causeOf(error).slice(0, 300)}` }), signal: AbortSignal.timeout(3000) }).catch(() => {});

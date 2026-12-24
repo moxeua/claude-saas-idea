@@ -7,7 +7,7 @@ export default function SampleLayout({ children }: { children: React.ReactNode }
     <div style={ownStyle(sample.b.publication.color)}>
       <div className="bg-gold">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-8 gap-y-2 px-4 py-3 sm:px-6">
-          <p className="max-w-prose text-sm font-semibold">Sample. Quillhaven, its paper, its shops and its 2,400 voters are invented. The pages and the counting are the real ones.</p>
+          <p className="max-w-prose text-sm font-semibold">Sample. Quillhaven, its paper, its businesses and its voters are invented. The pages and the counting are the real ones.</p>
           <SampleTabs />
         </div>
       </div>

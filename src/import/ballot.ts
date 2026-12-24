@@ -5,7 +5,7 @@ export type ImportedCategory = { group: string; name: string; nominees: string[]
 export type Imported = { categories: ImportedCategory[]; ignored: number };
 
 /** "Winner:", "2nd place –", "Runner-up". An ordinal alone counts only before a colon or dash: Second Slice is a pizzeria. */
-const PLACE = new RegExp(
+export const PLACE = new RegExp(
   "^(?:" +
     "(?:grand |first |1st |second |2nd |third |3rd |top )?(?:place )?(?:winners?|runners?[- ]?ups?|finalists?|honou?rable mentions?|nominees?|best of the best|last winner|(?:readers['’]? |critics['’]? )?(?:winning|votes?) pick)(?: \\(?ties?\\)?| for [^:]{3,60}(?=:))?" +
     "|(?:first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th)[- ]?(?:place|prize|runners?[- ]?ups?)" +
@@ -44,14 +44,14 @@ function split(text: string): string[] {
 /** Bold and capitals vary between names in one list; the kind of line does not. */
 const base = (style: string) => style.replace(/[*^]/g, "");
 /** "A Greek dining experience that's equal parts elegance and flavor" describes a place; it does not name one. */
-const isSentence = (t: string) => { const w = t.split(" "); return /[“”"].{25,}/.test(t) || (w.length > 6 && w.filter((x) => /^[a-z]/.test(x)).length / w.length > 0.55); };
+export const isSentence = (t: string) => { const w = t.split(" "); return /[“”"].{25,}/.test(t) || (w.length > 6 && w.filter((x) => /^[a-z]/.test(x)).length / w.length > 0.55); };
 /** ", Winner" or "– Finalist" after the name says the same as "Winner:" before it. */
 const TAIL = /\s*(?:[,–—|-]\s*|\s)\(?(?:gold |silver |bronze |platinum )?(?:winner|finalist|favou?rite|runner[- ]?up|(?:1st|2nd|3rd|first|second|third) place|nominee)\)?$/i;
-const usable = (name: string) => !isSentence(name) && name.length > 1 && name.length <= 80 && /[a-z]/i.test(name) && !JUNK.test(name) && name.split(" ").length <= 11;
+export const usable = (name: string) => !isSentence(name) && name.length > 1 && name.length <= 80 && /[a-z]/i.test(name) && !JUNK.test(name) && name.split(" ").length <= 11;
 const tidy = (t: string) => t.replace(/^["“\s]+|["”\s:.–—-]+$/g, "").replace(/\s+/g, " ");
 /** Shouted headings read badly on a ballot. */
 const calm = (t: string) => (/[a-z]/.test(t) ? t : t.toLowerCase().replace(/(^|[\s(/&-])([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase()).replace(/\b(Bbq|Hvac|Cbd|Atv|Rv|Tv|Dj|Cpa|Ymca|Obgyn|Ob\/gyn)\b/gi, (m) => m.toUpperCase()));
-const categoryName = (t: string) => calm(tidy(t)).replace(/^best (?!of\b)(?=\S+)/i, (m, at: number) => (at === 0 ? "" : m)).replace(/^./, (c) => c.toUpperCase());
+export const categoryName = (t: string) => calm(tidy(t)).replace(/^best (?!of\b)(?=\S+)/i, (m, at: number) => (at === 0 ? "" : m)).replace(/^./, (c) => c.toUpperCase());
 
 const pattern = (t: string) => t.toLowerCase().replace(/\d+/g, "#");
 
@@ -130,6 +130,8 @@ function attempt(all: Part[], isCategory: (p: Part) => boolean) {
   let likely = 0;
   let long = 0;
   const seen = new Map<string, ImportedCategory>();
+  // "Winner: The Coffee Shop" is a name, however much it sounds like a category.
+  const said = new Set<string>();
   all.forEach((p, i) => {
     if (marks[i]) {
       const next = all[i + 1];
@@ -145,19 +147,21 @@ function attempt(all: Part[], isCategory: (p: Part) => boolean) {
     if (p.text.length > 140) { long++; return; }
     if (current && (entries.has(base(p.style)) || p.place)) {
       const names = split(p.text).filter(usable);
+      if (p.place) for (const n of names) said.add(n);
       // After ten names the list has ended and the page has moved on.
       if (names.length && current.nominees.length < 10) { for (const n of names) if (!current.nominees.some((x) => x.toLowerCase() === n.toLowerCase())) current.nominees.push(n); used++; }
       else if (PLACE.test(p.text)) used++;
     } else if (p.text.length <= 70 && /^h[1-4]/.test(p.style)) { group = calm(tidy(p.text)); current = undefined; used++; }
   });
   const filled = result.filter((c) => c.nominees.length);
-  if (filled.length < 3) return { score: 0, result: [], used: 0 };
+  // Three make a list. Two are enough when it says beside the names who won.
+  if (filled.length < (all.filter((p) => p.place).length >= 2 ? 2 : 3)) return { score: 0, result: [], used: 0 };
   // "Learn more", "10 nominees »", "CHAMBER MEMBER": words that come back under category after category belong to the page.
   const often = new Map<string, number>();
   for (const c of filled) for (const n of new Set(c.nominees.map(pattern))) often.set(n, (often.get(n) ?? 0) + 1);
   for (const c of filled) { const left = c.nominees.filter((n) => (often.get(pattern(n)) ?? 0) < Math.max(5, filled.length * 0.15)); if (left.length) c.nominees = left; }
   const names = filled.flatMap((c) => c.nominees);
-  const wrong = names.filter((n) => soundsLikeCategory(n) >= 0.9).length / names.length;
+  const wrong = names.filter((n) => !said.has(n) && soundsLikeCategory(n) >= 0.9).length / names.length;
   const sense = likely / result.length;
   // Any page has headings with text under them. Without category words or "winner" beside the names, it is not a list of awards.
   if (sense < 0.3 && all.filter((p) => p.place).length < filled.length * 0.5) return { score: 0, result: [], used: 0 };

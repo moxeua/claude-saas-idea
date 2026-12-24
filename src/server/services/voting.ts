@@ -5,6 +5,7 @@ import { cookies, headers } from "next/headers";
 import { z } from "zod";
 import { nameKey, nameProblem, similar } from "@/lib/names";
 import { dayIn } from "@/lib/dates";
+import type { Plan } from "@/lib/plans";
 import { newToken, sameText, sha256, type Vault } from "../crypto";
 import { database, withWorkspace, type Tx } from "../db/client";
 import { nominees, picks, tickets, voterKeys, voters, type StoredTrace, type TicketPayload } from "../db/schema";
@@ -15,12 +16,15 @@ import { track } from "../events";
 import { limit, TooMany } from "../limits";
 import { readMailbox, veiled } from "@/lib/mailbox";
 import { isThrowaway, origin } from "../network";
-import { countUp, phaseNow, vaultOf, type Ballot, type Publication, type PublicBallot } from "./public";
+import { spendMail } from "../email/caps";
+import { countUp, hold, phaseNow, vaultOf, type Ballot, type Publication, type PublicBallot } from "./public";
 import { lastMark, shortMark } from "./record";
-import { planOf, usedVoters } from "./usage";
+import { planOf, usedVoters, votersThisYear } from "./usage";
 
 export const CODE_MINUTES = 30;
 const PER_DAY = 5;
+/** The same mailbox on all ballots together, so that nobody can fill a stranger’s inbox through many polls. */
+const PER_BOX = 12;
 /** On a daily ballot somebody whose browser forgets them needs a new code each day, so only the daily limit holds there. */
 const perBallot = (b: Ballot) => (b.rules.frequency === "daily" ? 500 : 10);
 /** With "once", every pick is stored under one day, so the database itself allows only one per category. */
@@ -44,9 +48,9 @@ export const voteSchema = z.object({
 export type VoteInput = z.infer<typeof voteSchema>;
 
 type Open = { ballot: Ballot; publication: Publication; phase: "nominate" | "vote" };
-function openPhase(b: PublicBallot): "nominate" | "vote" {
-  const phase = phaseNow(b.ballot);
-  if (b.ballot.removedAt) throw new Problem("This ballot was taken down.", "not_found");
+function openPhase(ballot: Ballot): "nominate" | "vote" {
+  const phase = phaseNow(ballot);
+  if (ballot.removedAt) throw new Problem("This ballot was taken down.", "not_found");
   if (phase !== "nominate" && phase !== "vote") throw new Problem(phase === "settle" || phase === "counted" || phase === "winners" ? "Voting has closed. Your picks were not sent." : "Voting is not open yet.", "conflict");
   return phase;
 }
@@ -95,8 +99,8 @@ export interface CodeSent {
 }
 /** Step one: the picks wait, and a code goes to the mailbox. Nothing is counted yet. */
 export async function requestCode(b: PublicBallot, email: string, input: VoteInput, options: { optIn: boolean; shared: boolean }): Promise<CodeSent> {
-  const phase = openPhase(b);
   const { ballot, publication } = b;
+  const phase = openPhase(ballot);
   const mail = readMailbox(email);
   if (!mail) throw new Problem("Enter a full email address, like name@example.com.");
   if (isThrowaway(mail.domain)) throw new Problem("Throwaway addresses cannot vote. Use the address you normally use.");
@@ -110,7 +114,15 @@ export async function requestCode(b: PublicBallot, email: string, input: VoteInp
     if (e instanceof TooMany) throw new Problem("Many people are voting from this connection. Try again in a few minutes, or use mobile data.", "limit");
     throw e;
   }
-  await refuseWhenFull(ballot, phase, emailCode);
+  try {
+    await limit(`code:box:${mail.box}`, PER_BOX, 86_400);
+  } catch (e) {
+    if (e instanceof TooMany) throw new Problem("This address has had many codes today. Try again tomorrow.", "limit");
+    throw e;
+  }
+  const { plan } = await planOf(ballot.workspaceId);
+  await refuseWhenFull(ballot, plan, phase, emailCode);
+  await spendMail(ballot.workspaceId, plan);
 
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
   const link = newToken(24);
@@ -129,20 +141,23 @@ export async function requestCode(b: PublicBallot, email: string, input: VoteInp
   return { ticket, to: veiled(mail.address) };
 }
 
-/** Only the free plan ever turns new voters away. */
-async function refuseWhenFull(ballot: Ballot, phase: "nominate" | "vote", emailCode: string): Promise<void> {
+const FULL = "This vote is full. The publisher has been told.";
+/** Only the free plan ever turns new voters away. Asked here to save a mail, and again when the vote is written. */
+async function refuseWhenFull(ballot: Ballot, plan: Plan, phase: "nominate" | "vote", emailCode: string): Promise<void> {
   if (phase !== "vote") return;
-  const { plan } = await planOf(ballot.workspaceId);
   if (plan.stop === null || (await usedVoters(ballot.workspaceId)) < plan.stop) return;
   const [known] = await withWorkspace(ballot.workspaceId, (tx) => tx.select({ id: voters.id }).from(voters).where(and(eq(voters.ballotId, ballot.id), eq(voters.phase, "vote"), eq(voters.emailCode, emailCode))));
-  if (!known) throw new Problem("This vote is full. The publisher has been told.", "limit");
+  if (!known) throw new Problem(FULL, "limit");
 }
 
 export interface Receipt {
   receipt: string;
   /** The newest mark of the public record at this moment. */
   mark: string | null;
+  /** Chosen or changed just now. */
   categories: number;
+  /** On this voter's ballot in all, from every device. */
+  total: number;
   /** Given to a browser that may come back without a code. */
   key: string | null;
 }
@@ -153,32 +168,53 @@ export async function confirmCode(b: PublicBallot, ticketId: string, typed: stri
   const code = typed.replace(/\D/g, "");
   const row = await withWorkspace(b.ballot.workspaceId, async (tx) => {
     // The attempt is counted before the code is compared, so parallel guesses cannot get around the limit.
-    const [t] = await tx.update(tickets).set({ attempts: sql`${tickets.attempts} + 1` }).where(and(eq(tickets.id, id.parse(ticketId)), eq(tickets.ballotId, b.ballot.id), isNull(tickets.usedAt))).returning();
+    const [t] = await tx.update(tickets).set({ attempts: sql`${tickets.attempts} + 1` }).where(and(eq(tickets.id, id.parse(ticketId)), eq(tickets.ballotId, b.ballot.id))).returning();
     return t ?? null;
   });
+  if (row?.usedAt) throw new Problem("Your choices are already in. They were confirmed with this code or with the button in the mail.", "conflict");
   if (!row || !row.payload || Date.now() - row.sentAt.getTime() > CODE_MINUTES * 60_000) throw new Problem("This code is too old. Ask for a new one.", "conflict");
   if (row.attempts > 5) throw new Problem("Too many wrong codes. Ask for a new one.", "limit");
   if (code.length !== 6 || !sameText(vault.fingerprint(`code:${row.emailCode}:${code}`), row.codeHash)) throw new Problem(row.attempts >= 5 ? "That code is not right. Ask for a new one." : "That code is not right. Look for the newest mail.");
   return redeem(b, row, vault);
 }
-/** The button in the mail does the same as the code. */
-export async function confirmLink(b: PublicBallot, token: string): Promise<Receipt> {
-  const vault = await vaultOf(b.ballot.workspaceId);
+async function ticketByLink(b: PublicBallot, token: string) {
   const [row] = await withWorkspace(b.ballot.workspaceId, (tx) => tx.select().from(tickets).where(and(eq(tickets.linkHash, sha256(token)), eq(tickets.ballotId, b.ballot.id))));
   if (row?.usedAt) throw new Problem("This link was already used. Your vote is in.", "conflict");
   if (!row?.payload || Date.now() - row.sentAt.getTime() > CODE_MINUTES * 60_000) throw new Problem("This link is too old. Go back to the ballot and ask for a new code.", "conflict");
-  return redeem(b, row, vault);
+  return row;
+}
+export interface Waiting {
+  /** Every category with the name that was chosen or typed. */
+  choices: { category: string; name: string }[];
+  /** The words of the newsletter consent, when the box was ticked. */
+  optIn: string | null;
+  /** This mailbox has voted here before, so some of its votes would change. */
+  before: boolean;
+}
+/** What is behind the button in the mail. Somebody else can have typed this address, so the reader sees the choices before saying yes to them. */
+export async function readLink(b: PublicBallot, token: string): Promise<Waiting> {
+  const row = await ticketByLink(b, token);
+  const p = row.payload!;
+  const [known] = await withWorkspace(b.ballot.workspaceId, (tx) => tx.select({ id: voters.id }).from(voters).where(and(eq(voters.ballotId, b.ballot.id), eq(voters.phase, row.phase), eq(voters.emailCode, row.emailCode))));
+  const choices = b.groups.flatMap((g) => g.categories).flatMap((c) => { const name = p.names[c.id] ?? c.nominees.find((n) => n.id === p.picks[c.id])?.name; return name ? [{ category: c.name, name }] : []; });
+  return { choices, optIn: p.optIn, before: Boolean(known) };
+}
+/** The button in the mail does the same as the code. The newsletter box can be cleared there, never ticked. */
+export async function confirmLink(b: PublicBallot, token: string, options: { optIn: boolean }): Promise<Receipt> {
+  const row = await ticketByLink(b, token);
+  return redeem(b, { ...row, payload: { ...row.payload!, optIn: options.optIn ? row.payload!.optIn : null } }, await vaultOf(b.ballot.workspaceId));
 }
 
 async function redeem(b: PublicBallot, t: typeof tickets.$inferSelect, vault: Vault): Promise<Receipt> {
-  const phase = openPhase(b);
+  const phase = openPhase(b.ballot);
   if (t.phase !== phase) throw new Problem("Nominations have closed.", "conflict");
   const p = t.payload!;
   const address = vault.openJson<string>(t.email!, `ticket:${b.ballot.id}`);
+  const { plan } = await planOf(b.ballot.workspaceId);
   const receipt = await withWorkspace(b.ballot.workspaceId, async (tx) => {
     const used = await tx.update(tickets).set({ usedAt: new Date(), payload: null, email: null }).where(and(eq(tickets.id, t.id), isNull(tickets.usedAt))).returning({ id: tickets.id });
     if (!used.length) throw new Problem("This code was already used. Your vote is in.", "conflict");
-    return store(tx, { ...b, phase }, vault, { address, emailCode: t.emailCode }, p, p.shared);
+    return store(tx, { ...b, phase }, vault, { address, emailCode: t.emailCode, stop: plan.stop }, p, p.shared);
   });
   await noteVote(b, phase, receipt.isNew);
   return receipt;
@@ -186,10 +222,11 @@ async function redeem(b: PublicBallot, t: typeof tickets.$inferSelect, vault: Va
 
 /** A browser that is remembered votes without a new code. */
 export async function voteAgain(b: PublicBallot, key: string, input: VoteInput): Promise<Receipt> {
-  const phase = openPhase(b);
+  const phase = openPhase(b.ballot);
   const checked = checkPicks(b, phase, input);
   const from = await origin();
   await limit(`again:net:${from.address}`, 1_200, 3_600);
+  await limit(`again:key:${key}`, 60, 3_600);
   const vault = await vaultOf(b.ballot.workspaceId);
   const receipt = await withWorkspace(b.ballot.workspaceId, async (tx) => {
     const voter = await voterByKey(tx, b.ballot.id, key, phase);
@@ -202,15 +239,23 @@ export async function voteAgain(b: PublicBallot, key: string, input: VoteInput):
 
 const receiptCode = () => { const letters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; const one = () => letters[randomInt(letters.length)]!; const four = () => one() + one() + one() + one(); return `${four()}-${four()}-${four()}`; };
 
-type Who = { address: string; emailCode: string } | { voterId: string };
+type Who = { address: string; emailCode: string; stop: number | null } | { voterId: string };
 async function store(tx: Tx, b: Open, vault: Vault, who: Who, p: Pick<TicketPayload, "picks" | "names" | "optIn" | "trace">, forgetful: boolean): Promise<Receipt & { isNew: boolean }> {
   const { ballot, publication, phase } = b;
+  // Holds the ballot open until this vote is written. When the calendar closes it, it waits for us, or we come too late.
+  if (openPhase(await hold(tx, ballot, "share")) !== phase) throw new Problem("Nominations have closed.", "conflict");
   let voter: { id: string; receipt: string };
   let isNew = false;
   if ("voterId" in who) {
     const [row] = await tx.select({ id: voters.id, receipt: voters.receipt }).from(voters).where(eq(voters.id, who.voterId));
     voter = row!;
   } else {
+    if (phase === "vote" && who.stop !== null) {
+      // The free plan ends at a fixed number. One vote after the other is written, so that the last place is given once.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${ballot.workspaceId}, 4))`);
+      const [known] = await tx.select({ id: voters.id }).from(voters).where(and(eq(voters.ballotId, ballot.id), eq(voters.phase, phase), eq(voters.emailCode, who.emailCode)));
+      if (!known && (await votersThisYear(tx)) >= who.stop) throw new Problem(FULL, "limit");
+    }
     const [row] = await tx
       .insert(voters)
       .values({ workspaceId: ballot.workspaceId, ballotId: ballot.id, phase, email: vault.sealJson(who.address, `voter:${ballot.id}`), emailCode: who.emailCode, receipt: receiptCode(), trace: { ...p.trace, mail: { ...p.trace.mail, box: who.emailCode } }, country: p.trace.net.country, region: p.trace.net.region, optInAt: p.optIn ? new Date() : null, optInText: p.optIn })
@@ -225,16 +270,22 @@ async function store(tx: Tx, b: Open, vault: Vault, who: Who, p: Pick<TicketPayl
     }
   }
   const day = phase === "vote" && ballot.rules.frequency === "daily" ? dayIn(publication.timezone) : ONCE;
+  // Nominations of one ballot are written one after the other, so a name cannot vanish while somebody else is choosing it.
+  if (phase === "nominate") await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${ballot.id}, 5))`);
   const chosen = phase === "vote" ? p.picks : await nominate(tx, ballot, p.names);
+  const before = phase === "nominate" ? (await tx.select({ n: picks.nomineeId }).from(picks).where(eq(picks.voterId, voter.id))).map((x) => x.n) : [];
   const rows = Object.entries(chosen).map(([categoryId, nomineeId]) => ({ workspaceId: ballot.workspaceId, ballotId: ballot.id, voterId: voter.id, categoryId, nomineeId, day }));
   if (rows.length) await tx.insert(picks).values(rows).onConflictDoUpdate({ target: [picks.voterId, picks.categoryId, picks.day], set: { nomineeId: sql`excluded.nominee_id`, createdAt: new Date() } });
+  // A reader who changes a nomination takes the old name along, unless somebody else wants it. One reader can so never leave more than one name in a category.
+  if (before.length) await tx.delete(nominees).where(and(inArray(nominees.id, before), eq(nominees.status, "proposed"), eq(nominees.source, "reader"), sql`not exists (select from picks p where p.nominee_id = ${nominees.id})`, sql`not exists (select from orders o where o.nominee_id = ${nominees.id})`, isNull(nominees.shopId)));
   const mark = await lastMark(tx, ballot.id);
   let key: string | null = null;
   if (!forgetful) {
     key = newToken(24);
     await tx.insert(voterKeys).values({ keyHash: sha256(key), workspaceId: ballot.workspaceId, ballotId: ballot.id, voterId: voter.id });
   }
-  return { receipt: voter.receipt, mark: mark && shortMark(mark.mark), categories: rows.length, key, isNew };
+  const [all] = await tx.select({ n: count() }).from(picks).where(and(eq(picks.voterId, voter.id), eq(picks.day, day)));
+  return { receipt: voter.receipt, mark: mark && shortMark(mark.mark), categories: rows.length, total: all!.n, key, isNew };
 }
 
 /** Typed names become nominees that wait for the staff. A name that is already there is used again. */
@@ -245,6 +296,8 @@ async function nominate(tx: Tx, ballot: Ballot, names: Record<string, string>): 
     const find = async () => (await tx.select({ id: nominees.id }).from(nominees).where(and(eq(nominees.categoryId, categoryId), eq(nominees.nameKey, key), inArray(nominees.status, ["proposed", "approved"]))))[0];
     let hit = await find();
     if (!hit) {
+      const [barred] = await tx.select({ id: nominees.id }).from(nominees).where(and(eq(nominees.categoryId, categoryId), eq(nominees.nameKey, key), eq(nominees.removedBy, "fairest"))).limit(1);
+      if (barred) continue;
       // A name that staff merged into another keeps leading there.
       const [merged] = await tx.select({ id: nominees.mergedInto }).from(nominees).where(and(eq(nominees.categoryId, categoryId), eq(nominees.nameKey, key), eq(nominees.status, "merged"))).limit(1);
       if (merged?.id) hit = { id: merged.id };

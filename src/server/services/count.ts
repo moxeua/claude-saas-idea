@@ -5,18 +5,18 @@ import { ASIDE_REASONS, KEEP_REASONS, type AsideReason, type KeepReason } from "
 import { nameKey } from "@/lib/names";
 import { judge } from "@/integrity/judge";
 import { findRises } from "@/integrity/rises";
-import { readLook } from "@/integrity/second-look";
 import type { Finding, Trace } from "@/integrity/types";
 import { withWorkspace, type Tx } from "../db/client";
-import { advertisers, ballots, categories, nominees, orders, paperVotes, picks, publications, rises, voters } from "../db/schema";
-import { sendMany } from "../email/send";
+import { ballots, categories, nominees, orders, paperVotes, picks, publications, rises, voters } from "../db/schema";
 import { Problem } from "../errors";
 import { track } from "../events";
 import { veiled } from "@/lib/mailbox";
-import { forget, phaseNow, vaultOf, type Ballot } from "./public";
-import { addLine } from "./record";
-import { finalStatus, tally, type CountResult, type Row } from "./result";
-import { listOf, lookLink } from "./voting";
+import { forget, hold, onlyWhile, vaultOf, type Ballot } from "./public";
+import { advertisersAmong } from "./advertisers";
+import { addLine, resultMark } from "./record";
+import { finalStatus, type CountResult } from "./result";
+import { looksFor } from "./looks";
+import { standing } from "./standing";
 import type { Actor } from "./workspaces";
 
 type Loaded = { trace: Trace; days: Map<string, { at: number; picks: Record<string, string> }> };
@@ -63,6 +63,8 @@ export async function judgeBallot(ballot: Ballot, now = new Date()): Promise<{ v
 /** Done once, when voting has closed: a last look at everybody, then the rises that decide a place. */
 export async function closeVoting(ballot: Ballot, now = new Date()): Promise<boolean> {
   if (ballot.closedAt || !ballot.voteUntil || now < ballot.voteUntil) return false;
+  // Waits for votes that were confirmed in the last second and are still being written. Later ones are refused.
+  await withWorkspace(ballot.workspaceId, (tx) => hold(tx, ballot));
   await judgeBallot(ballot, now);
   return withWorkspace(ballot.workspaceId, async (tx) => {
     const [first] = await tx.update(ballots).set({ closedAt: now }).where(and(eq(ballots.id, ballot.id), isNull(ballots.closedAt))).returning({ id: ballots.id });
@@ -80,8 +82,6 @@ export async function closeVoting(ballot: Ballot, now = new Date()): Promise<boo
 }
 
 // ---- Settling: staff decide without seeing who is ahead ----
-
-const onlyWhile = (ballot: Ballot, ok: string[], text: string) => { if (!ok.includes(phaseNow(ballot))) throw new Problem(text, "conflict"); };
 
 export interface VoterRow {
   id: string;
@@ -128,10 +128,10 @@ export async function listVoters(actor: Actor, ballotId: string, filter: { show:
 
 /** Keeps or sets aside voters, with a reason from the list. Undone by deciding again. */
 export async function decide(actor: Actor, ballot: Ballot, ids: string[], decision: "keep" | "aside" | "undo", reason: string): Promise<number> {
-  onlyWhile(ballot, ["vote", "settle"], "The count is finished, so voters cannot be changed any more.");
   if (decision !== "undo" && !Object.hasOwn(decision === "keep" ? KEEP_REASONS : ASIDE_REASONS, reason)) throw new Problem("Choose a reason from the list.");
   const list = z.array(z.uuid()).min(1, "Choose at least one voter.").max(500).parse(ids);
   const n = await withWorkspace(actor.workspaceId, async (tx) => {
+    onlyWhile(await hold(tx, ballot), ["vote", "settle"], "The count is finished, so voters cannot be changed any more.");
     const rows = await tx.update(voters).set(decision === "undo" ? { decision: null, decidedReason: null } : { decision, decidedReason: reason as KeepReason | AsideReason }).where(and(eq(voters.ballotId, ballot.id), eq(voters.phase, "vote"), inArray(voters.id, list))).returning({ id: voters.id });
     if (rows.length) await addLine(tx, ballot, "The publisher", decision === "keep" ? "kept" : decision === "aside" ? "set_aside" : "undone", { voters: rows.length, ...(decision === "undo" ? {} : { reason }) });
     return rows.length;
@@ -150,87 +150,14 @@ export async function decideHeld(actor: Actor, ballot: Ballot, decision: "keep" 
   }
 }
 
-export interface RiseView {
-  id: string;
-  category: string;
-  place: number;
-  from: Date;
-  to: Date;
-  votes: number;
-  usual: number;
-  askedAt: Date | null;
-  outcome: "left" | "aside" | null;
-  look: { asked: number; yes: number; no: number; othersAsked: number; othersYes: number; says: "same" | "fewer" | "too_early" } | null;
-}
-/** The rises, by category and place. The name behind one stays sealed until the count is finished. */
-export async function listRises(actor: Actor, ballotId: string): Promise<RiseView[]> {
-  return withWorkspace(actor.workspaceId, async (tx) => {
-    const rows = await tx.select({ r: rises, category: categories.name }).from(rises).innerJoin(categories, eq(categories.id, rises.categoryId)).where(eq(rises.ballotId, ballotId)).orderBy(rises.place, desc(rises.votes));
-    const out: RiseView[] = [];
-    for (const { r, category } of rows) out.push({ id: r.id, category, place: r.place, from: r.fromAt, to: r.toAt, votes: r.votes, usual: r.usual, askedAt: r.askedAt, outcome: r.outcome, look: r.askedAt ? await lookOf(tx, r) : null });
-    return out;
-  });
-}
-async function lookOf(tx: Tx, r: typeof rises.$inferSelect): Promise<RiseView["look"]> {
-  const sums = async (ids: string[]) => {
-    if (!ids.length) return { asked: 0, yes: 0, no: 0 };
-    const [s] = await tx.select({ asked: sql<number>`count(${voters.lookAskedAt})::int`, yes: sql<number>`count(*) filter (where ${voters.lookAnswer})::int`, no: sql<number>`count(*) filter (where ${voters.lookAnswer} = false)::int` }).from(voters).where(inArray(voters.id, ids));
-    return s!;
-  };
-  const [a, b] = [await sums(r.voterIds), await sums(r.others ?? [])];
-  return { ...a, othersAsked: b.asked, othersYes: b.yes, says: readLook({ asked: a.asked, answered: a.yes, othersAsked: b.asked, othersAnswered: b.yes }) };
-}
-
-/** One mail to the voters behind a rise and to as many others from the same category. Nobody gets a second one. */
-export async function askSecondLook(actor: Actor, ballot: Ballot, riseId: string): Promise<{ asked: number; others: number }> {
-  onlyWhile(ballot, ["settle"], "A second look is possible after voting has closed and before the count is finished.");
-  const vault = await vaultOf(actor.workspaceId);
-  const work = await withWorkspace(actor.workspaceId, async (tx) => {
-    const [r] = await tx.select().from(rises).where(and(eq(rises.id, z.uuid().parse(riseId)), eq(rises.ballotId, ballot.id))).for("update");
-    if (!r) throw new Problem("This rise does not exist.", "not_found");
-    if (r.askedAt) throw new Problem("These voters were already asked.", "conflict");
-    const [p] = await tx.select({ name: publications.name, replyTo: publications.replyTo }).from(publications).where(eq(publications.id, ballot.publicationId));
-    const others = await tx.selectDistinct({ id: voters.id, sort: sql`md5(${voters.id}::text || ${r.id})` }).from(picks).innerJoin(voters, eq(voters.id, picks.voterId)).where(and(eq(picks.categoryId, r.categoryId), ne(picks.nomineeId, r.nomineeId), eq(voters.phase, "vote"), ne(voters.status, "aside"), isNotNull(voters.email), sql`not (${voters.id} = any(${sql.param(`{${r.voterIds.join(",")}}`)}::uuid[]))`)).orderBy(sql`2`).limit(r.voterIds.length);
-    const ids = [...r.voterIds, ...others.map((o) => o.id)];
-    // Somebody who is in two rises is asked once, and the answer counts for both.
-    const fresh = await tx.update(voters).set({ lookAskedAt: new Date() }).where(and(inArray(voters.id, ids), isNull(voters.lookAskedAt), isNotNull(voters.email))).returning({ id: voters.id, email: voters.email });
-    await tx.update(rises).set({ askedAt: new Date(), others: others.map((o) => o.id) }).where(eq(rises.id, r.id));
-    await addLine(tx, ballot, "The publisher", "looked", { asked: r.voterIds.length, others: others.length });
-    return { fresh, paper: p!, asked: r.voterIds.length, others: others.length };
-  });
-  // Invented voters answer at once, honest ones far more often than bought mailboxes. Both rates are guesses, and the page says so.
-  if (ballot.practiceOf) await withWorkspace(actor.workspaceId, (tx) => tx.update(voters).set({ lookAnsweredAt: new Date(), lookAnswer: true }).where(and(inArray(voters.id, work.fresh.map((v) => v.id)), sql`('x' || substr(md5(${voters.id}::text), 1, 6))::bit(24)::int % 100 < case when ${voters.invented} in ('tablet', 'farm', 'patient') then 5 else 40 end`)));
-  else await sendMany("look", work.fresh.map((v) => ({ to: vault.openJson<string>(v.email!, `voter:${ballot.id}`), data: { title: ballot.title, paper: work.paper.name, link: lookLink(v.id) }, options: { workspaceId: ballot.workspaceId, sender: work.paper.name, replyTo: work.paper.replyTo ?? undefined, dedupeKey: `look:${v.id}` } })));
-  await track("second_look", actor, { asked: work.asked });
-  return { asked: work.asked, others: work.others };
-}
-
-/** What to do with a rise: leave it, or set aside those in it who did not say "yes, that was me". */
-export async function settleRise(actor: Actor, ballot: Ballot, riseId: string, outcome: "left" | "aside"): Promise<number> {
-  onlyWhile(ballot, ["settle"], "The count is finished, so this cannot be changed any more.");
-  return withWorkspace(actor.workspaceId, async (tx) => {
-    const [r] = await tx.select().from(rises).where(and(eq(rises.id, z.uuid().parse(riseId)), eq(rises.ballotId, ballot.id))).for("update");
-    if (!r) throw new Problem("This rise does not exist.", "not_found");
-    if (r.outcome) throw new Problem("This rise was already decided.", "conflict");
-    if (outcome === "aside" && !r.askedAt) throw new Problem("Ask for a second look first. A rise alone is no proof.", "conflict");
-    let n = 0;
-    if (outcome === "aside") {
-      const rows = await tx.update(voters).set({ decision: "aside", decidedReason: "no_answer" }).where(and(inArray(voters.id, r.voterIds), isNull(voters.decision), ne(voters.status, "aside"), or(isNull(voters.lookAnswer), eq(voters.lookAnswer, false)))).returning({ id: voters.id });
-      n = rows.length;
-    }
-    await tx.update(rises).set({ outcome }).where(eq(rises.id, r.id));
-    await addLine(tx, ballot, "The publisher", outcome === "left" ? "rise_left" : "rise_aside", outcome === "left" ? {} : { voters: n, reason: "no_answer" });
-    return n;
-  });
-}
-
 // ---- Paper votes and the advertiser list ----
 
 export async function savePaper(actor: Actor, ballot: Ballot, input: Record<string, number>): Promise<void> {
-  onlyWhile(ballot, ["vote", "settle"], phaseNow(ballot) === "counted" || phaseNow(ballot) === "winners" ? "The count is finished, so paper votes cannot be changed any more." : "Paper votes can be typed in once voting is open.");
   if (ballot.rules.paper === "none") throw new Problem("The rules of this ballot do not allow paper votes.", "conflict");
   const list = Object.entries(z.record(z.uuid(), z.number().int("Use whole numbers.").min(0, "Use 0 or more.").max(1_000_000)).parse(input));
   await withWorkspace(actor.workspaceId, async (tx) => {
+    const now = await hold(tx, ballot);
+    onlyWhile(now, ["vote", "settle"], now.finishedAt ? "The count is finished, so paper votes cannot be changed any more." : "Paper votes can be typed in once voting is open.");
     const own = new Map((await tx.select({ id: nominees.id, category: nominees.categoryId, name: categories.name }).from(nominees).innerJoin(categories, eq(categories.id, nominees.categoryId)).where(and(eq(nominees.ballotId, ballot.id), eq(nominees.status, "approved"), inArray(nominees.id, list.map(([x]) => x).concat("00000000-0000-0000-0000-000000000000"))))).map((n) => [n.id, n]));
     const old = new Map((await tx.select().from(paperVotes).where(eq(paperVotes.ballotId, ballot.id))).map((p) => [p.nomineeId, p.votes]));
     const touched = new Map<string, number>();
@@ -245,30 +172,7 @@ export async function savePaper(actor: Actor, ballot: Ballot, input: Record<stri
   });
 }
 
-/** The businesses that advertised in the past year. Only numbers made from it are ever shown. Locks when voting opens. */
-export async function saveAdvertisers(actor: Actor, ballot: Ballot, text: string): Promise<number> {
-  onlyWhile(ballot, ["draft", "soon", "nominate", "tidy"], "The list is locked since voting opened.");
-  const names = [...new Map(text.split(/[\n\r\t;]+/).map((x) => x.trim().slice(0, 120)).filter((x) => nameKey(x).length > 1).map((x) => [nameKey(x), x])).values()];
-  if (names.length > 5_000) throw new Problem("Keep the list under 5,000 names.");
-  await withWorkspace(actor.workspaceId, async (tx) => {
-    if (!names.length) await tx.delete(advertisers).where(eq(advertisers.ballotId, ballot.id));
-    else await tx.insert(advertisers).values({ ballotId: ballot.id, workspaceId: actor.workspaceId, names: actor.vault.sealJson(names, `advertisers:${ballot.id}`), entries: names.length }).onConflictDoUpdate({ target: advertisers.ballotId, set: { names: actor.vault.sealJson(names, `advertisers:${ballot.id}`), entries: names.length, updatedAt: new Date() } });
-    if (ballot.publishedAt) await addLine(tx, ballot, "The publisher", "advertisers", { names: names.length });
-  });
-  return names.length;
-}
-
 // ---- Finishing ----
-
-/** Totals per name and verdict. Only called to finish a count, or for numbers that say nothing about who is ahead. */
-async function rowsOf(tx: Tx, ballotId: string): Promise<Row[]> {
-  const result = await tx.execute(sql`
-    select n.category_id as category, n.id as nominee, n.name, n.status = 'removed' as removed, coalesce(v.status, 'counted') as status, v.decision, count(v.id)::int as votes
-    from nominees n left join picks p on p.nominee_id = n.id left join voters v on v.id = p.voter_id and v.phase = 'vote'
-    where n.ballot_id = ${ballotId} and (n.status = 'approved' or (n.status = 'removed' and n.removed_after_opening))
-    group by n.id, v.status, v.decision`);
-  return listOf<Row>(result);
-}
 
 export interface Progress {
   voters: { counted: number; held: number; aside: number; kept: number; setAside: number };
@@ -290,18 +194,30 @@ export async function progress(workspaceId: string, ballotId: string, phase: "no
   });
 }
 
+/** Everybody who bought something on a ballot, by the key of the name. */
+async function buyersOf(tx: Tx, ballotId: string): Promise<Set<string>> {
+  const paid = await tx.select({ key: nominees.nameKey, sponsor: orders.sponsorName }).from(orders).leftJoin(nominees, eq(nominees.id, orders.nomineeId)).where(and(eq(orders.ballotId, ballotId), eq(orders.status, "paid"), ne(orders.kind, "winner")));
+  return new Set(paid.flatMap((p) => [p.key, p.sponsor ? nameKey(p.sponsor) : null]).filter((k) => k !== null));
+}
+const firstsOf = (result: Pick<CountResult, "categories">) => new Set(result.categories.flatMap((c) => c.winners.filter((w) => w.place === 1).map((w) => nameKey(w.name))));
+/** An order placed while people voted can be paid after the count. The number of winners who bought something follows, and the caller records it. */
+export async function recountBought(tx: Tx, ballot: Ballot): Promise<CountResult | null> {
+  if (!ballot.result) return null;
+  const buyers = await buyersOf(tx, ballot.id);
+  const result = { ...ballot.result, money: { ...ballot.result.money, bought: [...firstsOf(ballot.result)].filter((k) => buyers.has(k)).length } };
+  await tx.update(ballots).set({ result }).where(eq(ballots.id, ballot.id));
+  return result;
+}
+
 /** The last button. From here on nothing about voters, names or numbers can change, and only now staff see the standings. */
 export async function finishCount(actor: Pick<Actor, "workspaceId" | "userId" | "name">, ballot: Ballot, by: "The publisher" | "The calendar" = "The publisher"): Promise<CountResult> {
-  onlyWhile(ballot, ["settle"], ballot.finishedAt ? "The count is already finished." : "The count can be finished once voting has closed.");
-  if (!ballot.closedAt) throw new Problem("The last checks are still running. Try again in a minute.", "conflict");
   const vault = await vaultOf(actor.workspaceId);
   const result = await withWorkspace(actor.workspaceId, async (tx) => {
-    const [mine] = await tx.update(ballots).set({ finishedAt: new Date() }).where(and(eq(ballots.id, ballot.id), isNull(ballots.finishedAt))).returning({ id: ballots.id });
-    if (!mine) throw new Problem("The count is already finished.", "conflict");
-    const order = (await tx.select({ id: categories.id }).from(categories).where(eq(categories.ballotId, ballot.id)).orderBy(categories.position)).map((c) => c.id);
-    const paper = new Map((await tx.select().from(paperVotes).where(eq(paperVotes.ballotId, ballot.id))).map((p) => [p.nomineeId, p.votes]));
-    const rows = await rowsOf(tx, ballot.id);
-    const t = tally(rows, paper, order, { places: ballot.rules.places, paperCounts: ballot.rules.paper === "counted" });
+    const now = await hold(tx, ballot);
+    onlyWhile(now, ["settle"], now.finishedAt ? "The count is already finished." : "The count can be finished once voting has closed.");
+    if (!now.closedAt) throw new Problem("The last checks are still running. Try again in a minute.", "conflict");
+    await tx.update(ballots).set({ finishedAt: new Date() }).where(eq(ballots.id, ballot.id));
+    const { rows, paper, tally: t } = await standing(tx, now);
     const names = new Map(rows.map((r) => [r.nominee, r.name]));
 
     const people = await tx.select({ status: voters.status, decision: voters.decision, reason: sql<string | null>`(select f ->> 'reason' from jsonb_array_elements(${voters.reasons}) f order by (f ->> 'points')::int desc limit 1)`, n: count() }).from(voters).where(and(eq(voters.ballotId, ballot.id), eq(voters.phase, "vote"))).groupBy(sql`1, 2, 3`);
@@ -319,30 +235,29 @@ export async function finishCount(actor: Pick<Actor, "workspaceId" | "userId" | 
       reasons[key][final === "check" ? "held" : "aside"] += p.n;
     }
 
-    const found = await tx.select({ askedAt: rises.askedAt, outcome: rises.outcome }).from(rises).where(eq(rises.ballotId, ballot.id));
+    const winnersOf = t.categories.map((c) => ({ ...c, winners: c.winners.map((w) => ({ ...w, name: names.get(w.nomineeId)! })) }));
     // Money. A business that wins in three categories is one winner here.
-    const firsts = t.categories.flatMap((c) => c.winners.filter((w) => w.place === 1).map((w) => ({ id: w.nomineeId, category: c.id, key: nameKey(names.get(w.nomineeId)!) })));
-    const paid = await tx.select({ nomineeId: orders.nomineeId, key: nominees.nameKey, sponsor: orders.sponsorName }).from(orders).leftJoin(nominees, eq(nominees.id, orders.nomineeId)).where(and(eq(orders.ballotId, ballot.id), eq(orders.status, "paid")));
-    const buyers = new Set(paid.flatMap((p) => [p.key, p.sponsor ? nameKey(p.sponsor) : null]).filter((k) => k !== null));
-    const [list] = await tx.select().from(advertisers).where(eq(advertisers.ballotId, ballot.id));
-    const listed = list?.names ? new Set(vault.openJson<string[]>(list.names, `advertisers:${ballot.id}`).map(nameKey)) : null;
-    const winners = [...new Set(firsts.map((f) => f.key))];
+    const winners = [...firstsOf({ categories: winnersOf })];
+    const firsts = winnersOf.flatMap((c) => c.winners.filter((w) => w.place === 1).map((w) => w.name));
+    const buyers = await buyersOf(tx, ballot.id);
     const paperTotal = [...paper.values()].reduce((s, x) => s + x, 0);
 
-    const summary = { voters: sums, votes: t.votes, staff, rises: found.length, paper: paperTotal };
-    const line = await addLine(tx, ballot, by, "finished", { counted: sums.counted, held: sums.held, aside: sums.aside, votes: t.votes.counted, paper: paperTotal });
     const full: CountResult = {
-      ...summary,
+      voters: sums,
+      votes: t.votes,
+      staff,
       reasons,
       heldCategories: t.heldCategories,
-      rises: { deciding: found.length, looked: found.filter((r) => r.askedAt).length, aside: found.filter((r) => r.outcome === "aside").length },
+      ...(await looksFor(tx, ballot.id, t.categories)),
       paper: { votes: paperTotal, places: t.paperPlaces },
-      categories: t.categories.map((c) => ({ ...c, winners: c.winners.map((w) => ({ ...w, name: names.get(w.nomineeId)! })) })),
-      money: { winners: winners.length, bought: winners.filter((k) => buyers.has(k)).length, advertisers: listed ? winners.filter((k) => listed.has(k)).length : null, listed: list?.entries ?? null, people: firsts.length },
-      seal: line.mark,
+      categories: winnersOf,
+      money: { winners: winners.length, bought: winners.filter((k) => buyers.has(k)).length, ...(await advertisersAmong(tx, vault, ballot.id, firsts)), people: firsts.length },
+      seal: "",
     };
-    await tx.update(ballots).set({ result: full }).where(eq(ballots.id, ballot.id));
-    return full;
+    const line = await addLine(tx, ballot, by, "finished", { counted: sums.counted, held: sums.held, aside: sums.aside, votes: t.votes.counted, paper: paperTotal, result: resultMark(full) });
+    const sealed = { ...full, seal: line.mark };
+    await tx.update(ballots).set({ result: sealed }).where(eq(ballots.id, ballot.id));
+    return sealed;
   });
   forget(ballot.id);
   if (!ballot.practiceOf) await track("count_finished", actor, { voters: result.voters.counted });

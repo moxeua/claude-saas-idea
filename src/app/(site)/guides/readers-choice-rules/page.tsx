@@ -6,7 +6,7 @@ export const metadata = guideMeta("readers-choice-rules");
 
 export default function Page() {
   return (
-    <GuidePage slug="readers-choice-rules" lead="Good rules are short, and they were there before the quarrel. These nine questions cover nearly everything readers and shops complain about." next={{ title: "Answer them once, get the text", text: "The rules writer asks these questions and writes the rules in plain words. Copy them, or print them.", href: "/tools/rules", label: "Write the rules" }}>
+    <GuidePage slug="readers-choice-rules" lead="Good rules are short, and they were there before the quarrel. These nine questions cover nearly everything readers and businesses complain about." next={{ title: "Answer them once, get the text", text: "The rules writer asks these questions and writes the rules in plain words. Copy them, or print them.", href: "/tools/rules", label: "Write the rules" }}>
       <h2>1. Who runs it, and who answers?</h2>
       <p>A name and an address where complaints go. Not a form without a person behind it.</p>
 
@@ -25,8 +25,8 @@ export default function Page() {
       <h2>6. Which votes do not count?</h2>
       <p>Name them: votes by a program, bought votes, throwaway addresses, one person under several names. Say who decides. And say that you will publish how many there were, because then you will have to.</p>
 
-      <h2>7. What are shops allowed to do?</h2>
-      <p><i>“Asking customers, friends and neighbors to vote is welcome. Voting for them is not.”</i> Add that discounts and gifts for a vote are out. Many shops do not know that this is a problem until somebody posts a photo of the sign.</p>
+      <h2>7. What are businesses allowed to do?</h2>
+      <p><i>“Asking customers, friends and neighbors to vote is welcome. Voting for them is not.”</i> Add that discounts and gifts for a vote are out. Many businesses do not know that this is a problem until somebody posts a photo of the sign.</p>
 
       <h2>8. What can money buy?</h2>
       <p>List everything you sell around the vote, and what it does not do. A larger entry is seen better. It adds no votes and does not change the order. If you mark paid entries, say how the mark looks.</p>

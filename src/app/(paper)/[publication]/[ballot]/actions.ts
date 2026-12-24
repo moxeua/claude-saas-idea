@@ -38,8 +38,8 @@ async function keep(where: [string, string], receipt: Receipt, embedded: boolean
 export async function confirmCodeAction(where: [string, string], ticket: string, code: string, embedded: boolean): Promise<Result<Shown>> {
   return attempt(async () => keep(where, await confirmCode(await live(where), z.uuid().parse(ticket), String(code).slice(0, 20)), embedded === true)) as Promise<Result<Shown>>;
 }
-export async function confirmLinkAction(where: [string, string], token: string): Promise<Result<Shown>> {
-  return attempt(async () => keep(where, await confirmLink(await live(where), String(token).slice(0, 80)), false)) as Promise<Result<Shown>>;
+export async function confirmLinkAction(where: [string, string], token: string, optIn: boolean): Promise<Result<Shown>> {
+  return attempt(async () => keep(where, await confirmLink(await live(where), String(token).slice(0, 80), { optIn: optIn === true }), false)) as Promise<Result<Shown>>;
 }
 export async function voteAgainAction(where: [string, string], input: unknown): Promise<Result<Shown>> {
   return attempt(async () => {

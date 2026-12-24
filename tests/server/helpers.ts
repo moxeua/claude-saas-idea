@@ -4,17 +4,30 @@ import { DEFAULT_RULES, type Rules } from "@/lib/ballot";
 import { toLocal } from "@/lib/dates";
 import { Vault } from "@/server/crypto";
 import { database } from "@/server/db/client";
-import { ballots, emails, users, workspaces } from "@/server/db/schema";
+import { ballots, emails, nominees, picks, users, voters, workspaces } from "@/server/db/schema";
 import { mailSettled } from "@/server/email/send";
+import { resetEnvForTests } from "@/server/env";
 import { signUp } from "@/server/services/accounts";
 import { advance, createBallot, createPublication, getBallot, publishBallot, readTree, saveSetup } from "@/server/services/ballots";
-import { forget, loadPublic, type PublicBallot } from "@/server/services/public";
+import { forget, loadPublic, vaultOf, type PublicBallot } from "@/server/services/public";
 import { confirmCode, requestCode, type Visit } from "@/server/services/voting";
 import type { Actor } from "@/server/services/workspaces";
 import { jar } from "./request";
 
 export { request } from "./request";
 
+/** Settings with which plans are on sale. Gives back a function that takes them out again. */
+export const PADDLE_SECRET = "pdl_ntfset_test";
+export function connectBilling(): () => void {
+  const all: Record<string, string> = { PADDLE_API_KEY: "test-key", PADDLE_CLIENT_TOKEN: "test_token", PADDLE_WEBHOOK_SECRET: PADDLE_SECRET };
+  for (const p of ["TOWN", "CITY", "COUNTY"]) for (const i of ["MONTH", "YEAR"]) all[`PADDLE_PRICE_${p}_${i}`] = `pri_${p}_${i}`.toLowerCase();
+  Object.assign(process.env, all);
+  resetEnvForTests();
+  return () => {
+    for (const k of Object.keys(all)) delete process.env[k];
+    resetEnvForTests();
+  };
+}
 export const PASSWORD = "correct horse battery";
 export const DAY = 86_400_000;
 export const HOUR = 3_600_000;
@@ -61,6 +74,17 @@ export async function close(actor: Actor, id: string) {
   const { ballot, publication } = await getBallot(actor.workspaceId, id);
   await advance(ballot, publication);
   return (await getBallot(actor.workspaceId, id)).ballot;
+}
+
+/** Puts voters straight into the ballot, for counts that would take too long by mail. */
+export async function crowd(id: string, nomineeId: string, n: number, status: "counted" | "check" | "aside" = "counted", /** With mail addresses, for tests that write to them. */ mails = false) {
+  const db = await database();
+  const [pick] = await db.select({ categoryId: nominees.categoryId, workspaceId: nominees.workspaceId }).from(nominees).where(eq(nominees.id, nomineeId));
+  const { categoryId, workspaceId } = pick!;
+  const vault = mails ? await vaultOf(workspaceId) : null;
+  const rows = await db.insert(voters).values(Array.from({ length: n }, () => ({ workspaceId, ballotId: id, phase: "vote" as const, emailCode: randomUUID(), email: vault?.sealJson(`crowd-${randomUUID()}@example.com`, `voter:${id}`), receipt: randomUUID(), status, reasons: status === "counted" ? [] : [{ reason: "same_device" as const, points: 60 }] }))).returning({ id: voters.id });
+  await db.insert(picks).values(rows.map((v) => ({ workspaceId, ballotId: id, voterId: v.id, categoryId, nomineeId, day: "2027-01-01" })));
+  return rows.map((r) => r.id);
 }
 
 let device = 0;

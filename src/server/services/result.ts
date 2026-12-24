@@ -20,10 +20,27 @@ export interface CountResult {
   staff: { kept: number; aside: number; places: number };
   /** Categories where the held votes could have changed a place. */
   heldCategories: number;
-  rises: { deciding: number; looked: number; aside: number };
+  rises: {
+    deciding: number;
+    looked: number;
+    aside: number;
+    /** One entry per second look: how many of each side said "yes, that was me", and whether the rest were set aside. */
+    looks: { asked: number; yes: number; othersAsked: number; othersYes: number; aside: boolean }[];
+  };
+  /** First places whose voters were asked whether they had voted. `places` is how many first places there are. */
+  firsts: {
+    places: number;
+    asked: number;
+    same: number;
+    fewer: number;
+    unclear: number;
+    /** Names that came first and lost the votes nobody confirmed. */
+    aside: number;
+    voters: { asked: number; yes: number; othersAsked: number; othersYes: number };
+  };
   paper: { votes: number; places: number };
   categories: { id: string; votes: number; removed: number; winners: Place[] }[];
-  money: { winners: number; bought: number; advertisers: number | null; listed: number | null; people: number };
+  money: { winners: number; bought: number; advertisers: number | null; /** First places that look like an advertiser, where the publisher did not say whether they are. */ near: number; listed: number | null; people: number };
   seal: string;
 }
 

@@ -123,8 +123,8 @@ async function deliver(rows: Row[]): Promise<number | null> {
   }
   if (res.ok) {
     const ids = ((JSON.parse(text) as { data?: { id: string }[] }).data ?? []).map((d) => d.id);
-    // The text can hold codes and sign-in links, so it is not kept once it is sent.
-    await db.execute(sql`update emails set status = 'sent', sent_at = now(), html = '', body = '', error = null, provider_id = x.pid from (values ${sql.join(rows.map((r, i) => sql`(${r.id}::uuid, ${ids[i] ?? null}::text)`), sql`, `)}) as x(id, pid) where emails.id = x.id`);
+    // The text can hold codes and sign-in links, so it is not kept once it is sent. Of a voter's mail nothing is left that names them.
+    await db.execute(sql`update emails set status = 'sent', sent_at = now(), html = '', body = '', recipient = case when template in ('code', 'look') then '' else recipient end, subject = case when template in ('code', 'look') then '' else subject end, error = null, provider_id = x.pid from (values ${sql.join(rows.map((r, i) => sql`(${r.id}::uuid, ${ids[i] ?? null}::text)`), sql`, `)}) as x(id, pid) where emails.id = x.id`);
     return 0;
   }
   const error = `${res.status} ${text.slice(0, 200)}`;

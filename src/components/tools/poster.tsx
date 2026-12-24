@@ -15,7 +15,7 @@ export function PosterMaker() {
   return (
     <div className="grid items-start gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <form className="grid gap-5 no-print" onSubmit={(e) => { e.preventDefault(); seen("tool_used", { tool: "poster" }); window.print(); }}>
-        {field("name", "Your shop", "Quill Coffee", 50)}
+        {field("name", "Your business", "Quill Coffee", 50)}
         {field("category", "The category", "Best Coffee Shop", 60)}
         {field("address", "Link to the ballot", "yourpaper.com/best-of", 400, v.address && !url ? "This is not a web address yet." : "The code on the poster opens it.")}
         {field("ballot", "Name of the vote", "Best of Wren County 2027", 60)}
@@ -30,7 +30,7 @@ export function PosterMaker() {
         {(!v.name.trim() || !url) && <p className="text-sm text-muted">The poster needs your name and the link.</p>}
       </form>
       <div style={ownStyle(v.colour)} className="lg:sticky lg:top-6">
-        <Poster url={url ?? "https://example.com"} name={v.name || "Your shop"} category={v.category || "The category"} ballot={v.ballot || "Name of the vote"} paper={v.paper || "the local paper"} head={v.head || "Vote for us"} foot={v.closes ? `Voting closes on ${v.closes}` : "Scan the code to vote"} />
+        <Poster url={url ?? "https://example.com"} name={v.name || "Your business"} category={v.category || "The category"} ballot={v.ballot || "Name of the vote"} paper={v.paper || "the local paper"} head={v.head || "Vote for us"} foot={v.closes ? `Voting closes on ${v.closes}` : "Scan the code to vote"} />
       </div>
     </div>
   );

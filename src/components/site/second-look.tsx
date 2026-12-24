@@ -1,8 +1,8 @@
 import { num } from "@/lib/words";
-import { sample } from "@/site/sample";
+import { badYear } from "@/site/sample";
 import { cx } from "../ui";
 
-const rise = sample.rises.find((r) => r.outcome === "aside")!;
+const rise = badYear.rises.find((r) => r.outcome === "aside")!;
 
 /** The rise of the sample that turned out to be bought, as the publisher sees it. */
 export function SecondLook() {
@@ -14,7 +14,7 @@ export function SecondLook() {
     <figure className="sheet p-5 sm:p-6">
       <figcaption>
         <p className="font-head text-lg font-extrabold">{rise.category}: a sudden rise</p>
-        <p className="mt-1 text-sm text-muted">{num(rise.votes)} votes for one name where {num(rise.usual)} were usual. It decides the first place.</p>
+        <p className="mt-1 text-sm text-muted">{num(rise.votes)} votes for one name where {num(rise.usual)} {rise.usual === 1 ? "was" : "were"} usual. It decides the first place.</p>
       </figcaption>
       <p className="mt-5 mb-3 font-semibold">&ldquo;Yes, I voted&rdquo;</p>
       <dl className="grid gap-4">
@@ -25,7 +25,7 @@ export function SecondLook() {
           </div>
         ))}
       </dl>
-      <p className="mt-5 border-t border-line pt-4 text-sm">Far fewer answered than elsewhere, so the editor of our invented paper set the silent ones aside. A shop that had only asked its customers would have kept its votes.</p>
+      <p className="mt-5 border-t border-line pt-4 text-sm">Far fewer answered than elsewhere, so the editor of our invented paper set the silent ones aside. A business that had only asked its customers would have kept its votes.</p>
     </figure>
   );
 }

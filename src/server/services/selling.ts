@@ -15,9 +15,10 @@ import { track } from "../events";
 import { limit } from "../limits";
 import { readMailbox } from "@/lib/mailbox";
 import { isThrowaway, origin } from "../network";
-import { saveImage } from "./images";
-import { forget, vaultOf, type Ballot, type Publication, type PublicBallot } from "./public";
-import { addLine } from "./record";
+import { dropImage, saveImage } from "./images";
+import { recountBought } from "./count";
+import { forget, hold, vaultOf, type Ballot, type Publication, type PublicBallot } from "./public";
+import { addLine, resultMark } from "./record";
 import { planOf } from "./usage";
 import type { Actor } from "./workspaces";
 
@@ -26,9 +27,12 @@ export const OFFER_KINDS: Record<OfferKind, { name: string; does: string }> = {
   entry: { name: "Bigger entry", does: "A picture, a text and a link next to the name, in one category" },
   category: { name: "Category sponsor", does: "“Presented by” with a logo above one category" },
   ballot: { name: "Ballot sponsor", does: "A logo and a link at the top of the whole ballot" },
+  winner: { name: "Winner package", does: "Something for the places you announce, like an ad in the winners’ issue. Goes on sale by itself when the winners are public" },
 };
 const id = z.uuid();
 const early: Phase[] = ["draft", "soon", "nominate", "tidy", "vote"];
+/** A winner package is sold after the count, everything else before voting closes. */
+export const onSaleIn = (kind: OfferKind, phase: Phase) => (kind === "winner" ? phase === "winners" : early.includes(phase));
 
 async function mustSell(workspaceId: string): Promise<void> {
   const { plan } = await planOf(workspaceId);
@@ -38,7 +42,7 @@ async function mustSell(workspaceId: string): Promise<void> {
 // ---- Offers ----
 
 const offerSchema = z.object({
-  kind: z.enum(["entry", "category", "ballot"]),
+  kind: z.enum(["entry", "category", "ballot", "winner"]),
   name: z.string().trim().min(2, "Give the offer a name.").max(60),
   about: z.string().trim().max(300, "Keep the text under 300 characters."),
   price: z.number().min(0, "The price cannot be below zero.").max(100_000, "The price is too high."),
@@ -114,7 +118,7 @@ export interface ShopPage {
   publication: Publication;
   phase: Phase;
   entries: { id: string; name: string; category: string; categoryId: string; about: string; link: string | null; imageId: string | null; paid: boolean; status: string; views: number; clicks: number; place: number | null }[];
-  orders: { id: string; what: string; kind: OfferKind; status: OrderStatus; priceCents: number; currency: string; reservedUntil: Date; category: string | null; sponsorName: string; sponsorLink: string | null; imageId: string | null; pay: string | null }[];
+  orders: { id: string; offerId: string; nomineeId: string | null; what: string; kind: OfferKind; status: OrderStatus; priceCents: number; currency: string; reservedUntil: Date; category: string | null; sponsorName: string; sponsorLink: string | null; imageId: string | null; pay: string | null }[];
 }
 /** The private page of a shop. The address is the key, so it is looked up by its one-way code. */
 export async function shopByToken(token: string): Promise<ShopPage | null> {
@@ -133,7 +137,7 @@ export async function shopByToken(token: string): Promise<ShopPage | null> {
       ...found,
       phase: phaseOf(found.ballot),
       entries: own.map(({ n, category }) => ({ id: n.id, name: n.name, category, categoryId: n.categoryId, about: n.about, link: n.link, imageId: n.imageId, status: n.status, paid: paid.has(n.id), views: seen.find((s) => s.id === n.id && s.kind === "nominee_viewed")?.n ?? 0, clicks: seen.find((s) => s.id === n.id && s.kind === "link_clicked")?.n ?? 0, place: won.get(n.id) ?? null })),
-      orders: bought.map(({ o, offer, category }) => ({ id: o.id, what: category ? `${offer.name}, ${category}` : offer.name, kind: o.kind, status: o.status === "reserved" && o.reservedUntil <= now ? "cancelled" : o.status, priceCents: o.priceCents, currency: o.currency, reservedUntil: o.reservedUntil, category, sponsorName: o.sponsorName, sponsorLink: o.sponsorLink, imageId: o.imageId, pay: o.status === "reserved" && o.reservedUntil > now ? payLink(offer.paymentLink, o.id, found.shop.email) : null })),
+      orders: bought.map(({ o, offer, category }) => ({ id: o.id, offerId: o.offerId, nomineeId: o.nomineeId, what: category ? `${offer.name}, ${category}` : offer.name, kind: o.kind, status: o.status === "reserved" && o.reservedUntil <= now ? "cancelled" : o.status, priceCents: o.priceCents, currency: o.currency, reservedUntil: o.reservedUntil, category, sponsorName: o.sponsorName, sponsorLink: o.sponsorLink, imageId: o.imageId, pay: o.status === "reserved" && o.reservedUntil > now ? payLink(offer.paymentLink, o.id, found.shop.email) : null })),
     };
   });
 }
@@ -186,14 +190,14 @@ export async function acceptShop(actor: Actor, shopId: string, yes: boolean): Pr
   const out = await withWorkspace(actor.workspaceId, async (tx) => {
     const [row] = await tx.select({ s: shops, b: ballots, p: publications }).from(shops).innerJoin(ballots, eq(ballots.id, shops.ballotId)).innerJoin(publications, eq(publications.id, ballots.publicationId)).where(eq(shops.id, id.parse(shopId))).for("update", { of: shops });
     if (!row) throw new Problem("This claim does not exist.", "not_found");
-    if (!row.s.confirmedAt) throw new Problem("The shop has not confirmed its address yet.", "conflict");
+    if (!row.s.confirmedAt) throw new Problem("The business has not confirmed its address yet.", "conflict");
     if (!yes) {
       await tx.update(shops).set({ refusedAt: new Date(), acceptedAt: null }).where(eq(shops.id, row.s.id));
       await tx.update(nominees).set({ shopId: null }).where(eq(nominees.shopId, row.s.id));
       return null;
     }
     const tied = await tx.update(nominees).set({ shopId: row.s.id }).where(and(eq(nominees.ballotId, row.b.id), eq(nominees.nameKey, nameKey(row.s.name)), isNull(nominees.shopId), eq(nominees.status, "approved"))).returning({ id: nominees.id });
-    if (!tied.length && !row.s.acceptedAt) throw new Problem("Another shop was already accepted for this name.", "conflict");
+    if (!tied.length && !row.s.acceptedAt) throw new Problem("Another business was already accepted for this name.", "conflict");
     await tx.update(shops).set({ acceptedAt: new Date(), refusedAt: null }).where(eq(shops.id, row.s.id));
     return row;
   });
@@ -210,15 +214,23 @@ export async function saveEntry(token: string, nomineeId: string, input: { about
   if (!page.shop.acceptedAt || !page.entries.some((e) => e.id === nomineeId)) throw new Problem("Your page has to be accepted first.", "forbidden");
   const values = { about: z.string().trim().max(280, "Keep the text under 280 characters.").parse(input.about), link: link.parse(input.link) };
   const imageId = await saveImage(page.shop.workspaceId, picture);
-  await withWorkspace(page.shop.workspaceId, (tx) => tx.update(nominees).set({ ...values, ...(imageId ? { imageId } : {}) }).where(eq(nominees.id, nomineeId)));
+  const old = page.entries.find((e) => e.id === nomineeId)!.imageId;
+  await withWorkspace(page.shop.workspaceId, async (tx) => {
+    await tx.update(nominees).set({ ...values, ...(imageId ? { imageId } : {}) }).where(eq(nominees.id, nomineeId));
+    if (imageId) await dropImage(tx, old);
+  });
   forget(page.ballot.id);
 }
 export async function saveSponsor(token: string, orderId: string, input: { name: string; link: string }, picture: unknown): Promise<void> {
   const page = await mustOwn(token);
-  if (!page.orders.some((o) => o.id === orderId && o.kind !== "entry")) throw new Problem("This order does not exist.", "not_found");
+  if (!page.orders.some((o) => o.id === orderId && (o.kind === "category" || o.kind === "ballot"))) throw new Problem("This order does not exist.", "not_found");
   const values = { sponsorName: z.string().trim().min(2, "Enter the name to show.").max(60).parse(input.name), sponsorLink: link.parse(input.link) };
   const imageId = await saveImage(page.shop.workspaceId, picture);
-  await withWorkspace(page.shop.workspaceId, (tx) => tx.update(orders).set({ ...values, ...(imageId ? { imageId } : {}) }).where(eq(orders.id, orderId)));
+  const old = page.orders.find((o) => o.id === orderId)!.imageId;
+  await withWorkspace(page.shop.workspaceId, async (tx) => {
+    await tx.update(orders).set({ ...values, ...(imageId ? { imageId } : {}) }).where(eq(orders.id, orderId));
+    if (imageId) await dropImage(tx, old);
+  });
   forget(page.ballot.id);
 }
 
@@ -237,7 +249,6 @@ export async function placeOrder(token: string, input: { offerId: string; nomine
   const page = await mustOwn(token);
   const { shop, ballot, publication } = page;
   if (!shop.acceptedAt) throw new Problem(`${publication.name} has to accept your page first.`, "forbidden");
-  if (!early.includes(page.phase)) throw new Problem("Voting has closed, so nothing can be bought on this ballot any more.", "conflict");
   await mustSell(shop.workspaceId);
   const now = new Date();
   const until = new Date(now.getTime() + HOLD_HOURS * 3_600_000);
@@ -246,16 +257,17 @@ export async function placeOrder(token: string, input: { offerId: string; nomine
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${ballot.id}, 2))`);
     const [offer] = await tx.select().from(offers).where(and(eq(offers.id, id.parse(input.offerId)), eq(offers.ballotId, ballot.id))).for("update");
     if (!offer || !offer.open) throw new Problem("This offer is not on sale any more.", "conflict");
+    if (!onSaleIn(offer.kind, page.phase)) throw new Problem(offer.kind === "winner" ? "This goes on sale when the winners are public." : "Voting has closed, so this cannot be bought any more.", "conflict");
     const [mine] = await tx.select({ n: count() }).from(orders).where(and(eq(orders.shopId, shop.id), eq(orders.status, "reserved"), gt(orders.reservedUntil, now)));
     if (mine!.n >= 2) throw new Problem("You have two open orders. Pay or wait until they run out.", "limit");
     const live = await tx.select({ categoryId: orders.categoryId, nomineeId: orders.nomineeId }).from(orders).where(and(eq(orders.offerId, offer.id), holds(now)));
     if (offer.places !== null && live.length >= offer.places) throw new Problem("Taken. All places of this offer are gone.", "conflict");
     let nomineeId: string | null = null;
     let categoryId: string | null = null;
-    if (offer.kind === "entry") {
-      const entry = page.entries.find((e) => e.id === input.nomineeId);
-      if (!entry) throw new Problem("Choose which entry it is for.");
-      const [has] = await tx.select({ id: orders.id }).from(orders).where(and(eq(orders.nomineeId, entry.id), eq(orders.kind, "entry"), holds(now)));
+    if (offer.kind === "entry" || offer.kind === "winner") {
+      const entry = page.entries.find((e) => e.id === input.nomineeId && (offer.kind === "entry" || e.place));
+      if (!entry) throw new Problem(offer.kind === "winner" ? "Choose the place it is for. Only winners can buy this." : "Choose which entry it is for.");
+      const [has] = await tx.select({ id: orders.id }).from(orders).where(and(eq(orders.nomineeId, entry.id), offer.kind === "entry" ? eq(orders.kind, "entry") : eq(orders.offerId, offer.id), holds(now)));
       if (has) throw new Problem("This entry already has it.", "conflict");
       [nomineeId, categoryId] = [entry.id, entry.categoryId];
     }
@@ -266,7 +278,7 @@ export async function placeOrder(token: string, input: { offerId: string; nomine
       if (has) throw new Problem("Taken. This category has a sponsor already.", "conflict");
       categoryId = c.id;
     }
-    const [row] = await tx.insert(orders).values({ workspaceId: shop.workspaceId, ballotId: ballot.id, offerId: offer.id, shopId: shop.id, kind: offer.kind, nomineeId, categoryId, reservedUntil: until, priceCents: offer.priceCents, currency: offer.currency, sponsorName: offer.kind === "entry" ? "" : shop.name }).returning({ id: orders.id });
+    const [row] = await tx.insert(orders).values({ workspaceId: shop.workspaceId, ballotId: ballot.id, offerId: offer.id, shopId: shop.id, kind: offer.kind, nomineeId, categoryId, reservedUntil: until, priceCents: offer.priceCents, currency: offer.currency, sponsorName: offer.kind === "entry" || offer.kind === "winner" ? "" : shop.name }).returning({ id: orders.id });
     return { offer, orderId: row!.id };
   });
   const pay = payLink(out.offer.paymentLink, out.orderId, shop.email);
@@ -284,6 +296,9 @@ export async function listOrders(workspaceId: string, ballotId?: string) {
 /** Turns an order on. A payment that came after the place went to somebody else is marked as late instead. */
 async function pay(tx: Tx, order: typeof orders.$inferSelect, by: "staff" | "stripe", ref: string | null): Promise<"paid" | "late" | "again"> {
   if (order.status === "paid" || order.status === "late") return "again";
+  const b = await hold(tx, { id: order.ballotId });
+  // The same turn-taking as for new orders, because one category can be sold through two offers.
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${order.ballotId}, 2))`);
   const now = new Date();
   let late = false;
   if (order.status === "cancelled" || order.reservedUntil <= now) {
@@ -293,8 +308,10 @@ async function pay(tx: Tx, order: typeof orders.$inferSelect, by: "staff" | "str
     late = (offer!.places !== null && others!.n >= offer!.places) || same!.n > 0;
   }
   await tx.update(orders).set({ status: late ? "late" : "paid", paidAt: now, paidBy: by, paymentRef: ref }).where(eq(orders.id, order.id));
-  const [b] = await tx.select().from(ballots).where(eq(ballots.id, order.ballotId));
-  if (!late && b?.publishedAt && !["counted", "winners"].includes(phaseOf(b))) await addLine(tx, b, "The publisher", "sold", { kind: order.kind });
+  if (!late && b.publishedAt) {
+    const result = order.kind === "winner" ? null : await recountBought(tx, b);
+    await addLine(tx, b, "The publisher", "sold", { kind: order.kind, ...(result ? { late: true, result: resultMark(result) } : {}) });
+  }
   return late ? "late" : "paid";
 }
 async function afterPaid(orderId: string, workspaceId: string, outcome: "paid" | "late" | "again"): Promise<void> {
@@ -318,7 +335,7 @@ export async function cancelOrder(actor: Actor, orderId: string): Promise<void> 
   await withWorkspace(actor.workspaceId, async (tx) => {
     const [o] = await tx.select({ o: orders, b: ballots }).from(orders).innerJoin(ballots, eq(ballots.id, orders.ballotId)).where(eq(orders.id, id.parse(orderId))).for("update", { of: orders });
     if (!o) throw new Problem("This order does not exist.", "not_found");
-    if (o.b.finishedAt) throw new Problem("The count is finished, so orders stay as they are.", "conflict");
+    if ((await hold(tx, o.b)).finishedAt && o.o.kind !== "winner") throw new Problem("The count is finished, so orders stay as they are.", "conflict");
     await tx.update(orders).set({ status: "cancelled" }).where(eq(orders.id, o.o.id));
     if (o.o.status === "paid" && o.b.publishedAt) await addLine(tx, o.b, "The publisher", "sale_undone", { kind: o.o.kind });
   });

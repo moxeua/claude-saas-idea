@@ -3,7 +3,7 @@ import { and, count, desc, eq, isNotNull, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
 import { entitlement } from "@/lib/plans";
 import { newToken, sha256, type Vault } from "../crypto";
-import { database, withWorkspace } from "../db/client";
+import { database, withWorkspace, type Tx } from "../db/client";
 import { auditLog, ballots, gone, invites, memberships, publications, users, workspaces, type Role } from "../db/schema";
 import { sendEmail } from "../email/send";
 import { Problem } from "../errors";
@@ -57,17 +57,22 @@ export async function cancelInvite(actor: Actor, id: string): Promise<void> {
 
 export async function changeRole(actor: Actor, userId: string, role: Role): Promise<void> {
   const next = z.enum(["owner", "editor", "seller"]).parse(role);
-  await guardLastOwner(actor.workspaceId, userId, next);
-  await (await database()).update(memberships).set({ role: next }).where(and(eq(memberships.workspaceId, actor.workspaceId), eq(memberships.userId, userId)));
+  await (await database()).transaction(async (tx) => {
+    await guardLastOwner(tx, actor.workspaceId, userId, next);
+    await tx.update(memberships).set({ role: next }).where(and(eq(memberships.workspaceId, actor.workspaceId), eq(memberships.userId, userId)));
+  });
   await audit(actor, "Changed a role", next);
 }
 export async function removeMember(actor: Actor, userId: string): Promise<void> {
-  await guardLastOwner(actor.workspaceId, userId, null);
-  await (await database()).delete(memberships).where(and(eq(memberships.workspaceId, actor.workspaceId), eq(memberships.userId, userId)));
+  await (await database()).transaction(async (tx) => {
+    await guardLastOwner(tx, actor.workspaceId, userId, null);
+    await tx.delete(memberships).where(and(eq(memberships.workspaceId, actor.workspaceId), eq(memberships.userId, userId)));
+  });
   await audit(actor, "Removed a person");
 }
-async function guardLastOwner(workspaceId: string, userId: string, next: Role | null) {
-  const db = await database();
+async function guardLastOwner(db: Tx, workspaceId: string, userId: string, next: Role | null) {
+  // Two owners who demote each other in the same second take turns, so the second one is refused.
+  await db.select({ id: workspaces.id }).from(workspaces).where(eq(workspaces.id, workspaceId)).for("update");
   const [member] = await db.select().from(memberships).where(and(eq(memberships.workspaceId, workspaceId), eq(memberships.userId, userId)));
   if (!member) throw new Problem("That person is not on the account.", "not_found");
   if (member.role !== "owner" || next === "owner") return;

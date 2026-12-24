@@ -1,7 +1,7 @@
 import "server-only";
 import { emailConnected } from "./email/send";
 import { env } from "./env";
-import { billingConnected } from "./services/billing";
+import { billingConnected } from "./paddle";
 
 /** The companies that can touch personal data, read from what is really connected. */
 export function processors(): { name: string; does: string; data: string }[] {

@@ -4,23 +4,19 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { entitlement } from "@/lib/plans";
 import { database } from "@/server/db/client";
 import { billingEvents, supportMessages, workspaces } from "@/server/db/schema";
-import { resetEnvForTests } from "@/server/env";
-import { billingConnected, billingReference, changePlan, checkoutFor, askRefund, handleWebhook, portalLinks, previewPlanChange, refundState, signatureValid } from "@/server/services/billing";
+import { billingConnected } from "@/server/paddle";
+import { billingReference, changePlan, checkoutFor, askRefund, handleWebhook, portalLinks, previewPlanChange, refundState, signatureValid } from "@/server/services/billing";
 import { deleteWorkspace } from "@/server/services/workspaces";
 import { finishCount } from "@/server/services/count";
 import { getBallot, publishWinners } from "@/server/services/ballots";
-import { close, DAY, mailTo, openBallot, person } from "./helpers";
+import { close, connectBilling, DAY, mailTo, openBallot, PADDLE_SECRET, person } from "./helpers";
 import { reported } from "./request";
 
-const SECRET = "pdl_ntfset_test";
+const SECRET = PADDLE_SECRET;
 const sign = (body: string, ts: number, secret = SECRET) => `ts=${ts};h1=${createHmac("sha256", secret).update(`${ts}:${body}`).digest("hex")}`;
 const load = async (id: string) => (await (await database()).select().from(workspaces).where(eq(workspaces.id, id)))[0]!;
 
-beforeAll(() => {
-  Object.assign(process.env, { PADDLE_API_KEY: "test-key", PADDLE_CLIENT_TOKEN: "test_token", PADDLE_WEBHOOK_SECRET: SECRET });
-  for (const p of ["TOWN", "CITY", "COUNTY"]) for (const i of ["MONTH", "YEAR"]) process.env[`PADDLE_PRICE_${p}_${i}`] = `pri_${p}_${i}`.toLowerCase();
-  resetEnvForTests();
-});
+beforeAll(() => void connectBilling());
 afterEach(() => vi.unstubAllGlobals());
 
 interface Over {

@@ -12,19 +12,28 @@ import { sendEmail } from "../email/send";
 import { env } from "../env";
 import { Problem } from "../errors";
 import { track } from "../events";
+import { copyCalls } from "./calls";
 import { closeVoting, finishCount } from "./count";
-import { saveImage } from "./images";
-import { forget, vaultOf, type Ballot, type Publication } from "./public";
+import { dropImage, saveImage } from "./images";
+import { forget, hold, vaultOf, type Ballot, type Publication } from "./public";
 import { addLine } from "./record";
-import { ownerEmails, planOf, usedVoters } from "./usage";
+import { mustUpgrade, ownerEmails, planOf, usedVoters } from "./usage";
 import type { Actor } from "./workspaces";
 
 // ---- Publications ----
 
+const NO_ADDRESS = "Leave web addresses out here. Your website has a field of its own.";
+/** Names of papers and ballots stand in mails to readers. A paper can be called "Harborton.com", but nothing here can lead to a page. */
+const noLink = (v: string) => !/https?:|www\.|\w\/\w*\.|\.\w+\//i.test(v);
+/** A title can carry the paper's own domain and no other one. "St. John's" and "No. 1" are fine. */
+function mustNotLead(title: string, p: Pick<Publication, "name" | "website">): void {
+  const own = `${p.name} ${p.website ?? ""}`.toLowerCase();
+  if (!noLink(title) || (title.toLowerCase().match(/\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,24}\b/g) ?? []).some((d) => !own.includes(d))) throw new Problem(NO_ADDRESS);
+}
 const color = z.string().trim().toLowerCase().regex(/^#[0-9a-f]{6}$/, "Choose a colour.");
 const webAddress = z.string().trim().max(300).transform((v) => (v && !/^https?:\/\//i.test(v) ? `https://${v}` : v)).refine((v) => { if (!v) return true; try { return /^https?:$/.test(new URL(v).protocol) && new URL(v).hostname.includes("."); } catch { return false; } }, "Enter a full web address, like https://example.com.").transform((v) => v || null);
 export const publicationSchema = z.object({
-  name: z.string().trim().min(2, "Enter the name of the publication.").max(80),
+  name: z.string().trim().min(2, "Enter the name of the publication.").max(80).refine(noLink, NO_ADDRESS),
   place: z.string().trim().min(2, "Enter the town or area.").max(80),
   country: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, "Choose a country."),
   region: z.string().trim().toUpperCase().max(3).transform((v) => v || null),
@@ -51,12 +60,15 @@ export async function createPublication(actor: Actor, input: z.input<typeof publ
   const d = publicationSchema.parse(input);
   const { plan } = await planOf(actor.workspaceId);
   const slug = await freeSlug(d.name);
-  return withWorkspace(actor.workspaceId, async (tx) => {
+  const made = await withWorkspace(actor.workspaceId, async (tx) => {
     const [n] = await tx.select({ n: count() }).from(publications);
     if (n!.n >= plan.publications) throw new Problem(`The ${plan.name} plan covers ${plan.publications} ${plan.publications === 1 ? "publication" : "publications"}. Choose a bigger plan to add one.`, "limit");
     const [row] = await tx.insert(publications).values({ ...d, workspaceId: actor.workspaceId, slug }).returning();
-    return row!;
+    return { row: row!, first: n!.n === 0 };
   });
+  // An account starts with the name of the person who signed up. Colleagues know the paper, and invitations carry this name.
+  if (made.first) await (await database()).update(workspaces).set({ name: d.name }).where(and(eq(workspaces.id, actor.workspaceId), sql`exists (select from memberships m join users u on u.id = m.user_id where m.workspace_id = ${workspaces.id} and m.role = 'owner' and u.name = ${workspaces.name})`));
+  return made.row;
 }
 export async function updatePublication(actor: Actor, id: string, input: z.input<typeof publicationSchema>, logo?: unknown): Promise<void> {
   const d = publicationSchema.parse(input);
@@ -68,6 +80,7 @@ export async function updatePublication(actor: Actor, id: string, input: z.input
     // The clock decides when a daily vote starts again and when a ballot closes.
     if (old.timezone !== d.timezone && running.some((r) => rulesLocked(phaseOf(r.b)))) throw new Problem("The time zone cannot change while a vote is running.", "conflict");
     await tx.update(publications).set({ ...d, ...(logoId ? { logoId } : {}) }).where(eq(publications.id, id));
+    if (logoId) await dropImage(tx, old.logoId);
   });
   forget();
 }
@@ -79,7 +92,7 @@ export interface TreeNominee { id?: string; name: string }
 export interface TreeCategory { id?: string; name: string; nominees: TreeNominee[] }
 export interface TreeGroup { id?: string; name: string; categories: TreeCategory[] }
 export interface SavedGroup { id: string; name: string; categories: { id: string; name: string; nominees: { id: string; name: string }[] }[] }
-const treeSchema = z.array(z.object({
+export const treeSchema = z.array(z.object({
   id: z.uuid().optional(),
   name: z.string().trim().min(1, "Every group needs a name.").max(80),
   categories: z.array(z.object({
@@ -103,10 +116,12 @@ async function ballotSlug(tx: Tx, publicationId: string, wanted: string): Promis
 
 export async function createBallot(actor: Actor, input: { publicationId: string; title: string; year: number; tree: TreeGroup[]; way: "ready" | "paste" | "type" | "copy" | "tool" }): Promise<string> {
   const title = titleField.parse(input.title);
-  const tree = treeSchema.parse(input.tree);
+  // A new ballot has only new rows. Ids that came along would reach into another ballot.
+  const tree = treeSchema.parse(input.tree).map((g) => ({ name: g.name, categories: g.categories.map((c) => ({ name: c.name, nominees: c.nominees.map((n) => ({ name: n.name })) })) }));
   const id = await withWorkspace(actor.workspaceId, async (tx) => {
     const [p] = await tx.select().from(publications).where(eq(publications.id, z.uuid().parse(input.publicationId)));
     if (!p) throw new Problem("This publication does not exist.", "not_found");
+    mustNotLead(title, p);
     const [row] = await tx.insert(ballots).values({ workspaceId: actor.workspaceId, publicationId: p.id, title, year: z.number().int().min(2020).max(2100).parse(input.year), slug: await ballotSlug(tx, p.id, title), rules: { ...DEFAULT_RULES, minCategories: Math.min(DEFAULT_RULES.minCategories, tree.reduce((n, g) => n + g.categories.length, 0) || DEFAULT_RULES.minCategories) } }).returning({ id: ballots.id });
     await writeTree(tx, actor.workspaceId, row!.id, tree, "last_year");
     return row!.id;
@@ -163,7 +178,7 @@ async function writeTree(tx: Tx, workspaceId: string, ballotId: string, tree: Tr
 const unique = (list: TreeNominee[]) => [...new Map(list.filter((n) => nameKey(n.name)).map((n) => [nameKey(n.name), n])).values()];
 async function writeNames(tx: Tx, workspaceId: string, ballotId: string, categoryId: string, list: TreeNominee[], source: "staff" | "last_year"): Promise<void> {
   const want = unique(list);
-  const have = await tx.select({ id: nominees.id, name: nominees.name }).from(nominees).where(and(eq(nominees.categoryId, categoryId), eq(nominees.status, "approved")));
+  const have = await tx.select({ id: nominees.id, name: nominees.name }).from(nominees).where(and(eq(nominees.categoryId, categoryId), eq(nominees.ballotId, ballotId), eq(nominees.status, "approved")));
   const kept = new Set(want.map((w) => w.id).filter(Boolean));
   const drop = have.filter((h) => !kept.has(h.id)).map((h) => h.id);
   if (drop.length) await tx.delete(nominees).where(inArray(nominees.id, drop));
@@ -176,10 +191,10 @@ async function writeNames(tx: Tx, workspaceId: string, ballotId: string, categor
 
 /** Groups, categories and names as the editor shows them. Only before readers have touched the ballot. */
 export async function saveTree(actor: Actor, ballot: Ballot, input: TreeGroup[]): Promise<void> {
-  const phase = phaseOf(ballot);
-  if (phase !== "draft" && phase !== "soon") throw new Problem("Readers have started, so categories cannot change any more. Names can still be tidied up.", "conflict");
   const tree = treeSchema.parse(input);
   await withWorkspace(actor.workspaceId, async (tx) => {
+    const phase = phaseOf(await hold(tx, ballot));
+    if (phase !== "draft" && phase !== "soon") throw new Problem("Readers have started, so categories cannot change any more. Names can still be tidied up.", "conflict");
     const had = { groups: (await tx.select({ id: groups.id }).from(groups).where(eq(groups.ballotId, ballot.id))).map((x) => x.id), categories: (await tx.select({ id: categories.id }).from(categories).where(eq(categories.ballotId, ballot.id))).map((x) => x.id) };
     const kept = new Set([...tree.map((x) => x.id), ...tree.flatMap((x) => x.categories.map((y) => y.id))]);
     if ([...kept].some((id) => id && !had.groups.includes(id) && !had.categories.includes(id))) throw new Problem("This page is older than the ballot. Reload it and try again.", "conflict");
@@ -232,43 +247,47 @@ function readDates(d: SetupInput["dates"], rules: Rules, zone: string) {
 }
 
 /** Name, rules and dates. From the first possible vote on, only the closing date can move, and only later. */
-export async function saveSetup(actor: Actor, ballot: Ballot, publication: Publication, input: SetupInput): Promise<void> {
-  const phase = phaseOf(ballot);
-  if (rulesLocked(phase)) throw new Problem("The rules are locked since voting opened.", "conflict");
+export async function saveSetup(actor: Actor, seen: Ballot, publication: Publication, input: SetupInput): Promise<void> {
   const rules = rulesSchema.parse(input.rules);
   const dates = readDates(input.dates, rules, publication.timezone);
   const now = new Date();
   if (dates.voteUntil <= now) throw new Problem("The end of voting is in the past.");
-  if (phase !== "draft" && phase !== "soon" && rules.nominations !== ballot.rules.nominations) throw new Problem("Nominations have started, so they cannot be switched off any more.", "conflict");
-  if (ballot.publishedAt && phase !== "soon" && dates.nominateFrom?.getTime() !== ballot.nominateFrom?.getTime()) throw new Problem("Nominations have already started.", "conflict");
   const title = titleField.parse(input.title);
+  mustNotLead(title, publication);
   const slug = slugFrom(input.slug || title, 54);
   if (slug.length < 3) throw new Problem("Use at least three letters in the address.");
-  if (ballot.publishedAt && slug !== ballot.slug) throw new Problem("The address is public already, so it stays as it is.", "conflict");
-  await withWorkspace(actor.workspaceId, async (tx) => {
+  const old = await withWorkspace(actor.workspaceId, async (tx) => {
+    const ballot = await hold(tx, seen);
+    const phase = phaseOf(ballot);
+    if (rulesLocked(phase)) throw new Problem("The rules are locked since voting opened.", "conflict");
+    if (phase !== "draft" && phase !== "soon" && rules.nominations !== ballot.rules.nominations) throw new Problem("Nominations have started, so they cannot be switched off any more.", "conflict");
+    if (ballot.publishedAt && phase !== "soon" && dates.nominateFrom?.getTime() !== ballot.nominateFrom?.getTime()) throw new Problem("Nominations have already started.", "conflict");
+    if (ballot.publishedAt && slug !== ballot.slug) throw new Problem("The address is public already, so it stays as it is.", "conflict");
     const [taken] = await tx.select({ id: ballots.id }).from(ballots).where(and(eq(ballots.publicationId, publication.id), eq(ballots.slug, slug), ne(ballots.id, ballot.id)));
     if (taken) throw new Problem("Another ballot of yours has this address.", "conflict");
     await tx.update(ballots).set({ title, intro: z.string().trim().max(600, "Keep the introduction under 600 characters.").parse(input.intro), slug, rules, ...dates }).where(eq(ballots.id, ballot.id));
-    if (!ballot.publishedAt) return;
+    if (!ballot.publishedAt) return ballot;
     for (const [field, name] of [["nominateUntil", "nominations_end"], ["voteFrom", "voting_starts"], ["voteUntil", "voting_ends"]] as const) if (dates[field]?.getTime() !== ballot[field]?.getTime() && dates[field]) await addLine(tx, ballot, "The publisher", "date", { which: name, from: ballot[field] ? moment(ballot[field], publication.timezone) : null, to: moment(dates[field]!, publication.timezone) });
     if (JSON.stringify(sorted(rules)) !== JSON.stringify(sorted(ballot.rules))) await addLine(tx, ballot, "The publisher", "rules_changed");
+    return ballot;
   });
-  for (const line of ["showBought", "showAdvertisers"] as const) if (ballot.rules[line] && !rules[line]) await track("money_line_off", actor, { line });
-  forget(ballot.id);
+  for (const line of ["showBought", "showAdvertisers"] as const) if (old.rules[line] && !rules[line]) await track("money_line_off", actor, { line });
+  forget(seen.id);
 }
 const sorted = (r: Rules) => Object.entries(r).sort(([a], [b]) => (a < b ? -1 : 1));
 
-export async function extendVoting(actor: Actor, ballot: Ballot, publication: Publication, until: string): Promise<void> {
-  if (phaseOf(ballot) !== "vote") throw new Problem("The closing date can only move while voting is open.", "conflict");
+export async function extendVoting(actor: Actor, seen: Ballot, publication: Publication, until: string): Promise<void> {
   const at = fromLocal(until, publication.timezone);
   if (!at) throw new Problem("Choose a date and time.");
-  if (at <= ballot.voteUntil!) throw new Problem("Once voting is open, the closing date can only move later. That protects everybody who is behind.", "conflict");
-  if (at.getTime() - ballot.voteFrom!.getTime() > 90 * DAY) throw new Problem("Voting can be open for up to 90 days.");
   await withWorkspace(actor.workspaceId, async (tx) => {
+    const ballot = await hold(tx, seen);
+    if (phaseOf(ballot) !== "vote") throw new Problem("The closing date can only move while voting is open.", "conflict");
+    if (at <= ballot.voteUntil!) throw new Problem("Once voting is open, the closing date can only move later. That protects everybody who is behind.", "conflict");
+    if (at.getTime() - ballot.voteFrom!.getTime() > 90 * DAY) throw new Problem("Voting can be open for up to 90 days.");
     await tx.update(ballots).set({ voteUntil: at }).where(eq(ballots.id, ballot.id));
     await addLine(tx, ballot, "The publisher", "date", { which: "voting_ends", from: moment(ballot.voteUntil!, publication.timezone), to: moment(at, publication.timezone) });
   });
-  forget(ballot.id);
+  forget(seen.id);
 }
 
 /** What still has to be done before a ballot can go public. */
@@ -304,6 +323,7 @@ export async function publishBallot(actor: Actor, ballot: Ballot, publication: P
   const { plan } = await planOf(actor.workspaceId);
   await withWorkspace(actor.workspaceId, async (tx) => {
     await checkLive(tx, plan);
+    if ((await hold(tx, ballot)).publishedAt) throw new Problem("This ballot is already public.", "conflict");
     const names = ballot.rules.nominations ? {} : { namesReadyAt: new Date() };
     await tx.update(ballots).set({ publishedAt: new Date(), ...names }).where(eq(ballots.id, ballot.id));
     await addLine(tx, ballot, "The publisher", "published", { closes: moment(ballot.voteUntil!, publication.timezone) });
@@ -324,6 +344,8 @@ export async function advance(ballot: Ballot, publication: Publication, now = ne
     changed = await withWorkspace(ballot.workspaceId, async (tx) => {
       const [first] = await tx.update(ballots).set({ openedAt: now }).where(and(eq(ballots.id, ballot.id), isNull(ballots.openedAt))).returning({ id: ballots.id });
       if (!first) return false;
+      // From here on a new spelling is compared with the names as they stand now.
+      await tx.update(nominees).set({ openingName: nominees.name }).where(and(eq(nominees.ballotId, ballot.id), isNull(nominees.openingName)));
       const [n] = await tx.select({ n: count() }).from(nominees).where(and(eq(nominees.ballotId, ballot.id), eq(nominees.status, "approved")));
       const r = ballot.rules;
       const at = new Date(Math.max(ballot.voteFrom!.getTime(), ballot.namesReadyAt?.getTime() ?? 0));
@@ -354,7 +376,7 @@ export async function publishWinners(actor: Actor, ballot: Ballot, publication: 
   if (phase !== "counted") throw new Problem(phase === "winners" ? "The winners are already public." : "Finish the count first.", "conflict");
   if (!ballot.practiceOf) {
     const [{ plan }, used] = await Promise.all([planOf(actor.workspaceId), usedVoters(actor.workspaceId)]);
-    if (used > plan.voters && plan.id !== "county") throw new Problem(`${used.toLocaleString("en-US")} readers voted this year, and the ${plan.name} plan covers ${plan.voters.toLocaleString("en-US")}. Move to the plan that fits, and the winners go up at once. Nothing is lost meanwhile.`, "limit");
+    if (mustUpgrade(plan, used)) throw new Problem(`${used.toLocaleString("en-US")} readers voted this year, and the ${plan.name} plan covers ${plan.voters.toLocaleString("en-US")}. Move to the plan that fits, and the winners go up at once. Nothing is lost meanwhile.`, "limit");
   }
   await withWorkspace(actor.workspaceId, async (tx) => {
     const [first] = await tx.update(ballots).set({ winnersAt: new Date() }).where(and(eq(ballots.id, ballot.id), isNull(ballots.winnersAt))).returning({ id: ballots.id });
@@ -385,13 +407,19 @@ export async function runAgain(actor: Actor, ballot: Ballot): Promise<string> {
   const year = ballot.year + 1;
   const title = ballot.title.includes(String(ballot.year)) ? ballot.title.replace(String(ballot.year), String(year)) : ballot.title;
   const id = await createBallot(actor, { publicationId: ballot.publicationId, title, year, way: "copy", tree: tree.map((g) => ({ name: g.name, categories: g.categories.map((c) => ({ name: c.name, nominees: firsts.get(c.id) ?? [] })) })) });
-  await withWorkspace(actor.workspaceId, (tx) => tx.update(ballots).set({ rules: ballot.rules, intro: ballot.intro, copiedFrom: ballot.id }).where(eq(ballots.id, id)));
+  await withWorkspace(actor.workspaceId, async (tx) => {
+    await tx.update(ballots).set({ rules: ballot.rules, intro: ballot.intro, copiedFrom: ballot.id }).where(eq(ballots.id, id));
+    await copyCalls(tx, ballot.id, id);
+  });
   await track("ballot_repeated", actor);
   return id;
 }
 export async function deleteDraft(actor: Actor, ballot: Ballot): Promise<void> {
-  if (ballot.publishedAt && !ballot.practiceOf) throw new Problem("This ballot is public, so it cannot be deleted. Write to support if it has to go.", "conflict");
-  await withWorkspace(actor.workspaceId, (tx) => tx.delete(ballots).where(eq(ballots.id, ballot.id)));
+  await withWorkspace(actor.workspaceId, async (tx) => {
+    const now = await hold(tx, ballot);
+    if (now.publishedAt && !now.practiceOf) throw new Problem("This ballot is public, so it cannot be deleted. Write to support if it has to go.", "conflict");
+    await tx.delete(ballots).where(eq(ballots.id, ballot.id));
+  });
   forget(ballot.id);
 }
 
@@ -399,13 +427,16 @@ export async function deleteDraft(actor: Actor, ballot: Ballot): Promise<void> {
 
 export async function createPoll(actor: Actor, input: { publicationId: string; question: string; answers: string[]; until: string }): Promise<{ id: string; url: string }> {
   const question = z.string().trim().min(5, "Write the question.").max(90, "Keep the question under 90 characters.").parse(input.question);
-  const answers = unique(input.answers.map((name) => ({ name: name.trim().slice(0, 80) })).filter((a) => a.name));
+  const typed = input.answers.map((name) => ({ name: name.trim().slice(0, 80) })).filter((a) => a.name);
+  const answers = unique(typed);
+  if (answers.length < typed.length) throw new Problem("Two of the answers are the same. Change one or leave it out.");
   if (answers.length < 2) throw new Problem("Give at least two answers.");
   if (answers.length > 12) throw new Problem("Give at most 12 answers.");
   const { plan } = await planOf(actor.workspaceId);
   const out = await withWorkspace(actor.workspaceId, async (tx) => {
     const [p] = await tx.select().from(publications).where(eq(publications.id, z.uuid().parse(input.publicationId)));
     if (!p) throw new Problem("This publication does not exist.", "not_found");
+    mustNotLead(question, p);
     const until = fromLocal(input.until, p.timezone);
     const now = new Date();
     if (!until || until.getTime() < now.getTime() + 600_000) throw new Problem("Choose an end that is at least ten minutes away.");

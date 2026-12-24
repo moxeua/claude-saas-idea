@@ -3,7 +3,8 @@ const DAY = 86_400_000;
 export const longDate = (d: Date | string, timeZone = "UTC") => new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric", timeZone });
 export const shortDate = (d: Date | string, timeZone = "UTC") => new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "short", timeZone });
 /** "May 3, 2027, 9:00 PM", in the place's own time. */
-export const moment = (d: Date | string, timeZone = "UTC") => new Date(d).toLocaleString("en-US", { month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone });
+/** With the clock it belongs to, as people there say it: "5:00 PM CT", "5:00 PM United Kingdom Time". */
+export const moment = (d: Date | string, timeZone = "UTC") => new Date(d).toLocaleString("en-US", { month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone, timeZoneName: "shortGeneric" }).replace("GMT+0", "UTC");
 export const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 export const daysUntil = (d: Date, now = new Date()) => Math.ceil((d.getTime() - now.getTime()) / DAY);
 

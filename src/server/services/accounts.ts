@@ -20,8 +20,11 @@ export function checkPassword(password: string, email: string): void {
   if (COMMON.has(p) || /^(.)\1+$/.test(p) || p === email.toLowerCase() || p === email.split("@")[0]!.toLowerCase()) throw new Problem("That password is too easy to guess. Try a short sentence.");
 }
 
+/** The name stands in mails to people who do not know its owner, so it cannot carry a web address. */
+export const personName = z.string().trim().min(1, "Enter your name.").max(80).refine((v) => !/[/\\]|\S\.\p{L}{2,}/u.test(v), "Write your name only, without a web address.");
+
 export const signupSchema = z.object({
-  name: z.string().trim().min(1, "Enter your name.").max(80),
+  name: personName,
   email: emailField,
   password: passwordField,
   /** Which page brought them, for our own counting. */
@@ -72,13 +75,26 @@ export async function sendVerification(userId: string): Promise<void> {
   await sendEmail(user.email, "verify", { name: user.name, token });
 }
 
-export async function verifyEmail(token: string): Promise<{ userId: string } | null> {
+const openLink = (token: string) => and(eq(authTokens.id, sha256(token)), eq(authTokens.kind, "verify"), isNull(authTokens.usedAt), gt(authTokens.expiresAt, new Date()));
+/** Whose address a link confirms, or null when it is used or old. */
+export async function verifyOwner(token: string): Promise<string | null> {
+  return (await (await database()).select({ userId: authTokens.userId }).from(authTokens).where(openLink(token)))[0]?.userId ?? null;
+}
+
+/**
+ * Reading the mail proves that the address exists, not that its owner chose the password. Somebody can sign up with a stranger's address and
+ * wait for the stranger to press the button. So the button only works in the browser that signed up, or together with the password.
+ */
+export async function verifyEmail(token: string, who: { userId: string | null; password: string }): Promise<{ userId: string } | null> {
   const db = await database();
-  const [row] = await db
-    .update(authTokens)
-    .set({ usedAt: new Date() })
-    .where(and(eq(authTokens.id, sha256(token)), eq(authTokens.kind, "verify"), isNull(authTokens.usedAt), gt(authTokens.expiresAt, new Date())))
-    .returning();
+  const owner = await verifyOwner(token);
+  if (!owner) return null;
+  if (owner !== who.userId) {
+    const [user] = await db.select({ hash: users.passwordHash }).from(users).where(eq(users.id, owner));
+    if (!who.password) throw new Problem("Type the password you chose when you signed up.");
+    if (!user || !(await verifyPassword(who.password.slice(0, 200), user.hash))) throw new Problem("That password is not right.");
+  }
+  const [row] = await db.update(authTokens).set({ usedAt: new Date() }).where(openLink(token)).returning();
   if (!row) return null;
   const [user] = await db.update(users).set({ emailVerifiedAt: new Date() }).where(and(eq(users.id, row.userId), isNull(users.emailVerifiedAt))).returning();
   if (user) {
@@ -134,6 +150,14 @@ export async function updateProfile(userId: string, input: { name: string; tips:
     .where(eq(users.id, userId));
 }
 
+/** Every other browser has to sign in again. */
+export async function endOtherSessions(userId: string, sessionId: string): Promise<number> {
+  return (await (await database()).delete(sessions).where(and(eq(sessions.userId, userId), ne(sessions.id, sessionId))).returning({ id: sessions.id })).length;
+}
+export async function otherSessions(userId: string, sessionId: string): Promise<number> {
+  return (await (await database()).select({ id: sessions.id }).from(sessions).where(and(eq(sessions.userId, userId), ne(sessions.id, sessionId), gt(sessions.expiresAt, new Date())))).length;
+}
+
 export async function changePassword(userId: string, sessionId: string, current: string, next: string): Promise<void> {
   const db = await database();
   const [user] = await db.select().from(users).where(eq(users.id, userId));
@@ -167,7 +191,7 @@ export async function acceptInvite(token: string, person: { userId: string; emai
   } else {
     if (invite.hasAccount) throw new Problem("There is already an account with this email. Sign in, then open the invitation again.", "conflict");
     checkPassword(person.password, invite.email);
-    userId = (await createUser(invite.email, z.string().trim().min(1, "Enter your name.").max(80).parse(person.name), person.password, true)).id;
+    userId = (await createUser(invite.email, personName.parse(person.name), person.password, true)).id;
   }
   const db = await database();
   await db.transaction(async (tx) => {

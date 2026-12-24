@@ -1,11 +1,12 @@
 import "server-only";
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { cache } from "react";
 import { phaseOf, type Phase } from "@/lib/ballot";
 import { dayIn } from "@/lib/dates";
 import { Vault } from "../crypto";
-import { database, withWorkspace } from "../db/client";
+import { database, withWorkspace, type Tx } from "../db/client";
 import { ballots, categories, counts, gone, groups, NOBODY, nominees, orders, publications, workspaces, type CountKind } from "../db/schema";
+import { Problem } from "../errors";
 import { entitlement } from "@/lib/plans";
 
 export type Ballot = typeof ballots.$inferSelect;
@@ -96,8 +97,23 @@ export async function shelf(ballot: Ballot): Promise<Omit<PublicBallot, "publica
   });
 }
 
+/**
+ * The ballot as it is at this moment, held until the transaction ends. A page or a job read it earlier, and in between somebody can have
+ * finished the count. Everything that changes a ballot asks this first and looks at the phase again. "share" lets readers vote side by side.
+ */
+export async function hold(tx: Tx, ballot: Pick<Ballot, "id">, how: "no key update" | "share" = "no key update"): Promise<Ballot> {
+  const [now] = await tx.select().from(ballots).where(eq(ballots.id, ballot.id)).for(how);
+  if (!now) throw new Problem("This ballot does not exist.", "not_found");
+  return now;
+}
+
+/** A business that has its page, or asked for it. */
+export const isClaimed = async (ballot: Pick<Ballot, "id" | "workspaceId">, nomineeId: string) => withWorkspace(ballot.workspaceId, async (tx) => (await tx.select({ id: nominees.id }).from(nominees).where(and(eq(nominees.id, nomineeId), eq(nominees.ballotId, ballot.id), isNotNull(nominees.shopId)))).length > 0);
 export const isGone = async (path: string) => (await (await database()).select().from(gone).where(eq(gone.path, path)))[0] ?? null;
 export const phaseNow = (b: Ballot, now = new Date()): Phase => phaseOf(b, now);
+export function onlyWhile(ballot: Ballot, ok: Phase[], text: string): void {
+  if (!ok.includes(phaseNow(ballot))) throw new Problem(text, "conflict");
+}
 
 /** The key of an account, for work that no signed-in person does. */
 export const vaultOf = cache(async (workspaceId: string): Promise<Vault> => {

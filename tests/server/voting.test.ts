@@ -2,7 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { actorFor, clearCookies, close, codeFor, FOOD, mailTo, openBallot, paidPlan, person, request, rowsOf, seen, setBallot, visit, vote } from "./helpers";
 import { database } from "@/server/db/client";
-import { picks, tickets, voters } from "@/server/db/schema";
+import { picks, rateLimits, tickets, voters } from "@/server/db/schema";
 import { finishCount, progress } from "@/server/services/count";
 import { readCount } from "@/server/services/countpage";
 import { checkReceipt, confirmCode, confirmLink, keepKey, knownVoter, requestCode, voteAgain } from "@/server/services/voting";
@@ -116,15 +116,16 @@ describe("voting", () => {
     // Another way of writing the same mailbox does not help.
     await expect(ask("many+2@example.com")).rejects.toThrow("five codes today");
     const db = await database();
-    await db.execute(sql`update tickets set sent_at = sent_at - interval '2 days' where ballot_id = ${page.ballot.id}`);
+    const nextDay = async (ballotId: string) => { await db.execute(sql`update tickets set sent_at = sent_at - interval '2 days' where ballot_id = ${ballotId}`); await db.delete(rateLimits); };
+    await nextDay(page.ballot.id);
     for (let i = 0; i < 5; i++) await ask("many@example.com");
-    await db.execute(sql`update tickets set sent_at = sent_at - interval '2 days' where ballot_id = ${page.ballot.id}`);
+    await nextDay(page.ballot.id);
     await expect(ask("many@example.com")).rejects.toThrow("all its codes");
     // Where a vote a day is allowed, a browser that forgets needs a code a day.
     const daily = await openBallot(actor, { rules: { frequency: "daily" } });
     for (let day = 0; day < 13; day++) {
       await requestCode(daily.page, "daily@example.com", { picks: first(daily.tree), names: {}, visit: visit() }, { optIn: false, shared: false });
-      await db.execute(sql`update tickets set sent_at = sent_at - interval '1 day' where ballot_id = ${daily.id}`);
+      await nextDay(daily.id);
     }
   });
 
@@ -150,8 +151,8 @@ describe("voting", () => {
     await codeFor("link@example.com");
     const [m] = await mailTo("link@example.com", "code");
     const token = /confirm\?t=([\w-]+)/.exec(m!.body)![1]!;
-    expect((await confirmLink(page, token)).categories).toBe(1);
-    await expect(confirmLink(page, token)).rejects.toThrow("already used");
+    expect((await confirmLink(page, token, { optIn: false })).categories).toBe(1);
+    await expect(confirmLink(page, token, { optIn: false })).rejects.toThrow("already");
     expect((await progress(actor.workspaceId, id)).votes).toBe(1);
     expect(m!.sender).toBe(page.publication.name);
     expect(m!.urgent).toBe(true);

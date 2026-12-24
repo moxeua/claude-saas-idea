@@ -37,9 +37,18 @@ export function PictureField({ name = "picture", label, current, most = 1200 }: 
             list.items.add(new File([small], "picture", { type: small.type }));
             input.current!.files = list.files;
             setShow(URL.createObjectURL(small));
-          } catch { input.current!.value = ""; setError("This picture could not be read. Use a JPG, PNG or WebP."); }
+            input.current!.setCustomValidity("");
+          } catch {
+            // The form waits until another picture is chosen, so that nobody believes this one was saved.
+            const text = "This picture could not be read. Use a JPG, PNG or WebP.";
+            input.current!.value = "";
+            input.current!.setCustomValidity(text);
+            setShow(null);
+            setError(text);
+          }
         }} />
         <Button look="plain" size="sm" onClick={() => input.current?.click()}>{src ? "Change the picture" : "Choose a picture"}</Button>
+        {error && <Button look="quiet" size="sm" onClick={() => { input.current?.setCustomValidity(""); setError(""); }}>Go on without it</Button>}
       </div>
       {error && <p role="alert" className="mt-1 text-sm font-semibold text-red-ink">{error}</p>}
     </div>

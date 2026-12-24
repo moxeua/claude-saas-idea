@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { headers } from "next/headers";
 import { track, visitorCode } from "@/server/events";
-import { clientIp, limit, TooMany } from "@/server/limits";
+import { caller, limit, TooMany } from "@/server/limits";
 
 const body = z.object({
   name: z.enum(["page_seen", "tool_used"]),
@@ -14,7 +14,7 @@ const BOTS = /bot|crawl|spider|preview|headless|lighthouse/i;
 export async function POST(request: Request) {
   try {
     if (BOTS.test((await headers()).get("user-agent") ?? "bot")) return new Response(null, { status: 204 });
-    await limit(`seen:${await clientIp()}`, 120, 600);
+    await limit(`seen:${await caller()}`, 120, 600);
     const text = await request.text();
     if (text.length > 1000) return new Response(null, { status: 413 });
     const d = body.parse(JSON.parse(text));

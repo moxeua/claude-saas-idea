@@ -1,15 +1,19 @@
 "use server";
 import { redirect } from "next/navigation";
-import { attempt, Problem, type Result } from "@/server/errors";
+import { attempt, type Result } from "@/server/errors";
 import { limit } from "@/server/limits";
 import type { SetId } from "@/lib/ready";
 import { SETS } from "@/lib/ready";
+import { saveAdvertisers, settleDoubt } from "@/server/services/advertisers";
 import * as ballots from "@/server/services/ballots";
+import type { CallState } from "@/lib/calls";
+import * as calls from "@/server/services/calls";
 import * as count from "@/server/services/count";
+import * as looks from "@/server/services/looks";
 import * as names from "@/server/services/names";
 import { startPractice } from "@/server/services/practice";
 import * as selling from "@/server/services/selling";
-import { actorOf, requireContext, requireRole } from "@/server/session";
+import { actorOf, mustBeConfirmed, requireContext, requireRole } from "@/server/session";
 
 const text = (d: FormData, key: string) => String(d.get(key) ?? "");
 /** The person, and one ballot of theirs. Everything that changes a ballot starts here. */
@@ -43,7 +47,12 @@ export async function createBallotAction(input: { publicationId: string; title: 
   });
 }
 export async function createPollAction(input: { publicationId: string; question: string; answers: string[]; until: string }): Promise<Result<{ id: string; url: string }>> {
-  return attempt(async () => ballots.createPoll(actorOf(await requireRole("owner", "editor")), input));
+  return attempt(async () => {
+    const c = await requireRole("owner", "editor");
+    mustBeConfirmed(c);
+    await limit(`polls:${c.workspace.id}`, 20, 86_400);
+    return ballots.createPoll(actorOf(c), input);
+  });
 }
 
 // ---- One ballot ----
@@ -60,7 +69,7 @@ export async function extendAction(id: string, until: string): Promise<Result> {
 export async function publishAction(id: string): Promise<Result> {
   return did(async () => {
     const c = await requireContext();
-    if (!c.user.emailVerifiedAt) throw new Problem("Confirm your email address first. The link is in your inbox.", "forbidden");
+    mustBeConfirmed(c);
     const s = await staff(id);
     await ballots.publishBallot(s.actor, s.ballot, s.publication);
   });
@@ -123,16 +132,25 @@ export async function decideHeldAction(id: string, decision: "keep" | "aside", r
   return did(async () => { const s = await staff(id); await count.decideHeld(s.actor, s.ballot, decision === "keep" ? "keep" : "aside", reason); });
 }
 export async function lookAction(id: string, rise: string): Promise<Result> {
-  return did(async () => { const s = await staff(id); await count.askSecondLook(s.actor, s.ballot, rise); });
+  return did(async () => { const s = await staff(id); await looks.askSecondLook(s.actor, s.ballot, rise); });
+}
+export async function askFirstsAction(id: string): Promise<Result> {
+  return did(async () => { const s = await staff(id); await looks.askFirstPlaces(s.actor, s.ballot); });
+}
+export async function askRestAction(id: string, look: string): Promise<Result> {
+  return did(async () => { const s = await staff(id); await looks.askRest(s.actor, s.ballot, look); });
 }
 export async function settleRiseAction(id: string, rise: string, outcome: "left" | "aside"): Promise<Result> {
-  return did(async () => { const s = await staff(id); await count.settleRise(s.actor, s.ballot, rise, outcome === "aside" ? "aside" : "left"); });
+  return did(async () => { const s = await staff(id); await looks.settleLook(s.actor, s.ballot, rise, outcome === "aside" ? "aside" : "left"); });
 }
 export async function savePaperAction(id: string, votes: Record<string, number>): Promise<Result> {
   return did(async () => { const s = await staff(id); await count.savePaper(s.actor, s.ballot, votes); });
 }
 export async function advertisersAction(id: string, _: unknown, d: FormData): Promise<Result> {
-  return did(async () => { const s = await staff(id); await count.saveAdvertisers(s.actor, s.ballot, text(d, "names")); });
+  return did(async () => { const s = await staff(id); await saveAdvertisers(s.actor, s.ballot, text(d, "names")); });
+}
+export async function doubtAction(id: string, input: { name: string; advertiser: string; same: boolean }): Promise<Result> {
+  return did(async () => { const s = await staff(id); await settleDoubt(s.actor, s.ballot, input); });
 }
 export async function finishAction(id: string): Promise<Result> {
   return did(async () => { const s = await staff(id); await count.finishCount(s.actor, s.ballot); });
@@ -148,6 +166,9 @@ export async function saveOfferAction(id: string, offer: string | null, input: s
 }
 export async function offerOpenAction(id: string, offer: string, open: boolean): Promise<Result> {
   return did(async () => selling.setOfferOpen(await anyone(), id, offer, open === true));
+}
+export async function saveCallAction(id: string, key: string, input: { state: CallState; phone: string; note: string }): Promise<Result> {
+  return did(async () => { const actor = await anyone(); const { ballot } = await ballots.getBallot(actor.workspaceId, id); await calls.saveCall(actor, ballot, key, input); });
 }
 export async function acceptShopAction(shop: string, yes: boolean): Promise<Result> {
   return did(async () => selling.acceptShop(await anyone(), shop, yes === true));

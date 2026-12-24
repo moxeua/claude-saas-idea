@@ -2,6 +2,8 @@ import "server-only";
 import { z } from "zod";
 
 const optional = z.string().trim().optional().transform((v) => v || undefined);
+/** A line without a value in a settings file means "not set", not zero. */
+const whole = (max: number, otherwise: number) => z.preprocess((v) => (typeof v === "string" && !v.trim() ? undefined : v), z.coerce.number().int().min(0).max(max).default(otherwise));
 
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -16,6 +18,8 @@ const schema = z.object({
   RESEND_API_KEY: optional,
   /** Writes every email to this folder as a file, for development and tests. */
   LOCAL_MAIL_DIR: optional,
+  /** The most voting codes that leave in one day, for all publishers together. A ceiling for the mail bill. */
+  MAILS_PER_DAY: whole(10_000_000, 30_000),
   EMAIL_FROM: z.string().default("Fairest <hello@localhost>"),
   SUPPORT_EMAIL: optional,
   LEGAL_NAME: optional,
@@ -35,8 +39,10 @@ const schema = z.object({
   POSTHOG_KEY: optional,
   POSTHOG_HOST: z.string().url().default("https://eu.i.posthog.com"),
   ERROR_WEBHOOK_URL: optional,
-  /** Proxies in front of the app that set x-forwarded-for. Vercel and most hosts count as one. */
-  TRUSTED_PROXIES: z.coerce.number().int().min(0).max(5).default(1),
+  /** Set to 1 where the host writes the x-vercel-ip-* headers itself. Always on at Vercel. */
+  TRUST_PLACE_HEADERS: optional.transform((v) => v === "1"),
+  /** Proxies in front of the app that write x-forwarded-for. Vercel counts as one. Anywhere else the default is none, because a visitor can write that header too. */
+  TRUSTED_PROXIES: whole(5, process.env.VERCEL ? 1 : 0),
 });
 export type Env = z.infer<typeof schema>;
 
@@ -49,7 +55,9 @@ export function env(): Env {
   // The build runs without secrets, so it can happen anywhere. Only the running app needs them.
   if (process.env.NEXT_PHASE === "phase-production-build") return e;
   if (e.NODE_ENV === "production" && !process.env.FAIREST_LOCAL) {
-    const missing = (["DATABASE_URL", "DATA_KEY", "CRON_SECRET"] as const).filter((k) => !e[k]);
+    const missing: string[] = (["DATABASE_URL", "DATA_KEY", "CRON_SECRET"] as const).filter((k) => !e[k]);
+    // Without it every reader seems to come from the same connection, and the limits would stop them all.
+    if (!process.env.VERCEL && !process.env.TRUSTED_PROXIES?.trim()) missing.push("TRUSTED_PROXIES");
     if (missing.length) throw new Error(`Set ${missing.join(", ")} before starting in production. See docs/deploy.md.`);
   }
   cached = e;

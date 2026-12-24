@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import { DeleteAccount } from "@/components/app/delete-account";
-import { ActionForm, Submit } from "@/components/forms";
+import { ActionButton, ActionForm, Submit } from "@/components/forms";
 import { Field } from "@/components/ui";
+import { otherSessions } from "@/server/services/accounts";
 import { requireContext } from "@/server/session";
-import { changePasswordAction, saveProfileAction } from "../../../actions";
+import { changePasswordAction, saveProfileAction, signOutOthersAction } from "../../../actions";
 
 export const metadata: Metadata = { title: "You" };
 
 export default async function AccountPage() {
   const { user } = await requireContext();
+  const others = await otherSessions(user.id, user.sessionId);
   return (
     <>
       <p className="text-muted">Signed in as {user.email}</p>
@@ -35,6 +37,11 @@ export default async function AccountPage() {
           </Field>
           <Submit className="w-fit">Change password</Submit>
         </ActionForm>
+      </section>
+      <section className="border-t-[3px] border-ink pt-5">
+        <h2 className="text-lg">Other devices</h2>
+        <p className="mt-1 mb-4 max-w-prose text-muted">{others ? `You are also signed in on ${others === 1 ? "one other device" : `${others} other devices`} or browser${others === 1 ? "" : "s"}.` : "You are signed in here only."}</p>
+        {others > 0 && <ActionButton look="plain" action={signOutOthersAction} busy="One moment">Sign out everywhere else</ActionButton>}
       </section>
       <section className="border-t-[3px] border-ink pt-5">
         <h2 className="text-lg">Delete your sign-in</h2>

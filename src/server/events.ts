@@ -4,10 +4,10 @@ import { headers } from "next/headers";
 import { database } from "./db/client";
 import { events } from "./db/schema";
 import { env } from "./env";
-import { clientIp } from "./limits";
+import { caller } from "./limits";
 
 export const EVENT_NAMES = [
-  "page_seen", "tool_used", "signed_up", "address_confirmed", "signed_in", "ballot_created", "practice_run", "ballot_published", "voters_25", "count_finished", "winners_published", "ballot_repeated",
+  "page_seen", "tool_used", "ready_opened", "ready_taken", "signed_up", "address_confirmed", "signed_in", "ballot_created", "practice_run", "ballot_published", "voters_25", "count_finished", "winners_published", "ballot_repeated",
   "poll_created", "money_line_off", "limit_reached", "order_placed", "order_paid", "shop_claimed", "second_look", "export_made", "invite_sent", "person_joined",
   "checkout_opened", "plan_started", "plan_changed", "payment_failed", "plan_cancelled", "refund_asked", "support_asked", "report_received", "voter_erased", "workspace_deleted", "account_deleted",
 ] as const;
@@ -40,5 +40,5 @@ export async function track(name: EventName, who: { workspaceId?: string | null;
 export async function visitorCode(): Promise<string> {
   const h = await headers();
   const day = new Date().toISOString().slice(0, 10);
-  return createHash("sha256").update([day, env().DATA_KEY ?? "dev", await clientIp(), h.get("user-agent") ?? ""].join("|")).digest("base64url").slice(0, 16);
+  return createHash("sha256").update([day, env().DATA_KEY ?? "dev", await caller(), h.get("user-agent") ?? ""].join("|")).digest("base64url").slice(0, 16);
 }

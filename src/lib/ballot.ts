@@ -85,7 +85,7 @@ export const REASON_TEXT: Record<string, string> = {
 
 export const MIN_SHOWN = 20;
 
-const RESERVED = new Set("about account admin api app assets backtest ballot ballots badge blog brand categories check compare contact count dashboard data demo docs dpa embed error example examples features forgot fairest guides health help home images invite legal login logout maintenance method new news pages poll polls press pricing privacy public report reset robots sample security shop shops signup site sitemap static status support terms tools unsubscribe v verify vote votes well-known widget winners www".split(" "));
+const RESERVED = new Set("about account admin api app assets backtest ballot ballots badge blog brand categories check compare contact count dashboard data demo docs dpa embed error example examples features forgot fairest guides health help home images invite legal login logout maintenance method new news pages poll polls press pricing privacy public ready report reset robots sample security sell shop shops signup site sitemap static status support terms tools unsubscribe v verify vote votes well-known widget winners www".split(" "));
 export function slugFrom(text: string, max = 40): string {
   return text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, " and ").replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, max).replace(/-+$/, "");
 }

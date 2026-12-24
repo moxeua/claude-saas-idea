@@ -1,12 +1,12 @@
 "use client";
 import { useState } from "react";
-import { decideHeldAction, finishAction, lookAction, publishWinnersAction, savePaperAction, settleRiseAction } from "@/app/app/desk-actions";
+import { askFirstsAction, askRestAction, decideHeldAction, finishAction, lookAction, publishWinnersAction, savePaperAction, settleRiseAction } from "@/app/app/desk-actions";
 import { KEEP_REASONS } from "@/lib/ballot";
-import { many } from "@/lib/words";
+import { many, num } from "@/lib/words";
 import { ActionButton, ConfirmButton, CopyField, useAction } from "../forms";
-import { Button, Notice, Spinner } from "../ui";
+import { Button, Notice, Scroll, Spinner, Tag } from "../ui";
 
-export interface RiseLine { id: string; category: string; place: number; when: string; votes: number; usual: number; asked: boolean; outcome: "left" | "aside" | null; look: { asked: number; yes: number; othersAsked: number; othersYes: number; says: "same" | "fewer" | "too_early" } | null }
+export interface RiseLine { id: string; category: string; place: number; when: string; votes: number; usual: number; asked: boolean; /** When the votes can be set aside, if that is still ahead. */ from: string | null; outcome: "left" | "aside" | null; look: { asked: number; yes: number; othersAsked: number; othersYes: number; says: "same" | "fewer" | "too_early" } | null }
 const PLACE = ["", "first", "second", "third"];
 const SAYS = {
   too_early: "Too few answers to say anything yet. Most people answer within two days.",
@@ -35,12 +35,13 @@ export function Rises({ id, rows, open, practice }: { id: string; rows: RiseLine
                   <p><b>{SAYS[r.look.says]}</b></p>
                   <p className="text-sm text-muted">{r.look.yes} of {r.look.asked} in the rise said &ldquo;Yes, that was me&rdquo;, and {r.look.othersYes} of {r.look.othersAsked} other voters in the category.{practice && " In a practice run these answers are invented too, with rates we guessed."}</p>
                 </>
-              ) : <p className="text-sm">A mail from a shop to its customers looks the same as bought votes. Ask before you decide: {many(r.votes, "voter")} from the rise and as many others get one mail with the question &ldquo;Did you vote?&rdquo;.</p>}
-              {r.outcome ? <p className="font-semibold">{r.outcome === "left" ? "You left it as it is." : "You set aside those who did not confirm."}</p> : open && (
+              ) : <p className="text-sm">A mail from a business to its customers looks the same as bought votes. Ask before you decide: {many(r.votes, "voter")} from the rise and as many others get one mail with the question &ldquo;Did you vote?&rdquo;.</p>}
+              {r.outcome ? <p className="font-semibold">{r.outcome === "left" ? "You kept these votes." : "You set aside those who did not confirm."}</p> : open && (
                 <div className="flex flex-wrap gap-2">
                   {!r.asked && <ActionButton size="sm" action={() => lookAction(id, r.id)} busy="Sending">Ask for a second look</ActionButton>}
-                  {r.asked && <ConfirmButton size="sm" look="plain" title="Set aside those who did not confirm?" text="Everybody in this rise who did not answer “Yes, that was me” is set aside. Real readers who missed the mail are among them. The public record says how many." confirm="Set them aside" action={() => settleRiseAction(id, r.id, "aside")}>Set aside who did not confirm</ConfirmButton>}
-                  <ActionButton size="sm" look={r.asked ? "plain" : "quiet"} action={() => settleRiseAction(id, r.id, "left")}>Leave it</ActionButton>
+                  {r.look?.says === "fewer" && !r.from && <ConfirmButton size="sm" look="plain" title="Set aside those who did not confirm?" text="Everybody in this rise who did not answer “Yes, that was me” is set aside. Real readers who missed the mail are among them. The public record says how many." confirm="Set them aside" action={() => settleRiseAction(id, r.id, "aside")}>Set aside who did not confirm</ConfirmButton>}
+                  <ActionButton size="sm" look={r.asked ? "plain" : "quiet"} action={() => settleRiseAction(id, r.id, "left")}>Keep these votes</ActionButton>
+                  {r.from && <p className="basis-full text-sm text-muted">If far fewer of them have answered by {r.from}, you can set aside those who did not confirm.</p>}
                 </div>
               )}
             </div>
@@ -48,6 +49,54 @@ export function Rises({ id, rows, open, practice }: { id: string; rows: RiseLine
         );
       })}
     </ul>
+  );
+}
+
+export interface FirstLine { id: string; category: string; from: string | null; outcome: "left" | "aside" | null; rest: number; look: { asked: number; yes: number; othersAsked: number; othersYes: number; says: "same" | "fewer" | "too_early" } }
+const ANSWERED = { too_early: ["grey", "Too few answers"], same: ["blue", "As often"], fewer: ["red", "Far less often"] } as const;
+
+/** Votes that were bought slowly make no rise. But bought mailboxes do not answer, so the voters of every first place are asked. */
+export function FirstPlaces({ id, rows, when, open, practice }: { id: string; rows: FirstLine[]; when: string | null; open: boolean; practice: boolean }) {
+  if (!rows.length)
+    return (
+      <ConfirmButton size="sm" title="Ask the voters of every first place?" confirm="Send the mails" action={() => askFirstsAction(id)} text={<><p>In every category, up to 150 voters of the name in first place and as many others get one mail with the question &ldquo;Did you vote?&rdquo;. Nobody gets two. You still do not see who is first.</p><p className="mt-2">You can do this once, so look at the held voters and the rises before.{practice && " In a practice run nobody gets a mail, and the answers are invented."}</p></>}>
+        Ask the voters of every first place
+      </ConfirmButton>
+    );
+  const count = (says: FirstLine["look"]["says"]) => rows.filter((r) => r.look.says === says).length;
+  const odd = rows.filter((r) => r.look.says === "fewer" || r.outcome === "aside");
+  return (
+    <div className="grid gap-5">
+      <p>Asked{when && ` on ${when}`} about {many(rows.length, "first place")}: in {num(count("same"))} their voters answered as often as everybody else, in {num(count("fewer"))} far less often, and in {num(count("too_early"))} there are too few answers to tell.{practice && " These answers are invented too, with rates we guessed."}</p>
+      {odd.length > 0 && (
+        <ul className="border-t border-line">
+          {odd.map((r) => (
+            <li key={r.id} className="grid gap-3 border-b border-line py-5">
+              <h3 className="text-lg">{r.category}</h3>
+              <p>{r.look.yes} of {r.look.asked} voters of the first place said &ldquo;Yes, that was me&rdquo;, and {r.look.othersYes} of {r.look.othersAsked} others. That is what bought mailboxes do.</p>
+              {r.outcome ? <p className="font-semibold">{r.outcome === "left" ? "You kept these votes." : "You set aside those who did not confirm. Whoever comes first now was asked about as well."}</p> : open && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {!r.from && (r.rest > 0
+                    ? <ActionButton size="sm" busy="Sending" action={() => askRestAction(id, r.id)}>Ask the other {num(r.rest)} voters of this name</ActionButton>
+                    : <ConfirmButton size="sm" look="plain" title="Set aside those who did not confirm?" text="Everybody who voted for this name and did not answer “Yes, that was me” is set aside. Real readers who missed the mail are among them. The public record says how many." confirm="Set them aside" action={() => settleRiseAction(id, r.id, "aside")}>Set aside who did not confirm</ConfirmButton>)}
+                  <ActionButton size="sm" look="plain" action={() => settleRiseAction(id, r.id, "left")}>Keep these votes</ActionButton>
+                  {r.from && <p className="basis-full text-sm text-muted">If it still looks like this on {r.from}, you can {r.rest > 0 ? "ask the other voters of this name" : "set aside those who did not confirm"}.</p>}
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <details>
+        <summary className="cursor-pointer font-semibold">All {num(rows.length)}, category by category</summary>
+        <Scroll label="Answers per category" className="mt-3">
+          <table className="w-full min-w-lg text-sm">
+            <thead><tr className="border-b border-ink text-left"><th className="cell pl-0">Category</th><th className="cell text-right">First place: yes</th><th className="cell text-right">Others: yes</th><th className="cell pr-0">They answered</th></tr></thead>
+            <tbody>{rows.map((r) => <tr key={r.id} className="border-b border-line"><th scope="row" className="cell pl-0 text-left font-normal">{r.category}</th><td className="cell text-right tabular-nums">{r.look.yes} of {r.look.asked}</td><td className="cell text-right tabular-nums">{r.look.othersYes} of {r.look.othersAsked}</td><td className="cell pr-0"><Tag tone={ANSWERED[r.look.says][0]}>{ANSWERED[r.look.says][1]}</Tag></td></tr>)}</tbody>
+          </table>
+        </Scroll>
+      </details>
+    </div>
   );
 }
 
@@ -83,9 +132,9 @@ export function Paper({ id, groups, open }: { id: string; groups: { name: string
   );
 }
 
-export function FinishButton({ id, held, rises }: { id: string; held: number; rises: number }) {
+export function FinishButton({ id, held, rises, firsts }: { id: string; held: number; rises: number; /** First places whose voters answered far less often, still open. */ firsts: number }) {
   return (
-    <ConfirmButton size="lg" look="primary" title="Finish the count?" confirm="Finish and lock the count" action={() => finishAction(id)} text={<><p>From then on no voter, name or number can change, and the standings appear for you.</p>{(held > 0 || rises > 0) && <p className="mt-2 font-semibold">{[held > 0 && `${many(held, "held voter")} will not be counted`, rises > 0 && `${many(rises, "rise")} stay undecided`].filter(Boolean).join(", and ")}. The count page says so.</p>}</>}>
+    <ConfirmButton size="lg" look="primary" title="Finish the count?" confirm="Finish the count" action={() => finishAction(id)} text={<><p>From then on no voter, name, spelling or number can change, and the standings appear for you.</p>{(held > 0 || rises > 0 || firsts > 0) && <p className="mt-2 font-semibold">{[held > 0 && `${many(held, "held voter")} will not be counted`, rises > 0 && (rises === 1 ? "1 rise stays undecided" : `${rises} rises stay undecided`), firsts > 0 && (firsts === 1 ? "1 first place with too few confirmations stays undecided" : `${firsts} first places with too few confirmations stay undecided`)].filter(Boolean).join(", ")}. The count page says so.</p>}</>}>
       Finish the count
     </ConfirmButton>
   );

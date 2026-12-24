@@ -4,7 +4,7 @@ import { Logo } from "@/components/ui";
 import { requireAdmin } from "@/server/session";
 
 export const metadata: Metadata = { title: "Owner’s desk", robots: { index: false, follow: false } };
-const PAGES = [["/admin", "Funnel"], ["/admin/publishers", "Publishers"], ["/admin/ballots", "Ballots and reports"], ["/admin/support", "Support"], ["/admin/system", "Money and mail"], ["/app", "Back to the app"]] as const;
+const PAGES = [["/admin", "Funnel"], ["/admin/ready", "Ballots for papers"], ["/admin/publishers", "Publishers"], ["/admin/ballots", "Ballots and reports"], ["/admin/support", "Support"], ["/admin/system", "Money and mail"], ["/app", "Back to the app"]] as const;
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin();

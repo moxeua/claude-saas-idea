@@ -21,6 +21,26 @@ export function useKept(key: string): [Record<string, string>, (next: Record<str
   return [value, save, clear];
 }
 
+/** The step with the code box survives a reload too, because phones reload a page after a visit to the mail app. Only until the code is too old. */
+export interface Waiting { ticket: string; to: string }
+const CODE_MS = 30 * 60_000;
+export function keepCode(ballotId: string, at: Waiting | null): void {
+  try { if (at) sessionStorage.setItem(`fr:code:${ballotId}`, JSON.stringify({ ...at, until: Date.now() + CODE_MS })); else sessionStorage.removeItem(`fr:code:${ballotId}`); } catch { /* Refused. */ }
+}
+export function keptCode(ballotId: string): Waiting | null {
+  try {
+    const x = JSON.parse(sessionStorage.getItem(`fr:code:${ballotId}`) ?? "null") as (Waiting & { until: number }) | null;
+    return x && x.until > Date.now() ? { ticket: x.ticket, to: x.to } : null;
+  } catch { return null; }
+}
+
+/** The page changes under the mouse, so the second press of a double click would land on whatever is there now. It is dropped. */
+export function dropSecondClick(): void {
+  const drop = (e: MouseEvent) => { if (e.detail > 1) { e.preventDefault(); e.stopPropagation(); } };
+  document.addEventListener("click", drop, true);
+  setTimeout(() => document.removeEventListener("click", drop, true), 700);
+}
+
 let opened = 0;
 let active = 0;
 let since = 0;

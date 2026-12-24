@@ -10,6 +10,7 @@ export const GUIDES: Guide[] = [
   { slug: "how-many-categories", for: "Before you start", updated, title: "How many categories should a “best of” ballot have?", description: "A small calculation that tells you when a category gets too few votes to mean anything." },
   { slug: "google-forms", for: "Before you start", updated, title: "One vote per person with Google Forms", description: "Which settings to use, what they do not stop, and how to clean the answers afterwards." },
   { slug: "what-to-sell", for: "Earning with it", updated, title: "What to sell around a readers’ choice vote", description: "Bigger entries, sponsors and winner packages: what others charge, and which of them cost you trust." },
+  { slug: "what-voterfly-and-second-street-cost", for: "Before you start", updated, title: "What VoterFly and Second Street cost", description: "What the two best-known tools for readers’ choice votes ask, where the numbers come from, and which questions to put to their sales people." },
   { slug: "fake-votes", for: "While it runs", updated, title: "How to spot fake votes in an online vote", description: "Seven signs with a spreadsheet formula for each that has one, what each one misses, and what to do with the votes you find." },
   { slug: "announce-the-winners", for: "After the winners", updated, title: "How to announce the winners", description: "The last checks before print, what to publish next to the names, and how to put a mistake right." },
 ];

@@ -7,9 +7,9 @@ const sum = (of) => runs.reduce((s, r) => s + of(r), 0);
 const cheats = Object.fromEntries(
   Object.keys(runs[0].caught).map((k) => {
     const of = (key) => sum((r) => (key in r.caught[k] ? r.caught[k][key] : r.caught[k].right[key]));
-    return [k, { votes: of("all"), caught: of("aside") + of("held"), contests: of("contests"), stolen: of("stolen"), seen: of("alarm"), agreed: of("look"), right: of("kept"), looked: of("looked") }];
+    return [k, { votes: of("all"), caught: of("aside") + of("held"), contests: of("contests"), stolen: of("stolen"), seen: of("alarm"), agreed: of("look"), right: of("kept"), looked: of("looked"), first: of("first"), checked: of("checked") }];
   }),
 );
-const all = { contests: sum((r) => r.contests), honest: sum((r) => r.honest), held: sum((r) => r.held), aside: sum((r) => r.aside), worst: Math.max(...runs.map((r) => r.worst)), rises: sum((r) => r.falseAlarms), wronglyFewer: sum((r) => r.wronglyFewer), answer: runs[0].answer, cheats };
+const all = { contests: sum((r) => r.contests), honest: sum((r) => r.honest), held: sum((r) => r.held), aside: sum((r) => r.aside), worst: Math.max(...runs.map((r) => r.worst)), rises: sum((r) => r.falseAlarms), wronglyFewer: sum((r) => r.wronglyFewer), firsts: sum((r) => r.firsts), wronglyFirst: sum((r) => r.wronglyFirst), answer: runs[0].answer, cheats };
 writeFileSync("src/site/measured.json", `${JSON.stringify(all, null, 1)}\n`);
 console.log(JSON.stringify(all, null, 1));

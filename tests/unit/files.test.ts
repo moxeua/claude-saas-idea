@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { businessName, readBallot, soundsLikeCategory } from "@/import/ballot";
 import { decodeText, FileProblem, MAX_COLUMNS, readCsv, readFile } from "@/import/files";
 import { linesFromText, type Line } from "@/import/lines";
+import { readPasted } from "@/import/pasted";
 import { checkOldBallot, guessLayout, readTime } from "@/import/old-ballot";
 
 const bytes = (t: string) => new TextEncoder().encode(t);
@@ -69,6 +70,20 @@ describe("last year's winners as text", () => {
     const page = [line("The Best of Quillhaven 2025", "h1"), ...["Bakery", "Florist", "Dentist", "Pizza"].flatMap((c) => [line(c, "h3"), line(`The ${c} One`, "li")])];
     expect(readBallot(page).categories.map((c) => c.group)).toEqual(["", "", "", ""]);
     expect(readBallot([line("Food", "h1"), ...page.slice(1)]).categories[0]!.group).toBe("Food");
+  });
+  it("AC27 reads rows from a spreadsheet, whichever way round they are, and bare category names", () => {
+    const pasted = (text: string, example = "") => readPasted({ page: [], text }, example).categories.map((c) => [c.group, c.name, ...c.nominees]);
+    expect(pasted("Bakery\tMill\tFox\nFlorist\tBloom\tPetal\nDentist\tDr. Hall\t")).toEqual([["", "Bakery", "Mill", "Fox"], ["", "Florist", "Bloom", "Petal"], ["", "Dentist", "Dr. Hall"]]);
+    expect(pasted("Category\tWinner\tRunner-up\tVotes\nBest Bakery\tMill\tFox\t120\nBest Florist\tBloom\tPetal\t88")).toEqual([["", "Bakery", "Mill", "Fox"], ["", "Florist", "Bloom", "Petal"]]);
+    expect(pasted("Section\tCategory\tBusiness\nFood\tBakery\tMill\nFood\tBakery\tFox\nServices\tDentist\tDr. Hall")).toEqual([["Food", "Bakery", "Mill", "Fox"], ["Services", "Dentist", "Dr. Hall"]]);
+    expect(pasted("Bakery\tFlorist\tDentist\nMill\tBloom\tDr. Hall\nFox\tPetal\tDr. Moss")).toEqual([["", "Bakery", "Mill", "Fox"], ["", "Florist", "Bloom", "Petal"], ["", "Dentist", "Dr. Hall", "Dr. Moss"]]);
+    expect(pasted("Zorb\tMill\nQuux\tBloom\nWumpus\tPetal")).toEqual([]);
+    expect(pasted("Zorb\tMill\nQuux\tBloom\nWumpus\tPetal", "Quux")).toHaveLength(3);
+    expect(pasted("Bakery\nFlorist\nDentist\nCoffee Shop")).toEqual([["", "Bakery"], ["", "Florist"], ["", "Dentist"], ["", "Coffee Shop"]]);
+    expect(pasted("FOOD\nBakery\nCoffee Shop\nPizza\nSERVICES\nDentist\nFlorist\nPlumber").map((c) => c[0])).toEqual(["Food", "Food", "Food", "Services", "Services", "Services"]);
+    expect(pasted(Array.from({ length: 200 }, (_, i) => `Category ${i + 1}`).join("\n"))).toHaveLength(200);
+    expect(pasted("Best Bakery\nWinner: Shop A\n\nBest Florist\nWinner: Shop B")).toEqual([["", "Bakery", "Shop A"], ["", "Florist", "Shop B"]]);
+    expect(pasted("Call Ann on Monday\nBuy milk\nPay the printer")).toEqual([]);
   });
   it("takes nothing from a page without a list", () => {
     expect(read("We had a lovely year. Thank you to everyone who took part in our little contest.\nSee you next spring.")).toEqual([]);

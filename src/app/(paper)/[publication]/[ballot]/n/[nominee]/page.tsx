@@ -7,7 +7,7 @@ import { Share } from "@/components/ballot/receipt";
 import { PLACE } from "@/components/ballot/winners";
 import { LinkButton, Tag } from "@/components/ui";
 import { env } from "@/server/env";
-import { countUp, namesakes, phaseNow, type PublicBallot } from "@/server/services/public";
+import { countUp, isClaimed, namesakes, phaseNow, type PublicBallot } from "@/server/services/public";
 import { pageAt, shownAt } from "@/server/visit";
 
 type P = { params: Promise<{ publication: string; ballot: string; nominee: string }> };
@@ -32,7 +32,7 @@ export default async function EntryPage({ params }: P) {
   if (!preview) await countUp(b.ballot, b.publication.timezone, "nominee_viewed", nominee);
   const phase = phaseNow(b.ballot);
   const base = pathOf(b);
-  const all = await namesakes(b.ballot, e.n.key);
+  const [all, claimed] = [await namesakes(b.ballot, e.n.key), await isClaimed(b.ballot, nominee)];
   const won = phase === "winners" ? new Map(b.ballot.result?.categories.flatMap((c) => c.winners.map((w) => [w.nomineeId, w.place] as const))) : new Map<string, 1 | 2 | 3>();
   return (
     <div className="mx-auto max-w-3xl px-4 pt-8 sm:px-6 sm:pt-12">
@@ -58,7 +58,7 @@ export default async function EntryPage({ params }: P) {
         <div className="mt-16 grid gap-3">
           <details className="plain">
             <summary className="min-h-12 px-5 py-3 font-semibold">Is this your business?</summary>
-            <div className="border-t border-line p-5"><ClaimForm where={[publication, ballot]} nominee={nominee} paper={b.publication.name} /></div>
+            <div className="border-t border-line p-5">{claimed ? <p className="max-w-prose">Somebody has already asked for this page, and {b.publication.name} knows who. The link to it is in the mail they got. If that was not you, tell us below with &ldquo;Something is wrong with this entry&rdquo;.</p> : <ClaimForm where={[publication, ballot]} nominee={nominee} paper={b.publication.name} />}</div>
           </details>
           <details className="plain">
             <summary className="min-h-12 px-5 py-3 font-semibold">Something wrong, or don’t want to be listed?</summary>

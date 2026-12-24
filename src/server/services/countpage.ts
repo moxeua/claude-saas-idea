@@ -2,7 +2,7 @@ import "server-only";
 import { and, count, eq, sql } from "drizzle-orm";
 import { MIN_SHOWN, type Phase } from "@/lib/ballot";
 import { withWorkspace } from "../db/client";
-import { advertisers, picks, voters } from "../db/schema";
+import { advertisers, categories, nominees, picks, voters } from "../db/schema";
 import { phaseNow, type Ballot, type PublicBallot } from "./public";
 import { brokenAt, readRecord, type RecordLine } from "./record";
 import { finalStatus, type CountResult, type Sums } from "./result";
@@ -17,6 +17,8 @@ export interface CountPage {
   /** After the winners are public. */
   result: CountResult | null;
   lines: RecordLine[];
+  /** Names whose spelling was put right after voting had opened. */
+  respelled: { category: string; from: string; to: string }[];
   broken: number | null;
   advertisersListed: number | null;
 }
@@ -42,7 +44,8 @@ export async function readCount(ballot: Ballot): Promise<CountPage> {
     const people = await tx.select({ status: voters.status, decision: voters.decision, reason: sql<string | null>`(select f ->> 'reason' from jsonb_array_elements(${voters.reasons}) f order by (f ->> 'points')::int desc limit 1)`, n: count() }).from(voters).where(own).groupBy(sql`1, 2, 3`);
     const [votes] = await tx.select({ n: count() }).from(picks).innerJoin(voters, eq(voters.id, picks.voterId)).where(and(eq(picks.ballotId, ballot.id), eq(voters.phase, "vote")));
     const [list] = await tx.select({ entries: advertisers.entries }).from(advertisers).where(eq(advertisers.ballotId, ballot.id));
-    const page: CountPage = { phase, total: { voters: people.reduce((s, p) => s + p.n, 0), votes: votes!.n }, sums: null, staff: null, result: null, lines, broken: brokenAt(ballot.id, lines), advertisersListed: list?.entries ?? null };
+    const respelled = await tx.select({ category: categories.name, from: sql<string>`${nominees.openingName}`, to: nominees.name }).from(nominees).innerJoin(categories, eq(categories.id, nominees.categoryId)).where(and(eq(nominees.ballotId, ballot.id), eq(nominees.status, "approved"), sql`${nominees.openingName} <> ${nominees.name}`)).orderBy(categories.name, nominees.name);
+    const page: CountPage = { phase, total: { voters: people.reduce((s, p) => s + p.n, 0), votes: votes!.n }, sums: null, staff: null, result: null, lines, respelled, broken: brokenAt(ballot.id, lines, ballot.result), advertisersListed: list?.entries ?? null };
     if (phase !== "settle" && phase !== "counted" && phase !== "winners") return page;
     const sums = { counted: 0, held: 0, aside: 0 };
     const reasons: Record<string, { aside: number; held: number }> = {};
@@ -66,6 +69,6 @@ function forReaders(r: CountResult | null, ballot: Ballot): CountResult | null {
   return {
     ...r,
     categories: r.categories.map((c) => (c.votes < MIN_SHOWN ? { ...c, votes: -1, winners: c.winners.map((w) => ({ ...w, votes: -1, paper: -1 })) } : ballot.rules.showVotes ? c : { ...c, winners: c.winners.map((w) => ({ ...w, votes: -1, paper: -1 })) })),
-    money: { ...r.money, bought: ballot.rules.showBought ? r.money.bought : -1, advertisers: ballot.rules.showAdvertisers ? r.money.advertisers : -1 },
+    money: { ...r.money, bought: ballot.rules.showBought ? r.money.bought : -1, advertisers: ballot.rules.showAdvertisers ? r.money.advertisers : -1, near: ballot.rules.showAdvertisers ? r.money.near : 0 },
   };
 }

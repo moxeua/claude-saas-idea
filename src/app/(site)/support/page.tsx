@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Support", description: "Ask a questi
 const FOR_VOTERS: [string, React.ReactNode][] = [
   ["The code did not arrive", "Look in the spam folder for a mail with six digits in the subject. You can ask for a new one on the ballot after a minute. Codes work for a short time, and only the newest one works."],
   ["I want to change my vote", "Open the ballot again in the same browser. Your choices are filled in, and you can change them until voting closes. In another browser, use the same email address and confirm it again."],
-  ["A shop is missing, or should not be there", "The publisher decides about names. Use “Something wrong?” on the page of that name, or write to the address on the ballot."],
+  ["A business is missing, or should not be there", "The publisher decides about names. Use “Something wrong?” on the page of that name, or write to the address on the ballot."],
   ["Please delete my address", <>Write to the publisher named on the ballot. It can erase your address, and your anonymous vote stays. <Link className="link" href="/privacy#voters">What is stored about voters</Link></>],
 ];
 const FOR_PAPERS: [string, React.ReactNode][] = [

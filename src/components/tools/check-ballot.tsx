@@ -148,7 +148,7 @@ function Rises({ report }: { report: OldReport }) {
   return (
     <section>
       <h3 className="text-xl">{report.rises.length ? `${many(report.rises.length, "sudden rise")} that decided a place` : "No sudden rise decided a place"}</h3>
-      <p className="mt-2 max-w-prose">{report.rises.length ? "A shop that mails its customers looks just like a bought order. The curve cannot tell you which it was. The voters could, if you ask them." : "No name got far more votes than usual in a short time, or it made no difference."}</p>
+      <p className="mt-2 max-w-prose">{report.rises.length ? "A business that mails its customers looks just like a bought order. The curve cannot tell you which it was. The voters could, if you ask them." : "No name got far more votes than usual in a short time, or it made no difference."}</p>
       <div className="mt-6 grid gap-x-12 gap-y-10 md:grid-cols-2">{report.rises.slice(0, 12).map((r) => <RiseChart key={`${r.category}${r.nominee}`} rise={r} />)}</div>
       {report.rises.length > 12 && <p className="mt-4 text-sm text-muted">And {num(report.rises.length - 12)} more.</p>}
     </section>
@@ -161,7 +161,7 @@ function RiseChart({ rise }: { rise: OldReport["rises"][number] }) {
   const shown = on === null ? null : rise.days[on]!;
   return (
     <figure>
-      <figcaption><p className="font-head text-lg font-extrabold">{rise.nominee}</p><p className="text-sm text-muted">{rise.category}. {num(rise.votes)} votes where {num(rise.usual)} were usual, enough for {PLACES[rise.place]} place.</p></figcaption>
+      <figcaption><p className="font-head text-lg font-extrabold">{rise.nominee}</p><p className="text-sm text-muted">{rise.category}. {num(rise.votes)} votes where {num(rise.usual)} {rise.usual === 1 ? "was" : "were"} usual, enough for {PLACES[rise.place]} place.</p></figcaption>
       <div className="mt-3 flex h-32 items-end gap-[3px] border-b border-ink" onMouseLeave={() => setOn(null)} aria-hidden="true">
         {rise.days.map((d, i) => (
           <span key={d.day} className={cx("flex h-full max-w-9 min-w-0 flex-1 items-end gap-px", on === i && "bg-field")} onMouseEnter={() => setOn(i)}>
@@ -183,7 +183,7 @@ function Firsts({ report }: { report: OldReport }) {
   return (
     <section>
       <h3 className="text-xl">{changed.length ? `${many(changed.length, "first place")} would change` : "No first place would change"}</h3>
-      <p className="mt-2 max-w-prose">If the {num(report.sums.aside)} ballots that should not count are left out. Those that need a person to look are still in.</p>
+      <p className="mt-2 max-w-prose">{report.sums.aside === 1 ? "If the one ballot that should not count is left out." : `If the ${num(report.sums.aside)} ballots that should not count are left out.`} Those that need a person to look are still in.</p>
       <Scroll label="First places" className="mt-4 max-h-[30rem] border-t-[3px] border-ink">
         <table className="w-full min-w-xl text-sm">
           <thead><tr className="border-b border-line text-left"><th className="cell pl-0">Category</th><th className="cell text-right">Votes</th><th className="cell">First as the file says</th><th className="cell pr-0">Without them</th></tr></thead>

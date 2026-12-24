@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 const dev = process.env.NODE_ENV === "development";
-const PRIVATE = /^\/(app|admin|shop|look|api|invite|verify|reset|unsubscribe|suspended)(\/|$)/;
+const PRIVATE = /^\/(app|admin|shop|look|ready|api|invite|verify|reset|unsubscribe|suspended)(\/|$)/;
 /** Pictures say themselves how long they can be kept. */
 const OPEN = /^\/api\/(image|picture|badge)\//;
 
@@ -49,5 +49,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [{ source: "/((?!_next/static|_next/image|data/|embed.js|favicon.ico|icon.svg).*)", missing: [{ type: "header", key: "next-router-prefetch" }, { type: "header", key: "purpose", value: "prefetch" }] }],
+  // Prefetches too: a visitor can write that header, and the answer would come without any of these.
+  matcher: ["/((?!_next/static/|_next/image|data/|embed\\.js$|favicon\\.ico$|icon\\.svg$).*)"],
 };

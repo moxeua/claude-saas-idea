@@ -9,7 +9,7 @@ export default function Page() {
   return (
     <GuidePage slug="run-a-readers-choice-vote" lead="Readers name their favorites, then vote on the finalists. That is all a reader sees. This is the rest." next={{ title: "See the whole thing with invented voters first", text: "Create a ballot from a ready list, fill a private copy with 1,200 made-up voters, and go through the count before your town does.", href: "/signup?from=guide", label: "Make a ballot" }}>
       <h2>1. Decide what it is for</h2>
-      <p>A vote can earn money, bring in readers, or build a mailing list. It can do all three, but one of them wins whenever you have to choose. If money comes first, you need many categories that shops care about. If readers come first, you need a ballot that one person can finish on a phone.</p>
+      <p>A vote can earn money, bring in readers, or build a mailing list. It can do all three, but one of them wins whenever you have to choose. If money comes first, you need many categories that businesses care about. If readers come first, you need a ballot that one person can finish on a phone.</p>
 
       <h2>2. Choose the categories</h2>
       <p>Start with what your town argues about. Then add the trades that spend money on advertising: dentists, real estate, home repair, cars. Leave out every category in which you cannot name three serious candidates. The <Link href="/tools/categories">category list</Link> has 175 to pick from, and <Link href="/guides/how-many-categories">this calculation</Link> tells you when you have too many.</p>
@@ -26,13 +26,13 @@ export default function Page() {
           </tbody>
         </table>
       </Scroll>
-      <p>The break matters more than it looks. In it you tidy up the names, tell the finalists, and sell. A long vote gives shops time to ask their customers. It also gives everyone time to get bored, and gives a cheat time to work slowly.</p>
+      <p>The break matters more than it looks. In it you tidy up the names, tell the finalists, and sell. A long vote gives businesses time to ask their customers. It also gives everyone time to get bored, and gives a cheat time to work slowly.</p>
 
       <h2>4. Write the rules before anyone asks</h2>
       <p>How often can a reader vote? Can your own staff be nominated? What happens to votes that look bought? Answer it once, in public, before nominations open. The <Link href="/tools/rules">rules writer</Link> gives you a text to start from.</p>
 
       <h2>5. Take nominations, then tidy up</h2>
-      <p>Readers will write the same pizzeria in nine ways. Join the spellings, take out the businesses that closed, and move the florist out of “Best Restaurant”. Write down what you removed and why, because somebody will ask why their shop is missing.</p>
+      <p>Readers will write the same pizzeria in nine ways. Join the spellings, take out the businesses that closed, and move the florist out of “Best Restaurant”. Write down what you removed and why, because somebody will ask why their business is missing.</p>
       <p>Then choose how many names go on. Second Street advises at least five for each category, or three in a small market. Take the most nominated ones, and stick to that even if a good client came sixth.</p>
 
       <h2>6. Tell the finalists</h2>
@@ -42,7 +42,7 @@ export default function Page() {
       <p>Look at how many people voted and in which categories. Ask readers for the thin ones. <Link href="/guides/fake-votes">Watch for fake votes</Link> while it still helps. Try not to look at who leads: whatever you do afterwards will look as if you did it for them.</p>
 
       <h2>8. Close, check, count</h2>
-      <p>Close at the time you announced. Then go through the doubtful votes, decide on each with a reason, and only then add up. In this order nobody can say that you threw out votes until the right shop won.</p>
+      <p>Close at the time you announced. Then go through the doubtful votes, decide on each with a reason, and only then add up. In this order nobody can say that you threw out votes until the right business won.</p>
 
       <h2>9. Announce, and stay for the questions</h2>
       <p>Publish the winners together with the number of votes, how many you did not count, and what money could buy. <Link href="/guides/announce-the-winners">How to announce the winners</Link> has the details. The day after, answer the comments. Most of them want to know one thing, and <Link href="/guides/only-advertisers-win">there is a good answer to it</Link>.</p>

@@ -7,10 +7,10 @@ import type { NameCategory, NameRow } from "@/server/services/names";
 import { Dialog, useAction } from "../forms";
 import { Button, cx, Field, Notice, Spinner, Tag } from "../ui";
 
-type Props = { id: string; categories: NameCategory[]; /** Before voting opens, names can still be changed. */ early: boolean; canRemove: boolean; nominated: boolean };
+type Props = { id: string; categories: NameCategory[]; /** Before voting opens, names can still be changed. */ early: boolean; canRemove: boolean; /** Until the count is finished. */ canSpell: boolean; nominated: boolean };
 
 /** All names, category by category. What waits for a yes stands first. */
-export function Names({ id, categories, early, canRemove, nominated }: Props) {
+export function Names({ id, categories, early, canRemove, canSpell, nominated }: Props) {
   const [only, setOnly] = useState<"all" | "waiting" | "alike">("all");
   const [find, setFind] = useState("");
   const waiting = categories.reduce((n, c) => n + c.names.filter((x) => x.status === "proposed").length, 0);
@@ -24,13 +24,13 @@ export function Names({ id, categories, early, canRemove, nominated }: Props) {
           {([["all", `All ${categories.length} categories`], ...(waiting ? [["waiting", `${many(waiting, "new name")} to approve`]] : []), ...(alike ? [["alike", `${many(alike, "pair")} that look the same`]] : [])] as ["all" | "waiting" | "alike", string][]).map(([k, label]) => <Button key={k} size="sm" look={only === k ? "primary" : "plain"} aria-pressed={only === k} onClick={() => setOnly(k)}>{label}</Button>)}
         </div>
       </div>
-      {shown.map((c) => <Category key={c.id} id={id} c={c} all={categories} early={early} canRemove={canRemove} nominated={nominated} />)}
+      {shown.map((c) => <Category key={c.id} id={id} c={c} all={categories} early={early} canRemove={canRemove} canSpell={canSpell} nominated={nominated} />)}
       {!shown.length && <p className="text-muted">Nothing matches.</p>}
     </div>
   );
 }
 
-function Category({ id, c, all, early, canRemove, nominated }: { c: NameCategory; all: NameCategory[] } & Omit<Props, "categories">) {
+function Category({ id, c, all, early, canRemove, canSpell, nominated }: { c: NameCategory; all: NameCategory[] } & Omit<Props, "categories">) {
   const { pending, error, run } = useAction();
   const [adding, setAdding] = useState("");
   const [work, setWork] = useState<{ kind: "change" | "remove"; n: NameRow } | null>(null);
@@ -61,7 +61,7 @@ function Category({ id, c, all, early, canRemove, nominated }: { c: NameCategory
             {nominated && <span className="text-sm text-muted tabular-nums">{n.nominations ? many(n.nominations, "nomination") : n.source === "staff" ? "added by you" : n.source === "last_year" ? "from last year" : ""}</span>}
             <span className="flex">
               {n.status === "proposed" && early && <Button size="sm" look="plain" disabled={pending} onClick={() => run(() => approveNamesAction(id, [n.id]))}>Approve</Button>}
-              <Button size="sm" look="quiet" aria-label={`${early ? "Change" : "Spelling of"} ${n.name}`} onClick={() => start("change", n)}>{early ? "Change" : "Spelling"}</Button>
+              {canSpell && <Button size="sm" look="quiet" aria-label={`${early ? "Change" : "Spelling of"} ${n.name}`} onClick={() => start("change", n)}>{early ? "Change" : "Spelling"}</Button>}
               {canRemove && <Button size="sm" look="quiet" aria-label={`Take off ${n.name}`} onClick={() => start("remove", n)}>Take off</Button>}
             </span>
           </li>
@@ -77,13 +77,13 @@ function Category({ id, c, all, early, canRemove, nominated }: { c: NameCategory
       {gone.length > 0 && (
         <details className="mt-2 text-sm">
           <summary className="link w-fit">{many(gone.length, "name")} taken off</summary>
-          <ul className="mt-1">{gone.map((n) => <li key={n.id} className="flex flex-wrap items-center gap-3 border-b border-line py-1"><span className="min-w-0 flex-1">{n.name} <span className="text-muted">{n.removedReason ? REMOVE_REASONS[n.removedReason] : "Did not go on to the vote"}</span></span>{canRemove && <Button size="sm" look="quiet" disabled={pending} onClick={() => run(() => restoreNameAction(id, n.id))}>Put it back</Button>}</li>)}</ul>
+          <ul className="mt-1">{gone.map((n) => <li key={n.id} className="flex flex-wrap items-center gap-3 border-b border-line py-1"><span className="min-w-0 flex-1">{n.name} <span className="text-muted">{n.removedReason ? REMOVE_REASONS[n.removedReason] : "Did not go on to the vote"}</span></span>{n.removedBy === "fairest" && <span className="text-muted">by Fairest</span>}{canRemove && n.removedBy !== "fairest" && <Button size="sm" look="quiet" disabled={pending} onClick={() => run(() => restoreNameAction(id, n.id))}>Put it back</Button>}</li>)}</ul>
         </details>
       )}
       <Dialog ref={dialog} title={work?.kind === "remove" ? `Take ${work.n.name} off?` : `Change ${work?.n.name ?? ""}`}>
         {work?.kind === "remove" && (
           <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); const reason = String(new FormData(e.currentTarget).get("reason")); run(() => removeNameAction(id, work.n.id, reason), () => dialog.current?.close()); }}>
-            <p>{early ? "The reason goes on the public record without the name." : "Its votes stay visible as “votes for removed entries”. The reason goes on the public record without the name."}</p>
+            <p>{early ? "The reason goes on the public record without the name." : "The reason goes on the public record now, without the name. After the count, its votes stand on the count page on a line of their own, together with those of all other names that were taken off."}</p>
             <Field id={`reason-${c.id}`} label="Reason"><select id={`reason-${c.id}`} name="reason" className="field" required defaultValue=""><option value="" disabled>Choose one</option>{Object.entries(REMOVE_REASONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
             {error && <Notice kind="problem" live>{error}</Notice>}
             <div className="flex gap-3"><Button type="submit" look="danger" disabled={pending}>{pending && <Spinner />}Take it off</Button><Button look="quiet" onClick={() => dialog.current?.close()}>Keep it</Button></div>
@@ -92,7 +92,7 @@ function Category({ id, c, all, early, canRemove, nominated }: { c: NameCategory
         {work?.kind === "change" && (
           <div className="grid gap-6">
             <form key={work.n.id} className="grid gap-3" onSubmit={(e) => { e.preventDefault(); const name = String(new FormData(e.currentTarget).get("name")); run(() => renameNameAction(id, work.n.id, name), () => dialog.current?.close()); }}>
-              <Field id={`name-${c.id}`} label="Spelling" hint={early ? undefined : "Only small corrections, now that people have voted. The record says that a spelling was changed in this category."}><input id={`name-${c.id}`} name="name" className="field" defaultValue={work.n.name} maxLength={100} required /></Field>
+              <Field id={`name-${c.id}`} label="Spelling" hint={early ? undefined : "Only small corrections of the name as it was when voting opened. The count page shows both spellings."}><input id={`name-${c.id}`} name="name" className="field" defaultValue={work.n.name} maxLength={100} required /></Field>
               <Button type="submit" className="w-fit" disabled={pending}>Save the spelling</Button>
             </form>
             {early && live.length > 1 && (

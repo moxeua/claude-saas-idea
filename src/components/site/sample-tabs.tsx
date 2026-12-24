@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cx } from "../ui";
 
-const TABS = [["/sample", "Vote"], ["/sample/winners", "Winners"], ["/sample/count", "How it was counted"]] as const;
+const TABS = [["/sample", "Vote"], ["/sample/winners", "Winners"], ["/sample/count", "How it was counted"], ["/sample/bad-year", "A bad year"]] as const;
 export function SampleTabs() {
   const path = usePathname();
   return (

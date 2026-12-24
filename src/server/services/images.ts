@@ -1,6 +1,6 @@
 import "server-only";
-import { and, eq } from "drizzle-orm";
-import { database, withWorkspace } from "../db/client";
+import { and, eq, sql } from "drizzle-orm";
+import { database, withWorkspace, type Tx } from "../db/client";
 import { images } from "../db/schema";
 import { Problem } from "../errors";
 
@@ -28,4 +28,8 @@ export async function readImage(id: string) {
   const [row] = await (await database()).select({ mime: images.mime, bytes: images.bytes }).from(images).where(eq(images.id, id));
   return row ?? null;
 }
-export const dropImage = (workspaceId: string, id: string) => withWorkspace(workspaceId, (tx) => tx.delete(images).where(and(eq(images.id, id), eq(images.workspaceId, workspaceId))));
+/** A picture that was replaced goes, unless last year’s ballot or another entry still shows it. */
+export async function dropImage(tx: Tx, id: string | null | undefined): Promise<void> {
+  if (!id) return;
+  await tx.delete(images).where(and(eq(images.id, id), sql`not exists (select from nominees where image_id = ${id})`, sql`not exists (select from orders where image_id = ${id})`, sql`not exists (select from publications where logo_id = ${id})`));
+}

@@ -12,7 +12,7 @@ export default function SamplePage() {
     <div className="mx-auto max-w-5xl px-4 pt-8 sm:px-6 sm:pt-12">
       <PhaseRibbon phase="vote" nominations />
       <h1 className="mt-5 max-w-3xl text-3xl sm:text-4xl">{ballot.title}</h1>
-      <p className="mt-3 max-w-prose text-lg">Vote until October 19, 2026 at 9:00 AM.</p>
+      <p className="mt-3 max-w-prose text-lg">This sample never closes. A real ballot says here until when readers can vote.</p>
       <p className="mt-3 max-w-prose text-muted">{ballot.intro}</p>
       <div className="pt-10">
         <VoteForm where={["sample", "vote"]} ballotId="sample" title={ballot.title} paper={publication.name} phase="vote" groups={groups.map((g) => ({ ...g, categories: g.categories.map((c) => ({ ...c, nominees: shuffled(c.nominees, "sample") })) }))} min={ballot.rules.minCategories} daily={false} known={null} optIn={`Send me the newsletter of ${publication.name}. I can stop it at any time.`} url="/sample" closes="October 19" demo={{ code: "482913", mark: sample.count.lines.at(-1)!.mark.slice(0, 12) }} />

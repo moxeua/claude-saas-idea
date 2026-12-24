@@ -4,6 +4,7 @@ import { Notice, Scroll, Tag } from "@/components/ui";
 import { SecondLook } from "@/components/site/second-look";
 import { TryIt } from "@/components/site/article";
 import { num } from "@/lib/words";
+import { FIRST_SAMPLE } from "@/integrity/second-look";
 import data from "@/site/measured.json";
 
 export const metadata: Metadata = { title: "How the count works", description: "Every check a vote goes through, what staff can change, what stays public, and how many bought votes still get through. In numbers.", alternates: { canonical: "/how-the-count-works" } };
@@ -18,6 +19,7 @@ const PATH: [string, string][] = [
   ["The mailbox answers", "We mail six digits. Without them the vote does not exist. One mailbox has one ballot, also when somebody adds dots or a plus sign."],
   ["The checks run", "Again and again until the end, because the ninth vote from one tablet changes how the first eight look."],
   ["Voting closes", "The editor goes through the votes on hold and the sudden rises, without seeing which name they helped or who is ahead."],
+  ["The voters are asked", "If the paper wants to, one mail goes to voters of every first place and to as many others: did you vote?"],
   ["The count is finished", "Now the standings open. From here nothing can change, for anybody."],
   ["The winners go public", "Together with the count page: what did not count, why, and what staff decided."],
 ];
@@ -56,17 +58,26 @@ const CHEATS: { key: keyof typeof data.cheats; name: string; text: string }[] = 
   { key: "throwaway", name: "Throwaway addresses", text: "One person with many ten-minute mailboxes" },
   { key: "one_gmail", name: "One Gmail address in forty spellings", text: "Dots, plus signs, and a few real extra mailboxes" },
   { key: "careful", name: "A careful seller who slips", text: "Local connections and real mailboxes, but wrong clocks or a steady rhythm" },
-  { key: "flawless", name: "A patient seller without a mistake", text: "Real mailboxes, local connections, human pace" },
+  { key: "flawless", name: "A seller without a mistake", text: "Real mailboxes, local connections, human pace, delivered within five days" },
+  { key: "slow", name: "The same seller, taking it slowly", text: "The order comes in over the whole vote, at the hours when real readers vote" },
 ];
 
 export default function HowPage() {
   const c = data.cheats;
-  const easy = CHEATS.filter((x) => x.key !== "careful" && x.key !== "flawless").map((x) => c[x.key]);
+  const easy = CHEATS.filter((x) => !["careful", "flawless", "slow"].includes(x.key)).map((x) => c[x.key]);
   const least = Math.min(...easy.map((x) => x.caught / x.votes));
+  const none = data.contests - CHEATS.reduce((n, x) => n + c[x.key].contests, 0);
   return (
     <div className="mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-16">
       <h1 className="max-w-2xl text-3xl sm:text-4xl">How the count works</h1>
       <p className="mt-4 max-w-prose text-lg">You can show this page to anyone who doubts a result. It says what we check, what your staff can change, and how much still gets past us.</p>
+      <ul className="mt-6 max-w-prose list-disc space-y-1.5 pl-5">
+        <li>Every vote needs a mailbox that answered. One mailbox, one ballot.</li>
+        <li>Votes that look wrong are held or set aside, each with a reason, and the totals are public.</li>
+        <li>Nobody at the paper sees who leads before the count is finished.</li>
+        <li>Everything staff changed stands on the count page.</li>
+        <li>A good seller of votes gets past the checks. Asking the voters finds most of them, as long as those mailboxes do not answer.</li>
+      </ul>
 
       <section className="mt-14 grid gap-x-16 gap-y-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]" aria-labelledby="path">
         <h2 id="path" className="text-2xl">The way of one vote</h2>
@@ -111,18 +122,19 @@ export default function HowPage() {
 
       <section className="mt-24 grid items-center gap-x-16 gap-y-8 lg:grid-cols-2" aria-labelledby="rises">
         <div>
-          <h2 id="rises" className="text-2xl">Sudden rises, and the second look</h2>
-          <p className="mt-4 max-w-prose">Somebody who buys a win needs many votes in a short time. We look for every name that suddenly gets far more than its usual share, if that decides a first, second or third place.</p>
+          <h2 id="rises" className="text-2xl">Sudden rises, and asking the voters</h2>
+          <p className="mt-4 max-w-prose">Somebody who buys a win in a hurry needs many votes in a short time. We look for every name that suddenly gets far more than its usual share, if that decides a first, second or third place.</p>
           <p className="mt-3 max-w-prose">A rise proves nothing. A bakery that mails its customers looks just the same. In our tests an honest vote with thirty categories had about {Math.round(data.rises / data.contests)} of them.</p>
           <p className="mt-3 max-w-prose">So the publisher can ask. The voters behind the rise get one question by mail, “Did you vote?”, and so do as many other voters from the same category. What matters is only whether one side answers far less than the other.</p>
-          <p className="mt-3 max-w-prose">The count page says how many rises there were, how many were looked at, and what came out. A publisher who never asks leaves a line that says so.</p>
+          <p className="mt-3 max-w-prose">Somebody with patience makes no rise. For that there is a second question to the whole ballot: up to {FIRST_SAMPLE} voters of every first place and as many others are asked, all on one day. Where the voters of a winner stay silent far more often, the rest of them are asked too, and two days later the publisher can set aside those who did not confirm.</p>
+          <p className="mt-3 max-w-prose">The count page says what was asked, how many answered, and what came out. A publisher who never asks leaves a line that says so.</p>
         </div>
         <SecondLook />
       </section>
 
       <section id="misses" className="mt-24 scroll-mt-8" aria-labelledby="misses-title">
         <h2 id="misses-title" className="max-w-2xl text-2xl sm:text-3xl">How much gets through</h2>
-        <p className="mt-4 max-w-prose">We built seven kinds of cheats and set them on {num(data.contests)} invented ballots, {num(data.contests / 8)} without any cheat and {num(c.script.contests)} for each kind. In every one, the cheat bought enough votes to win if nobody checks.</p>
+        <p className="mt-4 max-w-prose">We built eight kinds of cheats and set them on {num(data.contests)} invented ballots, {num(c.script.contests)} for each kind, and {num(none)} more without any cheat. In every one, the cheat bought enough votes to win if nobody checks.</p>
         <div className="mt-8 border-t-[3px] border-ink">
           <Scroll label="Share of cheated votes that the checks stopped">
             <table className="w-full min-w-3xl">
@@ -131,7 +143,8 @@ export default function HowPage() {
                   <th className="cell pl-0">Who cheats</th>
                   <th className="cell w-80">Votes stopped by the checks alone</th>
                   <th className="cell w-36 text-right">Right winner after the checks</th>
-                  <th className="cell w-36 pr-0 text-right">Rise seen that decides a place</th>
+                  <th className="cell w-32 text-right">Rise seen that decides a place</th>
+                  <th className="cell w-36 pr-0 text-right">Right winner after asking the voters</th>
                 </tr>
               </thead>
               <tbody>
@@ -147,7 +160,8 @@ export default function HowPage() {
                         </span>
                       </td>
                       <td className="cell text-right tabular-nums">{x.right} of {x.contests}</td>
-                      <td className="cell pr-0 text-right tabular-nums">{x.seen} of {x.contests}</td>
+                      <td className="cell text-right tabular-nums">{x.seen} of {x.contests}</td>
+                      <td className="cell pr-0 text-right tabular-nums">{x.checked} of {x.contests}</td>
                     </tr>
                   );
                 })}
@@ -158,15 +172,15 @@ export default function HowPage() {
         <div className="mt-10 grid gap-x-16 gap-y-6 lg:grid-cols-2">
           <div>
             <h3 className="text-lg">What that means</h3>
-            <p className="mt-2 max-w-prose">Against lazy cheats the checks stop at least {Math.floor(least * 100)} of 100 votes. A patient seller gets past all of them. Then only the rise gives the order away: it showed in {c.flawless.seen} of {c.flawless.contests} such votes, between honest rises that look the same, and it takes a second look to tell them apart.</p>
+            <p className="mt-2 max-w-prose">Against lazy cheats the checks stop at least {Math.floor(least * 100)} of 100 votes. A seller without a mistake gets past all of them. If the order comes in a hurry, the rise gives it away: it showed in {c.flawless.seen} of {c.flawless.contests} such votes, between honest rises that look the same. If it comes slowly, it showed in {c.slow.seen} of {c.slow.contests}. Then only asking the voters of the first places helped. It pointed at the bought name in {c.slow.first} of {c.slow.contests} votes, and at an honest one in {num(data.wronglyFirst)} of {num(data.firsts)}.</p>
           </div>
           <div>
             <h3 className="text-lg">What it costs honest readers</h3>
-            <p className="mt-2 max-w-prose">Of {num(data.honest)} honest votes, the checks set {share(data.aside, data.honest)} aside and held {share(data.held, data.honest)}. In the worst single vote it was {share(data.worst, 1)}. Most of them came from people with a throwaway address.</p>
+            <p className="mt-2 max-w-prose">Of {num(data.honest)} honest votes, the checks set {share(data.aside, data.honest)} aside and held {share(data.held, data.honest)}. In the worst single vote it was {share(data.worst, 1)}. Most of them came from people with a throwaway address. Asking about first places costs about two in three voters one more mail.</p>
           </div>
         </div>
         <Notice kind="warning" className="mt-10" title="These are our own tests, not the world">
-          The voters are invented, and the same person wrote the checks and the cheats. For second looks we assumed that {data.answer.honest * 100}% of real readers answer and {data.answer.seller * 100}% of bought mailboxes. Under that assumption the second look picked out the seller {c.flawless.agreed} times out of {c.flawless.seen}. If sellers start to answer, it gets worse: in an earlier test the right winner came out 7 times of 10 when a fifth of bought mailboxes answered, and never when three in ten did. We will put real numbers here when there are any.
+          The voters are invented, and the same person wrote the checks and the cheats. The last column rests on a guess: {data.answer.honest * 100}% of real readers answer the mail, and {data.answer.seller * 100}% of bought mailboxes. If sellers start to answer, it gets worse. In smaller tests the slow seller was found 5 times of 7 when a fifth of the bought mailboxes answered, and once in 7 when three in ten did. We will put real numbers here when there are any.
         </Notice>
       </section>
 
@@ -176,7 +190,7 @@ export default function HowPage() {
           {([
             ["Before voting opens", "Set the categories, the names, the dates and the rules. Rules lock with the first possible vote."],
             ["While it runs", "Remove a name, for one of seven fixed reasons. Move the closing date later, never earlier. They see how many people voted, and not who leads."],
-            ["After closing", "Bring back a vote or set one aside, for a fixed reason. They see the signs on a vote, not the name it helped."],
+            ["After closing", "Bring back a vote or set one aside, for a fixed reason. They see the signs on a vote, not the name it helped. A whole rise or the voters of a first place can only go two days after they were asked, and only if far fewer of them confirmed."],
             ["After the count", "Nothing. Not the votes, not the names, not the order."],
           ] as const).map(([name, text]) => (
             <div key={name} className="grid gap-x-8 gap-y-1 border-b border-line py-4 sm:grid-cols-[13rem_minmax(0,1fr)]"><dt className="font-head text-lg font-extrabold">{name}</dt><dd>{text}</dd></div>
@@ -185,12 +199,12 @@ export default function HowPage() {
       </section>
 
       <section className="mt-24 grid gap-x-16 gap-y-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]" aria-labelledby="record">
-        <h2 id="record" className="text-2xl">Why nobody can rewrite it later</h2>
+        <h2 id="record" className="text-2xl">How a rewrite would show</h2>
         <div className="grid max-w-prose gap-4">
           <p>Every change by staff becomes a line in a public record. Each line carries a mark, twelve letters and digits made from its own text and the mark before it. Change one old line and every mark after it changes too.</p>
           <p>Each voter’s receipt shows the newest mark of that moment. So thousands of people hold a piece of the record, and anyone can look up whether the mark on their receipt is still there.</p>
           <p>With the receipt a voter can also check that their own vote is in, as they gave it.</p>
-          <p><b>What it does not protect against:</b> us. We run the machine that counts. A dishonest owner of Fairest could invent voters, and no page would show it. If that worries you, ask the publisher for the list of all votes. It has every vote with its result and its reason, without addresses, and you can add it up yourself.</p>
+          <p><b>What it does not protect against:</b> <Link className="link" href="/about">us</Link>. We run the machine that counts. A dishonest owner of Fairest could invent voters, and no page would show it. If that worries you, ask the publisher for the list of all votes. It has every vote with its result and its reason, without addresses, and you can add it up yourself.</p>
         </div>
       </section>
 

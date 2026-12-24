@@ -1,11 +1,12 @@
 import "server-only";
 import { and, count, eq, gte, isNull, lt, ne } from "drizzle-orm";
-import { entitlement, type Entitlement } from "@/lib/plans";
+import { entitlement, type Entitlement, type Plan } from "@/lib/plans";
 import { database, withWorkspace, type Tx } from "../db/client";
 import { ballots, memberships, users, voters, workspaces } from "../db/schema";
 import { sendEmail } from "../email/send";
 import { track } from "../events";
 import { Problem } from "../errors";
+import { billingConnected } from "../paddle";
 
 export async function ownerEmails(workspaceId: string) {
   return (await database()).select({ id: users.id, email: users.email, name: users.name, tipsOptOut: users.tipsOptOut }).from(memberships).innerJoin(users, eq(users.id, memberships.userId)).where(and(eq(memberships.workspaceId, workspaceId), eq(memberships.role, "owner")));
@@ -25,6 +26,9 @@ export async function votersThisYear(tx: Tx, now = new Date()): Promise<number> 
 }
 export const usedVoters = (workspaceId: string, now = new Date()) => withWorkspace(workspaceId, (tx) => votersThisYear(tx, now));
 
+/** True when the winners have to wait for a bigger plan. While no plan can be bought, nobody is held up by that. */
+export const mustUpgrade = (plan: Plan, used: number): boolean => billingConnected() && used > plan.voters && plan.id !== "county";
+
 /** One mail at 80% and one at 100%, once a year each. Voting goes on in both cases. */
 export async function warnAboutLimit(workspaceId: string, now = new Date()): Promise<void> {
   const [{ plan }, used] = await Promise.all([planOf(workspaceId), usedVoters(workspaceId, now)]);
@@ -32,6 +36,6 @@ export async function warnAboutLimit(workspaceId: string, now = new Date()): Pro
   if (!step) return;
   const key = `limit:${workspaceId}:${now.getUTCFullYear()}:${plan.id}:${step}`;
   let fresh = false;
-  for (const o of await ownerEmails(workspaceId)) fresh = (await sendEmail(o.email, "limit", { name: o.name, used, limit: plan.voters, plan: plan.name, stop: plan.stop, reached: step === 100 }, { workspaceId, dedupeKey: `${key}:${o.id}` })) || fresh;
+  for (const o of await ownerEmails(workspaceId)) fresh = (await sendEmail(o.email, "limit", { name: o.name, used, limit: plan.voters, plan: plan.name, stop: plan.stop, reached: step === 100, onSale: billingConnected() }, { workspaceId, dedupeKey: `${key}:${o.id}` })) || fresh;
   if (fresh) await track("limit_reached", { workspaceId }, { percent: step, plan: plan.id });
 }

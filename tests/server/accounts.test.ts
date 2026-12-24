@@ -16,8 +16,8 @@ describe("accounts", () => {
     const { userId, workspaceId } = await signUp({ name: "Ana", email: " Ana@Paper.test ", password: PASSWORD });
     const [mail] = await mailTo("ana@paper.test", "verify");
     const token = tokenIn(mail!.body);
-    expect(await verifyEmail(token)).toEqual({ userId });
-    expect(await verifyEmail(token)).toBeNull();
+    expect(await verifyEmail(token, { userId, password: "" })).toEqual({ userId });
+    expect(await verifyEmail(token, { userId, password: "" })).toBeNull();
     expect(await mailTo("ana@paper.test", "welcome")).toHaveLength(1);
     const [w] = await (await database()).select().from(workspaces).where(eq(workspaces.id, workspaceId));
     expect(w).toMatchObject({ name: "Ana", plan: "free" });
@@ -79,7 +79,9 @@ describe("accounts", () => {
     const { ballot, publication } = await getBallot(p.workspaceId, id);
     await expect(deleteAccount(p.userId, PASSWORD)).rejects.toThrow("only owner");
     await expect(deleteWorkspace(p.actor, "wrong")).rejects.toThrow("exactly");
-    await deleteWorkspace(p.actor, "Gil");
+    // The account goes by the name of its first paper.
+    await expect(deleteWorkspace(p.actor, "Gil")).rejects.toThrow("exactly");
+    await deleteWorkspace(p.actor, publication.name);
     const db = await database();
     for (const t of [ballots, publications, categories, nominees, voters, record]) expect(await db.select().from(t).where(eq(t.workspaceId, p.workspaceId))).toHaveLength(0);
     expect(await db.select().from(gone).where(eq(gone.path, `${publication.slug}/${ballot.slug}`))).toHaveLength(1);

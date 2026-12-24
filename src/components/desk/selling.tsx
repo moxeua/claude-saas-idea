@@ -6,12 +6,13 @@ import { many } from "@/lib/words";
 import { ActionButton, ConfirmButton, Dialog, useAction } from "../forms";
 import { Button, Field, Notice, Spinner, Tag } from "../ui";
 
-type Kind = "entry" | "category" | "ballot";
+type Kind = "entry" | "category" | "ballot" | "winner";
 export interface Offer { id: string; kind: Kind; name: string; about: string; priceCents: number; currency: string; places: number | null; paymentLink: string | null; open: boolean; taken: number }
 const START: Record<Kind, { name: string; price: number; places: number | null; about: string }> = {
   entry: { name: "Bigger entry", price: 75, places: null, about: "A picture, a text and a link next to your name on the ballot." },
   category: { name: "Category sponsor", price: 250, places: null, about: "“Presented by” with your logo above one category." },
   ballot: { name: "Ballot sponsor", price: 1500, places: 1, about: "Your logo at the top of the whole ballot, from the first day to the winners." },
+  winner: { name: "Winner package", price: 349, places: null, about: "Your picture in the winners’ issue and a framed certificate for the wall." },
 };
 const CURRENCIES = ["USD", "CAD", "GBP", "EUR", "AUD", "NZD"];
 
@@ -33,7 +34,7 @@ export function Offers({ id, offers, kinds, currency }: { id: string; offers: Of
           ))}
         </ul>
       )}
-      <ul className="grid gap-x-8 gap-y-4 md:grid-cols-3">
+      <ul className="grid gap-x-8 gap-y-6 sm:grid-cols-2 xl:grid-cols-4">
         {(Object.keys(START) as Kind[]).map((k) => <li key={k} className="grid content-start gap-2 border-t border-ink pt-3"><b>{kinds[k].name}</b><p className="text-sm text-muted">{kinds[k].does}.</p><Button size="sm" look="plain" className="w-fit" onClick={() => start(k, null)}>Offer this</Button></li>)}
       </ul>
       <Dialog ref={dialog} title={edit?.offer ? `Change ${edit.offer.name}` : edit ? kinds[edit.kind].name : "Offer"}>
@@ -45,13 +46,13 @@ export function Offers({ id, offers, kinds, currency }: { id: string; offers: Of
             run(() => saveOfferAction(id, edit.offer?.id ?? null, { kind: edit.kind, name: t("name"), about: t("about"), price: Number(t("price")), currency: t("currency") as "USD", places: t("places") ? Number(t("places")) : null, paymentLink: t("paymentLink") }), () => dialog.current?.close());
           }}>
             <Field id="offer-name" label="Name"><input id="offer-name" name="name" className="field" defaultValue={v.name} required maxLength={60} /></Field>
-            <Field id="offer-about" label="What the shop gets"><textarea id="offer-about" name="about" rows={2} className="field" defaultValue={v.about} maxLength={300} /></Field>
+            <Field id="offer-about" label="What the business gets"><textarea id="offer-about" name="about" rows={2} className="field" defaultValue={v.about} maxLength={300} /></Field>
             <div className="grid grid-cols-3 gap-3">
               <Field id="offer-price" label="Price"><input id="offer-price" name="price" type="number" min={0} step="0.01" className="field" defaultValue={v.price} required /></Field>
               <Field id="offer-currency" label="Currency"><select id="offer-currency" name="currency" className="field" defaultValue={v.currency}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</select></Field>
               <Field id="offer-places" label="How many" optional><input id="offer-places" name="places" type="number" min={1} max={1000} className="field" defaultValue={v.places ?? ""} /></Field>
             </div>
-            <Field id="offer-link" label="Your payment link" optional hint="A Stripe payment link with the same price, for example. The money goes to you, we take nothing. Without a link the shop sees that you will send an invoice."><input id="offer-link" name="paymentLink" className="field" defaultValue={v.paymentLink ?? ""} placeholder="https://buy.stripe.com/…" aria-describedby="offer-link-hint" /></Field>
+            <Field id="offer-link" label="Your payment link" optional hint="A Stripe payment link with the same price, for example. The money goes to you, we take nothing. Without a link the business sees that you will send an invoice."><input id="offer-link" name="paymentLink" className="field" defaultValue={v.paymentLink ?? ""} placeholder="https://buy.stripe.com/…" aria-describedby="offer-link-hint" /></Field>
             {error && <Notice kind="problem" live>{error}</Notice>}
             <div className="flex gap-3"><Button type="submit" disabled={pending}>{pending && <Spinner />}{edit.offer ? "Save" : "Put it on sale"}</Button><Button look="quiet" onClick={() => dialog.current?.close()}>Close</Button></div>
           </form>
@@ -73,7 +74,7 @@ export function Orders({ rows, several }: { rows: OrderLine[]; several?: boolean
             <div className="min-w-0 flex-1 basis-72">
               <p><b>{o.shop}</b>, {o.offer}{(o.category || o.entry) && <span className="text-muted"> for {o.category ?? o.entry}</span>}</p>
               <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-muted"><Tag tone={tone}>{state}</Tag><span className="min-w-0 break-words">{o.price}, ordered {o.when}{several && `, ${o.ballot}`}, <a className="link" href={`mailto:${o.email}`}>{o.email}</a></span></p>
-              {o.status === "late" && <p className="mt-1 text-sm">The payment came after the reservation ran out and somebody else took the place. Give the shop another place or pay it back.</p>}
+              {o.status === "late" && <p className="mt-1 text-sm">The payment came after the reservation ran out and somebody else took the place. Give the business another place or pay it back.</p>}
             </div>
             {(o.status === "reserved" || o.status === "paid") && (
               <span className="flex gap-1">
@@ -91,7 +92,7 @@ export function Orders({ rows, several }: { rows: OrderLine[]; several?: boolean
 export interface ShopLine { id: string; name: string; contact: string; email: string; state: "unconfirmed" | "waiting" | "accepted" | "refused"; ballot: string; categories: string[]; views: number; clicks: number; bought: string | null; when: string }
 const STATE = { unconfirmed: ["grey", "Address not confirmed yet"], waiting: ["gold", "Waiting for you"], accepted: ["blue", "Has a page"], refused: ["red", "Refused"] } as const;
 export function Shops({ rows, several }: { rows: ShopLine[]; several?: boolean }) {
-  if (!rows.length) return <p className="border-t border-line py-4 text-muted">No shop has asked for its page yet. Each name on the ballot has a link &ldquo;Is this your business?&rdquo;.</p>;
+  if (!rows.length) return <p className="border-t border-line py-4 text-muted">No business has asked for its page yet. Each name on the ballot has a link &ldquo;Is this your business?&rdquo;.</p>;
   return (
     <ul className="border-t-[3px] border-ink">
       {rows.map((s) => (

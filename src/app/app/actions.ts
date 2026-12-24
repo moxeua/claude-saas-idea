@@ -76,6 +76,12 @@ export async function changePasswordAction(_: Result | null, d: FormData): Promi
     await accounts.changePassword(user.id, user.sessionId, text(d, "current"), text(d, "next"));
   }) as Promise<Result>;
 }
+export async function signOutOthersAction(): Promise<Result> {
+  return attempt(async () => {
+    const user = await requireUser();
+    await accounts.endOtherSessions(user.id, user.sessionId);
+  }) as Promise<Result>;
+}
 export async function deleteAccountAction(_: Result | null, d: FormData): Promise<Result> {
   const r = (await attempt(async () => {
     const user = await requireUser();

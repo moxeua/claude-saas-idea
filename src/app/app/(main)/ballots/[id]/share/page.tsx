@@ -33,6 +33,7 @@ export default async function SharePage({ params }: { params: Promise<{ id: stri
   const shop = nominating
     ? `Hello,\n\nReaders of ${p.name} are nominating the best of ${p.place}. If your customers like you, ask them to name you by ${day(b.nominateUntil)}:\n\n${url}\n\nThe most nominated names go on to the vote on ${day(b.voteFrom)}. Buying an ad does not change who gets there.\n\n${p.name}`
     : `Hello,\n\nYour name is on the ballot of ${b.title}. Find your category, open your name and press "Is this your business?". You get a poster for the counter and pictures to post, for free.\n\n${url}\n\n${p.name}`;
+  const fewer = `This year every vote for ${b.title} is confirmed by email, and each reader has one ballot. Repeated and bought votes fall out. So the number of votes will probably be smaller than last year. We will publish how many counted, how many did not, and why.`;
   return (
     <>
       {!b.publishedAt && <Notice>The ballot is not public yet. These links work from the moment you make it public.</Notice>}
@@ -46,7 +47,7 @@ export default async function SharePage({ params }: { params: Promise<{ id: stri
           <Part title="Pictures to post" lead="In your color, with the date.">
             <div className="flex flex-wrap items-end gap-5">
               {(["wide", "square", "story"] as const).map((s) => (
-                <a key={s} href={`/api/picture/${path}?shape=${s}&download`} download={`${b.slug}-${s}.png`} className="grid gap-1.5 text-sm font-semibold underline underline-offset-4">
+                <a key={s} href={`/api/picture/${path}?shape=${s}&download=1`} download={`${b.slug}-${s}.png`} className="grid gap-1.5 text-sm font-semibold underline underline-offset-4">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {b.publishedAt && <img src={`/api/picture/${path}?shape=${s}`} alt="" loading="lazy" className={{ wide: "h-28", square: "h-40", story: "h-56" }[s] + " w-auto border border-line"} />}
                   {{ wide: "Wide", square: "Square", story: "Story" }[s]}
@@ -55,7 +56,8 @@ export default async function SharePage({ params }: { params: Promise<{ id: stri
             </div>
           </Part>
           <Part title="Text for your newsletter" lead="Change it as you like."><CopyText text={letter} label="Copy the text" /></Part>
-          <Part title="Mail to the shops" lead="Shops bring the most voters. Send it to the ones you know."><CopyText text={shop} label="Copy the mail" /></Part>
+          <Part title="About the number of votes" lead="Print it before voting opens. An open form counts everything, so last year’s number was probably higher."><CopyText text={fewer} label="Copy the note" /></Part>
+          <Part title="Mail to the businesses" lead="Businesses bring the most voters. Send it to the ones you know."><CopyText text={shop} label="Copy the mail" /></Part>
         </>
       )}
     </>

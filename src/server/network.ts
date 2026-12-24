@@ -1,13 +1,14 @@
 import "server-only";
 import { readFileSync } from "node:fs";
-import { isIPv4, isIPv6 } from "node:net";
+import { isIPv4 } from "node:net";
 import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { database } from "./db/client";
 import { facts } from "./db/schema";
+import { env } from "./env";
 import { report } from "./errors";
-import { clientIp } from "./limits";
+import { clientIp, household } from "./limits";
 
 // ---- Throwaway mail ----
 
@@ -103,16 +104,11 @@ export interface Origin {
   zone: string | null;
   hosting: boolean;
 }
-export const household = (ip: string) => (isIPv6(ip) ? expand(ip).slice(0, 4).join(":") : ip);
-function expand(ip: string): string[] {
-  const [head = "", tail = ""] = ip.split("%")[0]!.split("::");
-  const a = head ? head.split(":") : [];
-  const b = tail ? tail.split(":") : [];
-  return ip.includes("::") ? [...a, ...Array<string>(Math.max(0, 8 - a.length - b.length)).fill("0"), ...b] : a;
-}
+/** Vercel writes where an address is. Anywhere else a visitor could write these headers, so they are not read, unless the host is known to set them. */
+const placed = () => Boolean(process.env.VERCEL) || env().TRUST_PLACE_HEADERS;
 const clean = (v: string | null, shape: RegExp) => (v && shape.test(v) ? v : null);
 export async function origin(): Promise<Origin> {
-  const h = await headers();
+  const h = placed() ? await headers() : new Headers();
   const ip = await clientIp();
   return {
     address: household(ip),

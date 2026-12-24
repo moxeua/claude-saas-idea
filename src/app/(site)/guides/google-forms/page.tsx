@@ -20,7 +20,7 @@ export default function Page() {
         <li>Collect addresses as “Responder input”, and say in the form that you will write to some voters. It stops nobody serious, but it puts off the bored.</li>
         <li>Use the kind of question where people choose one answer. With free text you spend a week joining spellings.</li>
         <li>Put the names in random order, if the question type allows it. The first name in a list gets votes for being first.</li>
-        <li>Switch off the summary that shows results after sending. People vote differently when they see who is ahead, and shops start counting.</li>
+        <li>Switch off the summary that shows results after sending. People vote differently when they see who is ahead, and businesses start counting.</li>
         <li>Set a date for closing, and close it yourself on that evening.</li>
       </ol>
 
@@ -35,12 +35,12 @@ export default function Page() {
       <ul>
         <li><b>Whether the address belongs to the voter.</b> Unless you use “Verified”, nobody was asked.</li>
         <li><b>Whether forty ballots came from one phone.</b> The sheet has no connection and no device in it.</li>
-        <li><b>Whether a shop rose overnight.</b> It has the times, so you can find out, but you have to look for every name in every category.</li>
+        <li><b>Whether a business rose overnight.</b> It has the times, so you can find out, but you have to look for every name in every category.</li>
         <li><b>Whether you changed something afterwards.</b> Anyone who can edit the sheet can change a vote. The version history shows it to you, not to your readers.</li>
       </ul>
 
       <h2>When it is good enough</h2>
-      <p>A dozen categories, a few hundred voters, nothing for sale, and nobody who would buy a win. For a church fair or a school, do not pay for anything. When shops start to print “Winner” on their windows, the question who counted, and how, becomes yours. <Link href="/compare">What you get for money</Link></p>
+      <p>A dozen categories, a few hundred voters, nothing for sale, and nobody who would buy a win. For a church fair or a school, do not pay for anything. When businesses start to print “Winner” on their windows, the question who counted, and how, becomes yours. <Link href="/compare">What you get for money</Link></p>
     </GuidePage>
   );
 }

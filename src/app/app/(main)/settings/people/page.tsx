@@ -27,7 +27,7 @@ export default async function PeoplePage() {
           <h2 className="mb-4 text-xl">Invite a colleague</h2>
           <ActionForm clear action={inviteAction} done="Invitation sent. It works for 7 days." className="grid max-w-lg gap-4">
             <Field id="email" label="Email"><input id="email" name="email" type="email" className="field" required /></Field>
-            <Field id="role" label="Role" hint="Editors run ballots. Sellers see shops, offers and orders, never voters."><select id="role" name="role" className="field max-w-52" defaultValue="editor" aria-describedby="role-hint"><option value="editor">Editor</option><option value="seller">Seller</option></select></Field>
+            <Field id="role" label="Role" hint="Editors run ballots. Sellers see businesses, offers and orders, never voters."><select id="role" name="role" className="field max-w-52" defaultValue="editor" aria-describedby="role-hint"><option value="editor">Editor</option><option value="seller">Seller</option></select></Field>
             <Submit className="w-fit" busy="Sending">Send invitation</Submit>
           </ActionForm>
         </section>

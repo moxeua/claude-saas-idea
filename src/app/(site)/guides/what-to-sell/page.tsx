@@ -7,7 +7,7 @@ export const metadata = guideMeta("what-to-sell");
 
 export default function Page() {
   return (
-    <GuidePage slug="what-to-sell" lead="The vote is free for readers and for every nominee. Shops still pay for being seen in it. These are the things that others sell, with the prices we could find." next={{ title: "Sell entries and sponsors on the ballot itself", text: "With Fairest shops order on their own page and pay through your Stripe link or on your invoice. You keep all of it.", href: "/pricing", label: "See the plans" }}>
+    <GuidePage slug="what-to-sell" lead="The vote is free for readers and for every nominee. Businesses still pay for being seen in it. These are the things that others sell, with the prices we could find." next={{ title: "Sell entries and sponsors on the ballot itself", text: "With Fairest businesses order on their own page and pay through your Stripe link or on your invoice. You keep all of it.", href: "/pricing", label: "See the plans" }}>
       <h2>Four things, from first to last</h2>
       <Scroll label="What others sell and for how much">
         <table className="min-w-xl">
@@ -23,7 +23,7 @@ export default function Page() {
       <p className="text-sm text-muted">Prices without a link come from success stories chosen by <Out href="https://lab.secondstreet.com/">Second Street</Out>, a company that sells software for such votes. Read them as what worked for good sellers, not as an average.</p>
 
       <h2>What to charge the first time</h2>
-      <p>Look at what the same shops pay you today. A bigger entry stands for weeks on a page that the whole town opens, next to the shop’s direct competitors. If your smallest ad costs $60, start at $60 to $90. You can raise it next year. You cannot lower it without explaining.</p>
+      <p>Look at what the same businesses pay you today. A bigger entry stands for weeks on a page that the whole town opens, next to direct competitors. If your smallest ad costs $60, start at $60 to $90. You can raise it next year. You cannot lower it without explaining.</p>
       <p>Do the sum before you call anyone. Eighty categories with five finalists are 400 entries. If one in fifteen buys at $75, that is $2,000. Whether one in fifteen will buy depends on your calls, not on the software. Put in your own numbers <Link href="/#earn">here</Link>.</p>
 
       <h2>Whom to call first</h2>
@@ -31,7 +31,7 @@ export default function Page() {
         <li><b>Finalists who do something already.</b> Whoever prints your poster or shares the ballot cares about winning.</li>
         <li><b>Categories with a close race and good margins.</b> Dentists, roofers, real estate agents, car dealers.</li>
         <li><b>Last year’s winners.</b> They have something to lose.</li>
-        <li><b>Shops that are finalists in three categories.</b> Offer them one price for all.</li>
+        <li><b>Businesses that are finalists in three categories.</b> Offer them one price for all.</li>
       </ol>
 
       <h2>What costs you trust</h2>
@@ -40,7 +40,7 @@ export default function Page() {
         <li><b>Fine:</b> being seen better, marked as paid. A sponsor who is not in the race they sponsor.</li>
         <li><b>Risky:</b> a sponsor inside their own category. Say no, or say it in large letters.</li>
         <li><b>Risky:</b> selling to winners before the public knows who won. They will tell someone, and then your sales team knew first.</li>
-        <li><b>Never:</b> a place on the ballot, a vote, a better position in the list, or a word to a shop about how it is doing.</li>
+        <li><b>Never:</b> a place on the ballot, a vote, a better position in the list, or a word to a business about how it is doing.</li>
       </ul>
       <p>The opposite trouble exists as well. A Missouri publisher warns others about <Out href="https://mopress.com/stories/should-newspapers-hold-a-readers-choice-contest,39267">businesses that bought ads, did not win, and were unhappy</Out>. Put it into the order: “This does not add votes.”</p>
 

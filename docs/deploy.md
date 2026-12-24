@@ -17,11 +17,11 @@ Never put a key in a chat, a commit or a file in the repository.
 ## 2. Vercel
 
 1. New project from this repository. Framework and build command come from `vercel.json`; the build applies the migrations.
-2. Settings from `.env.example`. Needed: `APP_URL`, `DATABASE_URL`, `DATA_KEY`, `CRON_SECRET`, `ADMIN_EMAILS`, `RESEND_API_KEY`, `EMAIL_FROM`, `SUPPORT_EMAIL`, `LEGAL_NAME`, `LEGAL_ADDRESS`, `LEGAL_HOSTING`. Without the first four the app refuses to start and says which is missing.
+2. Settings from `.env.example`. Needed: `APP_URL`, `DATABASE_URL`, `DATA_KEY`, `CRON_SECRET`, `ADMIN_EMAILS`, `RESEND_API_KEY`, `EMAIL_FROM`, `SUPPORT_EMAIL`, `LEGAL_NAME`, `LEGAL_ADDRESS`, `LEGAL_HOSTING`. Without `DATABASE_URL`, `DATA_KEY` or `CRON_SECRET` the app refuses to start and says which is missing.
 3. Choose the region next to the database. `vercel.json` says Washington, because the first customers are American papers.
 4. Preview deployments: give them their own database, or none. Never the real one, because each build applies migrations.
 
-**Any other host:** `docker build -t fairest .`, run it with the same settings plus `RUN_JOBS=1`, and set `TRUSTED_PROXIES` to the number of proxies in front. CI starts this container on every push.
+**Any other host:** `docker build -t fairest .`, run it with the same settings plus `RUN_JOBS=1` and `TRUSTED_PROXIES`, the number of proxies in front that write `x-forwarded-for`. The app does not start there without that number, because the limits need the real address of a reader. Set `TRUST_PLACE_HEADERS=1` only if your host writes the `x-vercel-ip-*` headers itself; otherwise a visitor could write them. CI starts this container on every push.
 
 The database user must be allowed to create a role (`fairest_app`), which Supabase and Neon allow. Take the pooled address; the app does not need prepared statements.
 
@@ -30,6 +30,7 @@ The database user must be allowed to create a role (`fairest_app`), which Supaba
 1. Add the domain in Resend, copy its DNS records (SPF, DKIM), add DMARC: `_dmarc TXT "v=DMARC1; p=quarantine; rua=mailto:…"`.
 2. `EMAIL_FROM="Fairest <vote@your-domain>"`.
 3. Send a code to Gmail, Outlook, Yahoo and iCloud and look where it lands. New domains start slowly: do not open with a ballot of 50,000 readers.
+4. `MAILS_PER_DAY` (30,000 unless you change it) is the most codes that leave in a day for all publishers together. Raise it before a big ballot, and set a limit at Resend as well.
 
 ## 4. Payments
 

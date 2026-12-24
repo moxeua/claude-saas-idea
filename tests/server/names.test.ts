@@ -138,7 +138,9 @@ describe("limits and drafts", () => {
 describe("AC45 short polls", () => {
   it("take votes by the same rules and show the result by themselves at the end", async () => {
     const p = await paper(actor);
-    const { id } = await createPoll(actor, { publicationId: p.id, question: "Which park needs a playground first?", answers: ["North park", "South park", "north park"], until: toLocal(new Date(Date.now() + 2 * DAY), p.timezone) });
+    const poll = { publicationId: p.id, question: "Which park needs a playground first?", until: toLocal(new Date(Date.now() + 2 * DAY), p.timezone) };
+    await expect(createPoll(actor, { ...poll, answers: ["North park", "South park", "north park"] })).rejects.toThrow("Two of the answers are the same");
+    const { id } = await createPoll(actor, { ...poll, answers: ["North park", "South park"] });
     const { page, tree } = await seen(actor, id);
     expect(tree[0]!.categories[0]!.nominees).toHaveLength(2);
     const cat = tree[0]!.categories[0]!;

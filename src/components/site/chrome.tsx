@@ -6,9 +6,11 @@ import { PageSeen } from "./page-seen";
 
 const NAV = [
   ["/sample", "Sample ballot"],
-  ["/how-the-count-works", "How the count works"],
-  ["/tools", "Free tools"],
+  ["/how-the-count-works", "The count"],
+  ["/sell", "For ad sales"],
   ["/pricing", "Pricing"],
+  ["/compare", "Compare"],
+  ["/tools", "Free tools"],
 ] as const;
 
 export async function SiteHeader() {
@@ -36,9 +38,9 @@ export async function SiteHeader() {
 
 const FOOTER: [string, [string, string][]][] = [
   ["Free tools", [["/tools/check-a-ballot", "Check a ballot you ran"], ["/tools/categories", "Category list"], ["/tools/rules", "Rules writer"], ["/tools/poster", "Vote for us poster"]]],
-  ["Product", [["/sample", "Sample ballot"], ["/how-the-count-works", "How the count works"], ["/pricing", "Pricing"], ["/compare", "Compare"], ["/security", "Security"]]],
+  ["Product", [["/sample", "Sample ballot"], ["/how-the-count-works", "How the count works"], ["/sell", "For ad sales"], ["/pricing", "Pricing"], ["/compare", "Compare"], ["/security", "Security"]]],
   ["Guides", [["/guides/only-advertisers-win", "“Only advertisers win”"], ["/guides/run-a-readers-choice-vote", "Run a readers’ choice vote"], ["/guides/fake-votes", "Spot fake votes"], ["/guides", "All guides"]]],
-  ["Company", [["/support", "Support"], ["/privacy", "Privacy"], ["/terms", "Terms"], ["/dpa", "Data processing"]]],
+  ["Company", [["/about", "Who runs this"], ["/support", "Support"], ["/privacy", "Privacy"], ["/terms", "Terms"], ["/dpa", "Data processing"]]],
 ];
 
 export function SiteFooter() {
@@ -47,7 +49,7 @@ export function SiteFooter() {
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[17rem_1fr]">
         <div>
           <Logo />
-          <p className="mt-3 max-w-60 text-sm text-[#c3cae0]">Best-of votes for local papers and magazines, with a count anyone can check.</p>
+          <p className="mt-3 max-w-60 text-sm text-[#c3cae0]">Best-of votes for local papers and magazines, with a count that anyone can read.</p>
         </div>
         <div className="grid grid-cols-2 gap-8 sm:grid-cols-4">
           {FOOTER.map(([title, links]) => (

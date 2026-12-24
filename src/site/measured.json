@@ -1,11 +1,13 @@
 {
- "contests": 224,
- "honest": 675021,
- "held": 944,
- "aside": 1465,
+ "contests": 252,
+ "honest": 776218,
+ "held": 1055,
+ "aside": 1648,
  "worst": 0.006333122229259025,
- "rises": 985,
+ "rises": 1101,
  "wronglyFewer": 1,
+ "firsts": 13619,
+ "wronglyFirst": 4,
  "answer": {
   "honest": 0.4,
   "seller": 0.05
@@ -19,7 +21,9 @@
    "seen": 0,
    "agreed": 0,
    "right": 28,
-   "looked": 28
+   "looked": 28,
+   "first": 0,
+   "checked": 28
   },
   "throwaway": {
    "votes": 9362,
@@ -29,7 +33,9 @@
    "seen": 1,
    "agreed": 0,
    "right": 28,
-   "looked": 28
+   "looked": 28,
+   "first": 0,
+   "checked": 28
   },
   "one_gmail": {
    "votes": 6577,
@@ -39,7 +45,9 @@
    "seen": 0,
    "agreed": 0,
    "right": 28,
-   "looked": 28
+   "looked": 28,
+   "first": 0,
+   "checked": 28
   },
   "shop_tablet": {
    "votes": 6613,
@@ -49,7 +57,9 @@
    "seen": 17,
    "agreed": 15,
    "right": 28,
-   "looked": 28
+   "looked": 28,
+   "first": 0,
+   "checked": 28
   },
   "click_farm": {
    "votes": 6933,
@@ -59,7 +69,9 @@
    "seen": 0,
    "agreed": 0,
    "right": 28,
-   "looked": 28
+   "looked": 28,
+   "first": 0,
+   "checked": 28
   },
   "careful": {
    "votes": 8269,
@@ -69,7 +81,9 @@
    "seen": 25,
    "agreed": 23,
    "right": 18,
-   "looked": 28
+   "looked": 28,
+   "first": 0,
+   "checked": 28
   },
   "flawless": {
    "votes": 6481,
@@ -79,7 +93,21 @@
    "seen": 28,
    "agreed": 28,
    "right": 0,
-   "looked": 28
+   "looked": 28,
+   "first": 0,
+   "checked": 28
+  },
+  "slow": {
+   "votes": 8829,
+   "caught": 2,
+   "contests": 28,
+   "stolen": 28,
+   "seen": 1,
+   "agreed": 0,
+   "right": 0,
+   "looked": 0,
+   "first": 27,
+   "checked": 26
   }
  }
 }

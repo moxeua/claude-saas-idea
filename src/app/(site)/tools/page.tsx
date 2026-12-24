@@ -8,7 +8,7 @@ const TOOLS = [
   { href: "/tools/check-a-ballot", name: "Check a ballot you ran", who: "For papers", text: "Open the answers from Google Forms or another tool. You see repeated mailboxes, crowded connections, and wins that came from nowhere.", get: "A report you can print" },
   { href: "/tools/categories", name: "Category list", who: "For papers", text: `${READY_COUNT} categories in twelve groups. Tick what fits your town.`, get: "A list to copy, or a spreadsheet" },
   { href: "/tools/rules", name: "Rules writer", who: "For papers", text: "A dozen questions, from who can win to what money can buy.", get: "Rules in plain words" },
-  { href: "/tools/poster", name: "“Vote for us” poster", who: "For shops", text: "Your name, the category, and a code that opens the ballot. Works for any vote.", get: "A page to print" },
+  { href: "/tools/poster", name: "“Vote for us” poster", who: "For businesses", text: "Your name, the category, and a code that opens the ballot. Works for any vote.", get: "A page to print" },
 ];
 
 export default function Page() {

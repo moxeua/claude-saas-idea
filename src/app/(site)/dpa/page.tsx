@@ -4,20 +4,20 @@ import { Article } from "@/components/site/article";
 import { DraftNotice, Operator } from "@/components/site/operator";
 import { processors } from "@/server/processors";
 
-export const metadata: Metadata = { title: "Data processing agreement", description: "The agreement under Art. 28 GDPR for the data of voters and shops on your ballots.", alternates: { canonical: "/dpa" } };
+export const metadata: Metadata = { title: "Data processing agreement", description: "The agreement under Art. 28 GDPR for the data of voters and businesses on your ballots.", alternates: { canonical: "/dpa" } };
 
 export default function DpaPage() {
   return (
-    <Article title="Data processing agreement" lead="For the data of people who vote on your ballots and of shops that claim a page. It applies from the moment you create an account, so nothing has to be signed. If you need a signed copy, write to support.">
+    <Article title="Data processing agreement" lead="For the data of people who vote on your ballots and of businesses that claim a page. It applies from the moment you create an account, so nothing has to be signed. If you need a signed copy, write to support.">
       <DraftNotice />
       <h2>1. Roles</h2>
       <Operator />
       <p>You, the publisher, are the controller of this data. We process it for you, under Art. 28 GDPR and the UK GDPR. Where a law in the United States or Canada uses other words, we are your service provider and do not sell or share the data.</p>
       <h2>2. What is processed</h2>
       <ul>
-        <li><b>Purpose:</b> taking nominations and votes, checking that one person votes once, counting, answering voters who check their vote, and running the pages and orders of shops</li>
-        <li><b>People:</b> voters, and contacts at the nominated shops</li>
-        <li><b>Data:</b> as listed in the <Link href="/privacy#voters">privacy notice</Link>: email addresses, choices, coded marks of connection and device, country and state, times, newsletter consent, and what shops enter</li>
+        <li><b>Purpose:</b> taking nominations and votes, checking that one person votes once, counting, answering voters who check their vote, and running the pages and orders of businesses</li>
+        <li><b>People:</b> voters, and contacts at the nominated businesses</li>
+        <li><b>Data:</b> as listed in the <Link href="/privacy#voters">privacy notice</Link>: email addresses, choices, coded marks of connection and device, country and state, times, newsletter consent, and what businesses enter</li>
         <li><b>Duration:</b> as long as your account exists. What could lead back to a voter is deleted 180 days after the winners, except addresses with newsletter consent, which stay until you erase them</li>
       </ul>
       <h2>3. Our duties</h2>

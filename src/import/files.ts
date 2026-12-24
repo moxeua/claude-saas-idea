@@ -2,8 +2,9 @@ import { strFromU8, unzipSync } from "fflate";
 import Papa from "papaparse";
 
 /** Reads CSV and Excel files. Runs in the browser, so a ballot never has to leave the computer it is on. */
-export const MAX_ROWS = 100_000;
-export const MAX_COLUMNS = 600;
+/** Far more than any ballot has. A small file can claim to be huge, and filling it up would freeze the page. */
+export const MAX_ROWS = 20_000;
+export const MAX_COLUMNS = 100;
 const tidy = (s: string | undefined) => (s ?? "").trim();
 export const MAX_CELL = 2_000;
 export const MAX_FILE_BYTES = 25 * 1024 * 1024;
@@ -161,13 +162,15 @@ function readXlsx(bytes: Uint8Array): Sheet[] {
     for (const r of xml.matchAll(/<(?:\w+:)?row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?row>)/g)) {
       const index = Number(attr(r[1]!, "r") ?? auto + 1) - 1;
       auto = index + 1;
-      if (index > MAX_ROWS + 1000 || !r[2]) continue;
+      if (index > MAX_ROWS + 100) break;
+      if (!r[2]) continue;
       const row: string[] = [];
       let col = -1;
       for (const c of r[2].matchAll(/<(?:\w+:)?c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?c>)/g)) {
         const ref = /^([A-Z]+)\d+$/.exec(attr(c[1]!, "r") ?? "");
         col = ref ? [...ref[1]!].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1 : col + 1;
-        if (col >= MAX_COLUMNS + 50 || !c[2]) continue;
+        if (col > MAX_COLUMNS + 1) break;
+        if (!c[2]) continue;
         const type = attr(c[1]!, "t") ?? "n";
         const style = Number(attr(c[1]!, "s") ?? 0);
         const v = /<(?:\w+:)?v(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?v>/.exec(c[2])?.[1];

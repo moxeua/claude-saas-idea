@@ -2,6 +2,7 @@
 import { startTransition, useActionState, useRef, useState, useTransition, type ComponentProps, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
+import { reach } from "@/lib/reach";
 import type { Result } from "@/server/errors";
 import { Button, Notice, Spinner } from "./ui";
 
@@ -12,7 +13,7 @@ export function ActionForm({ action, children, done, className, onDone, clear }:
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
   const [state, run] = useActionState<Result | null, FormData>(async (previous, data) => {
-    const result = await action(previous, data);
+    const result = (await reach(() => action(previous, data))) as Result;
     if (result.ok) {
       if (clear) form.current?.reset();
       onDone?.();
@@ -64,7 +65,7 @@ export function useAction() {
   const run = <T,>(action: () => Promise<Result<T>>, then?: (r: Extract<Result<T>, { ok: true }>) => void) =>
     start(async () => {
       setError("");
-      const r = await action();
+      const r = await reach(action);
       if (!r.ok) return setError(r.error);
       then?.(r as Extract<Result<T>, { ok: true }>);
       router.refresh();

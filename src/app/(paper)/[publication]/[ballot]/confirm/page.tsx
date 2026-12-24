@@ -4,6 +4,8 @@ import { pathOf } from "@/components/ballot/frame";
 import { moment } from "@/lib/dates";
 import { env } from "@/server/env";
 import { phaseNow } from "@/server/services/public";
+import { Problem } from "@/server/errors";
+import { readLink, type Waiting } from "@/server/services/voting";
 import { shownAt } from "@/server/visit";
 
 export const metadata: Metadata = { title: "Confirm your ballot", robots: { index: false, follow: false } };
@@ -14,9 +16,18 @@ export default async function ConfirmPage({ params, searchParams }: { params: Pr
   if (s.kind !== "page") return null;
   const { b } = s;
   const { t } = await searchParams;
+  const token = typeof t === "string" ? t.slice(0, 80) : "";
+  let waiting: Waiting | null = null;
+  let problem = "";
+  try {
+    waiting = await readLink(b, token);
+  } catch (e) {
+    if (!(e instanceof Problem)) throw e;
+    problem = e.message;
+  }
   return (
     <div className="mx-auto max-w-5xl px-4 pt-10 sm:px-6">
-      <ConfirmLink token={typeof t === "string" ? t : ""} where={[b.publication.slug, b.ballot.slug]} title={b.ballot.title} paper={b.publication.name} url={env().APP_URL + pathOf(b)} daily={b.ballot.rules.frequency === "daily"} phase={phaseNow(b.ballot) === "nominate" ? "nominate" : "vote"} closes={b.ballot.voteUntil ? moment(b.ballot.voteUntil, b.publication.timezone) : ""} />
+      <ConfirmLink token={token} waiting={waiting} problem={problem} where={[b.publication.slug, b.ballot.slug]} title={b.ballot.title} paper={b.publication.name} url={env().APP_URL + pathOf(b)} daily={b.ballot.rules.frequency === "daily"} phase={phaseNow(b.ballot) === "nominate" ? "nominate" : "vote"} closes={b.ballot.voteUntil ? moment(b.ballot.voteUntil, b.publication.timezone) : ""} />
     </div>
   );
 }

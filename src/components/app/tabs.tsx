@@ -9,7 +9,7 @@ export function MainNav({ seller, waiting }: { seller: boolean; waiting: number 
   const path = usePathname();
   const tabs = [
     ...(seller ? [] : [{ href: "/app", label: "Ballots", on: path === "/app" || /^\/app\/(ballots|polls|start)/.test(path) }]),
-    { href: "/app/shops", label: "Shops", on: path.startsWith("/app/shops"), n: waiting },
+    { href: "/app/shops", label: "Businesses", on: path.startsWith("/app/shops"), n: waiting },
     { href: "/app/settings", label: "Settings", on: path.startsWith("/app/settings") },
   ];
   return (
@@ -45,14 +45,14 @@ function Row({ label, tabs, path }: { label: string; tabs: { href: string; label
 export function BallotNav({ id, poll, seller, practice, names, voters }: { id: string; poll: boolean; seller: boolean; practice: boolean; names: number; voters: number }) {
   const at = (p: string) => `/app/ballots/${id}${p}`;
   const tabs = seller
-    ? [{ href: at("/selling"), label: "Selling" }]
+    ? [{ href: at("/calls"), label: "Call list" }, { href: at("/selling"), label: "Selling" }]
     : [
         { href: at(""), label: "Overview" },
         ...(poll || practice ? [] : [{ href: at("/categories"), label: "Categories" }]),
-        ...(poll || practice ? [] : [{ href: at("/names"), label: "Names", n: names }, { href: at("/rules"), label: "Rules and dates" }]),
+        ...(poll || practice ? [] : [{ href: at("/names"), label: "Nominees", n: names }, { href: at("/rules"), label: "Rules and dates" }]),
         { href: at("/voters"), label: "Voters", n: voters },
         ...(poll ? [] : [{ href: at("/count"), label: "Count and winners" }]),
-        ...(poll || practice ? [] : [{ href: at("/selling"), label: "Selling" }]),
+        ...(poll || practice ? [] : [{ href: at("/selling"), label: "Selling" }, { href: at("/calls"), label: "Call list" }]),
         ...(practice ? [] : [{ href: at("/share"), label: "Share" }]),
       ];
   return <Row label="Ballot" tabs={tabs} path={usePathname()} />;

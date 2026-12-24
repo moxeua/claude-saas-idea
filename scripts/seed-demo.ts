@@ -7,7 +7,7 @@ process.env.LOCAL_DATABASE_DIR ??= ".data/pg";
 process.env.LOCAL_MAIL_DIR ??= ".data/mail";
 if (existsSync(`${process.env.LOCAL_DATABASE_DIR}/PG_VERSION`)) throw new Error(`${process.env.LOCAL_DATABASE_DIR} already holds a database. Move it away first, or set LOCAL_DATABASE_DIR to a new folder.`);
 
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { Vault } from "../src/server/crypto";
 import { closeDatabase, database } from "../src/server/db/client";
 import { users, workspaces } from "../src/server/db/schema";
@@ -32,9 +32,19 @@ const actor = { workspaceId, userId, name: "Imogen Vance", role: "owner" as cons
 const courier = await townPaper(actor);
 const year = new Date(now).getUTCFullYear();
 
-await townBallot(actor, courier, { title: `Best of Quillhaven ${year - 1}`, year: year - 1, opens: now - 400 * DAY, days: 14, voters: 1_800, seed: 5, clock });
-await townBallot(actor, courier, { title: "Best Holiday Shopping", year, opens: now - 15 * DAY, days: 14, voters: 1_500, seed: 21, clock, until: "settle", rules: { nominations: false } });
-await townBallot(actor, courier, { title: `Best of Quillhaven ${year + 1}`, year: year + 1, opens: now - 9 * DAY, days: 21, voters: 2_600, seed: 8, clock, until: "vote", now });
+const ids = [await townBallot(actor, courier, { title: `Best of Quillhaven ${year - 1}`, year: year - 1, opens: now - 400 * DAY, days: 14, voters: 1_800, seed: 5, clock }),
+  await townBallot(actor, courier, { title: "Best Holiday Shopping", year, opens: now - 15 * DAY, days: 14, voters: 1_500, seed: 21, clock, until: "settle", rules: { nominations: false } }),
+  await townBallot(actor, courier, { title: `Best of Quillhaven ${year + 1}`, year: year + 1, opens: now - 9 * DAY, days: 21, voters: 2_600, seed: 8, clock, until: "vote", now })];
+// Visits that fit the voters: of ten who open the page, four confirm a vote.
+for (const id of ids) await db.execute(sql`
+  insert into counts (workspace_id, ballot_id, day, kind, n)
+  select v.workspace_id, v.ballot_id, v.created_at::date, k.kind, ceil(count(*) * k.rate)::int
+  from voters v cross join (values ('ballot_viewed', 2.5), ('picks_started', 1.6), ('code_sent', 1.15), ('vote_confirmed', 1.0)) as k (kind, rate)
+  where v.ballot_id = ${id} and v.phase = 'vote' group by 1, 2, 3, 4, k.rate on conflict do nothing`);
+for (const id of ids) await db.execute(sql`
+  insert into counts (workspace_id, ballot_id, nominee_id, day, kind, n)
+  select n.workspace_id, n.ballot_id, n.id, current_date, k.kind, 1 + (12 + abs(hashtext(n.id::text)) % 90) / k.of
+  from nominees n cross join (values ('nominee_viewed', 1), ('link_clicked', 9)) as k (kind, of) where n.ballot_id = ${id} and n.status = 'approved' on conflict do nothing`);
 moveClock(null);
 await createBallot(actor, { publicationId: courier.id, title: "Best of the County", year: year + 1, tree: treeFromSet("small"), way: "ready" });
 await mailSettled();

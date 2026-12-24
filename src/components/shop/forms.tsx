@@ -31,15 +31,16 @@ export function SponsorForm({ token, order }: { token: string; order: { id: stri
     </ActionForm>
   );
 }
-export function OrderForm({ token, offer, entries, categories }: { token: string; offer: { id: string; kind: "entry" | "category" | "ballot"; soldOut: boolean }; entries: { id: string; name: string }[]; categories: { id: string; name: string; taken: boolean }[] }) {
+export function OrderForm({ token, offer, entries, categories }: { token: string; offer: { id: string; kind: "entry" | "category" | "ballot" | "winner"; soldOut: boolean }; entries: { id: string; name: string }[]; categories: { id: string; name: string; taken: boolean }[] }) {
   const [pay, setPay] = useState<string | null | undefined>();
   if (offer.soldOut) return <p className="self-center font-semibold text-muted">Taken</p>;
-  if (offer.kind === "entry" && !entries.length) return <p className="self-center text-muted">You have it for every entry.</p>;
+  const each = offer.kind === "entry" || offer.kind === "winner";
+  if (each && !entries.length) return <p className="self-center text-muted">You have it for every entry.</p>;
   if (pay !== undefined) return <Notice kind="done" live title="The place is yours for 48 hours" action={pay ? <a className="link font-semibold" href={pay}>Pay now</a> : undefined}>We also sent you a mail{pay ? " with the payment link" : ". The paper will write to you about payment"}.</Notice>;
   return (
     <ActionForm className="grid gap-3" action={async (previous, d) => { const r = await orderAction(token, previous, d); if (r.ok) setPay(r.data.pay); return r.ok ? { ok: true } : r; }}>
       <input type="hidden" name="offer" value={offer.id} />
-      {offer.kind === "entry" && <Field id={`n-${offer.id}`} label="For which entry?"><select id={`n-${offer.id}`} name="nominee" className="field">{entries.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</select></Field>}
+      {each && <Field id={`n-${offer.id}`} label={offer.kind === "winner" ? "For which place?" : "For which entry?"}><select id={`n-${offer.id}`} name="nominee" className="field">{entries.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</select></Field>}
       {offer.kind === "category" && <Field id={`c-${offer.id}`} label="Which category?"><select id={`c-${offer.id}`} name="category" className="field" required defaultValue=""><option value="" disabled>Choose one</option>{categories.map((c) => <option key={c.id} value={c.id} disabled={c.taken}>{c.name}{c.taken ? " (taken)" : ""}</option>)}</select></Field>}
       <Submit look="own" className="w-fit" busy="Reserving">Reserve it</Submit>
     </ActionForm>

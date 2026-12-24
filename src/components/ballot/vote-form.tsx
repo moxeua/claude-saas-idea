@@ -2,10 +2,11 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { confirmCodeAction, notMeAction, sendCodeAction, startedAction, voteAgainAction, type Shown } from "@/app/(paper)/[publication]/[ballot]/actions";
 import { nameKey, similar } from "@/lib/names";
+import { reach } from "@/lib/reach";
 import { many } from "@/lib/words";
 import { Rosette } from "../rosette";
 import { Button, cx, Notice, Spinner } from "../ui";
-import { startClock, useKept, visit } from "./kept";
+import { dropSecondClick, keepCode, keptCode, startClock, useKept, visit } from "./kept";
 import { ReceiptCard } from "./receipt";
 
 export interface FormNominee { id: string; name: string; about: string; link: string | null; imageId: string | null; paid: boolean }
@@ -52,7 +53,13 @@ export function VoteForm(p: Props) {
   const missing = Math.max(0, need - n);
 
   useEffect(startClock, []);
-  const go = (next: Step) => { setError(""); setStep(next); requestAnimationFrame(() => { top.current?.scrollIntoView({ block: "start" }); top.current?.focus({ preventScroll: true }); if (p.embedded) parent.postMessage({ fairest: "top" }, "*"); }); };
+  useEffect(() => {
+    // Only the browser knows that a code was on its way when the page was loaded again.
+    const code = keptCode(p.ballotId);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (code && !p.demo) setStep({ at: "code", ...code });
+  }, [p.ballotId, p.demo]);
+  const go = (next: Step) => { dropSecondClick(); setError(""); setStep(next); if (!p.demo) keepCode(p.ballotId, next.at === "code" ? next : null); requestAnimationFrame(() => { top.current?.scrollIntoView({ block: "start" }); top.current?.focus({ preventScroll: true }); if (p.embedded) parent.postMessage({ fairest: "top" }, "*"); }); };
   const pick = (category: string, value: string) => {
     if (!started.current && !p.preview && !p.demo) { started.current = true; void startedAction(p.where); }
     const next = { ...kept };
@@ -64,7 +71,7 @@ export function VoteForm(p: Props) {
     if (p.preview) return setError("This is a preview. Votes are taken once the ballot is public.");
     if (!known) return go({ at: "address" });
     start(async () => {
-      const r = await voteAgainAction(p.where, { ...payload(), visit: visit() });
+      const r = await reach(() => voteAgainAction(p.where, { ...payload(), visit: visit() }));
       if (!r.ok) return r.code === "forbidden" ? (setKnown(null), go({ at: "address" })) : setError(r.error);
       clear();
       setKnown({ ...known, picks: chosen, votedToday: true });
@@ -75,14 +82,14 @@ export function VoteForm(p: Props) {
   const send = () => start(async () => {
     setError("");
     if (p.demo) return go({ at: "code", ticket: "", to: form.email.replace(/^(.)[^@]*/, "$1…") });
-    const r = await sendCodeAction(p.where, { ...payload(), visit: visit(), ...form });
+    const r = await reach(() => sendCodeAction(p.where, { ...payload(), visit: visit(), ...form }));
     if (!r.ok) return setError(r.error);
     go({ at: "code", ...r.data });
   });
   const confirm = (ticket: string, code: string) => start(async () => {
     setError("");
-    if (p.demo) return code.replace(/\D/g, "") === p.demo.code ? go({ at: "done", receipt: { receipt: "SAMPLE-7K3M-Q9", mark: p.demo.mark, categories: n, remembered: true } as Shown }) : setError(`In this sample the code is always ${p.demo.code}.`);
-    const r = await confirmCodeAction(p.where, ticket, code, Boolean(p.embedded));
+    if (p.demo) return code.replace(/\D/g, "") === p.demo.code ? go({ at: "done", receipt: { receipt: "SAMPLE-7K3M-Q9", mark: p.demo.mark, categories: n, total: n, remembered: true } as Shown }) : setError(`In this sample the code is always ${p.demo.code}.`);
+    const r = await reach(() => confirmCodeAction(p.where, ticket, code, Boolean(p.embedded)));
     if (!r.ok) return setError(r.error);
     clear();
     go({ at: "done", receipt: r.data });
