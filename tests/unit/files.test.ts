@@ -1,0 +1,104 @@
+import { readFileSync } from "node:fs";
+import { strToU8, zipSync } from "fflate";
+import { describe, expect, it } from "vitest";
+import { businessName, readBallot, soundsLikeCategory } from "@/import/ballot";
+import { decodeText, FileProblem, MAX_COLUMNS, readCsv, readFile } from "@/import/files";
+import { linesFromText } from "@/import/lines";
+import { checkOldBallot, guessLayout, readTime } from "@/import/old-ballot";
+
+const bytes = (t: string) => new TextEncoder().encode(t);
+const xlsx = (sheet: string, extra: Record<string, string> = {}) => zipSync({
+  "xl/workbook.xml": strToU8(`<workbook xmlns:r="r"><sheets><sheet name="Votes &amp; more" sheetId="1" r:id="rId1"/></sheets></workbook>`),
+  "xl/_rels/workbook.xml.rels": strToU8(`<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>`),
+  "xl/sharedStrings.xml": strToU8(`<sst><si><t>Best Pizza</t></si><si><r><t>Joe’s </t></r><r><t>Pizza &amp; Sons</t></r></si></sst>`),
+  "xl/styles.xml": strToU8(`<styleSheet><cellXfs count="2"><xf numFmtId="0"/><xf numFmtId="22"/></cellXfs></styleSheet>`),
+  "xl/worksheets/sheet1.xml": strToU8(`<worksheet><sheetData>${sheet}</sheetData></worksheet>`),
+  ...Object.fromEntries(Object.entries(extra).map(([k, v]) => [k, strToU8(v)])),
+});
+
+describe("tables", () => {
+  it("reads commas, semicolons, tabs, quotes and Excel's own hint", () => {
+    expect(readCsv(bytes('Name,Choice\nA,"Joe, the baker"\n'))[1]).toEqual(["A", "Joe, the baker"]);
+    expect(readCsv(bytes("Name;Choice\nA;B, C\nD;E\n"))[1]).toEqual(["A", "B, C"]);
+    expect(readCsv(bytes("Name\tChoice\nA\tB\nC\tD\n"))[2]).toEqual(["C", "D"]);
+    expect(readCsv(bytes("sep=|\nName|Choice\nA|B\n"))[1]).toEqual(["A", "B"]);
+    expect(readCsv(bytes('a,b\n"two\nlines",c\n'))[1]).toEqual(["two\nlines", "c"]);
+  });
+  it("reads the alphabets old programs write", () => {
+    expect(decodeText(new Uint8Array([0x43, 0x61, 0x66, 0xe9]))).toBe("Café");
+    expect(decodeText(new Uint8Array([0xff, 0xfe, 0x43, 0, 0xe9, 0]))).toContain("Cé");
+    expect(decodeText(bytes("\ufeffCafé")).endsWith("Café")).toBe(true);
+  });
+  it("reads an Excel workbook with dates", () => {
+    const [sheet] = readFile("votes.xlsx", xlsx(`<row r="1"><c r="A1" t="inlineStr"><is><t>When</t></is></c><c r="B1" t="s"><v>0</v></c></row><row r="2"><c r="A2" s="1"><v>46508.5</v></c><c r="B2" t="s"><v>1</v></c></row>`));
+    expect(sheet!.name).toBe("Votes & more");
+    expect(sheet!.rows[0]).toEqual(["When", "Best Pizza"]);
+    expect(sheet!.rows[1]![1]).toBe("Joe’s Pizza & Sons");
+    expect(readTime(sheet!.rows[1]![0]!)).toBe(Date.UTC(2027, 4, 1, 12));
+  });
+  it("says in words why a file cannot be read", () => {
+    const why = (name: string, b: Uint8Array) => { try { readFile(name, b); return "read"; } catch (e) { expect(e).toBeInstanceOf(FileProblem); return (e as Error).message; } };
+    expect(why("a.csv", bytes(""))).toMatch(/empty/);
+    expect(why("a.csv", bytes("\n\n"))).toMatch(/no rows/);
+    expect(why("a.xls", new Uint8Array([0xd0, 0xcf, 1]))).toMatch(/old \.xls/);
+    expect(why("a.pdf", bytes("%PDF-1.7"))).toMatch(/\.csv or \.xlsx/);
+    expect(why("a.xlsx", new Uint8Array([0x50, 0x4b, 3, 4, 9, 9]))).toMatch(/could not be opened|not an Excel/);
+    expect(why("a.xlsx", zipSync({ "hello.txt": strToU8("x") }))).toMatch(/not an Excel/);
+    expect(why("a.csv", bytes(Array.from({ length: MAX_COLUMNS + 1 }, () => "x").join(",")))).toMatch(/columns/);
+  });
+});
+
+describe("last year's winners as text", () => {
+  const read = (text: string) => readBallot(linesFromText(text)).categories.map((c) => [c.name, c.nominees] as const);
+  it("AC27 reads 'Best …' with names under it", () => {
+    expect(read("Best Pizza\nWinner: Joe’s Pizza\nFinalist: Slate Street Pizza\n\nBest Bakery\nWinner: Rise & Shine\nFinalist: Corner Loaf\n\nBest Florist\nWinner: Bloom\nFinalist: Petal Pushers")).toEqual([["Pizza", ["Joe’s Pizza", "Slate Street Pizza"]], ["Bakery", ["Rise & Shine", "Corner Loaf"]], ["Florist", ["Bloom", "Petal Pushers"]]]);
+  });
+  it("AC27 reads one line per category", () => {
+    const names = ["Bakery", "Barbershop", "Coffee Shop", "Dentist", "Florist", "Gym", "Hair Salon", "Plumber", "Veterinarian", "Pizza"];
+    expect(read(names.map((n, i) => `${n}: Shop Number ${"ABCDEFGHIJ"[i]}`).join("\n"))).toEqual(names.map((n, i) => [n, [`Shop Number ${"ABCDEFGHIJ"[i]}`]]));
+  });
+  it("keeps the name and leaves the address, the phone and the web page", () => {
+    expect(businessName("1. Joe’s Diner, 12 Main St., 555-0134")).toBe("Joe’s Diner");
+    expect(businessName("Winner: Second Slice")).toBe("Second Slice");
+    expect(businessName("Runner-up – 40 Volume Salon")).toBe("40 Volume Salon");
+    expect(soundsLikeCategory("Best Pizza")).toBeGreaterThan(0.9);
+    expect(soundsLikeCategory("Joe’s Diner")).toBeLessThan(0.3);
+  });
+  it("takes nothing from a page without a list", () => {
+    expect(read("We had a lovely year. Thank you to everyone who took part in our little contest.\nSee you next spring.")).toEqual([]);
+    expect(read("")).toEqual([]);
+  });
+});
+
+describe("a ballot that was run with another tool", () => {
+  const throwaway = (d: string) => d === "mailinator.com";
+  const sample = readCsv(new Uint8Array(readFileSync(new URL("../../public/data/old-ballot-sample.csv", import.meta.url))));
+  it("finds the columns of our sample by itself, and what is wrong with it", () => {
+    const layout = guessLayout(sample);
+    expect(layout.columns.filter((c) => c.role === "time")).toHaveLength(1);
+    expect(layout.columns.filter((c) => c.role === "mail")).toHaveLength(1);
+    const report = checkOldBallot(sample, layout, { daily: false, throwaway });
+    expect(report.ballots).toBeGreaterThan(100);
+    expect(report.sums.counted + report.sums.held + report.sums.aside).toBe(report.ballots);
+    expect(report.sums.aside).toBeGreaterThan(0);
+    expect(report.sums.held).toBeGreaterThan(report.sums.aside);
+    expect(report.rises.some((r) => r.place === 1)).toBe(true);
+    expect(report.missing).toEqual([]);
+  });
+  it("never offers a column with names or phone numbers of people as a category", () => {
+    const rows = [["Timestamp", "Your name", "Phone", "Best Pizza"], ...Array.from({ length: 30 }, (_, i) => [`5/${1 + (i % 20)}/2027 10:0${i % 10}:00`, i % 2 ? "Ann Lee" : "Bob Ray", "555 0100", i % 3 ? "Joe’s" : "Slate"])];
+    expect(guessLayout(rows).columns.map((c) => c.role)).toEqual(["time", "skip", "skip", "choice"]);
+  });
+  it("says which checks the table does not allow", () => {
+    const rows = [["Best Pizza", "Best Bakery"], ...Array.from({ length: 30 }, (_, i) => [i % 3 ? "Joe’s" : "Slate", i % 2 ? "Rise" : "Loaf"])];
+    const report = checkOldBallot(rows, guessLayout(rows), { daily: false, throwaway });
+    expect(report.missing.sort()).toEqual(["address", "mail", "time"]);
+    expect(report.sums.aside).toBe(0);
+  });
+  it("reads the times Google, Excel and web forms write", () => {
+    const noon = Date.UTC(2027, 4, 1, 12);
+    for (const t of ["5/1/2027 12:00:00", "2027-05-01 12:00", "2027-05-01T12:00:00Z", "May 1, 2027 at 12:00 PM", "Sat, May 1, 2027 12:00 pm", "05/01/27, 12:00 PM"]) expect(readTime(t), t).toBe(noon);
+    expect(readTime("1/5/2027 12:00", true)).toBe(noon);
+    for (const t of ["", "Joe’s Pizza", "13/45/2027", "555-0134"]) expect(readTime(t), t).toBeNull();
+  });
+});
