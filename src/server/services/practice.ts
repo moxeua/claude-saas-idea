@@ -4,9 +4,10 @@ import { and, eq, sql } from "drizzle-orm";
 import { nameKey } from "@/lib/names";
 import { moment } from "@/lib/dates";
 import { CHEATS, INVENTED, inventVoters, type Invented } from "@/integrity/invent";
-import { withWorkspace } from "../db/client";
-import { ballots, categories, groups, nominees, picks, voters } from "../db/schema";
+import { database, withWorkspace } from "../db/client";
+import { ballots, categories, events, groups, nominees, picks, voters } from "../db/schema";
 import { Problem } from "../errors";
+import { track } from "../events";
 import { closeVoting } from "./count";
 import type { Ballot, Publication } from "./public";
 import { addLine } from "./record";
@@ -56,6 +57,13 @@ export async function startPractice(actor: Actor, ballot: Ballot, publication: P
   });
   await closeVoting(made, new Date(now));
   return id;
+}
+
+/** The moment the product is understood: a full count page of the publisher's own ballot has been opened. Counted once per run. */
+export async function practiceSeen(workspaceId: string, ballotId: string): Promise<void> {
+  const db = await database();
+  const [seen] = await db.select({ id: events.id }).from(events).where(and(eq(events.name, "practice_run"), eq(events.path, ballotId))).limit(1);
+  if (!seen) await track("practice_run", { workspaceId, path: ballotId });
 }
 
 export interface PracticeTruth {

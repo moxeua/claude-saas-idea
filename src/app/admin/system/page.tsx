@@ -1,4 +1,4 @@
-import { Notice, PageTitle, Scroll, Sheet } from "@/components/ui";
+import { Notice, PageTitle, Scroll } from "@/components/ui";
 import { emailConnected } from "@/server/email/send";
 import { money, systemState } from "@/server/services/admin";
 import { billingConnected } from "@/server/services/billing";
@@ -15,20 +15,21 @@ export default async function SystemPage() {
       {!billingConnected() && <Notice kind="warning">Billing is not connected, so nobody can buy a plan. See docs/deploy.md.</Notice>}
       {!emailConnected() && <Notice kind="warning">Email is not connected. Messages are kept below as held and are not sent. See docs/deploy.md.</Notice>}
       <div className="grid gap-7 lg:grid-cols-2">
-        <Sheet>
+        <section className="border-t-[3px] border-ink pt-5">
           <h2 className="text-lg">Subscriptions</h2>
           <p className="mt-2">
             <b className="font-head text-2xl">{m.paying}</b> paying, <b className="font-head text-2xl">${m.mrr.toLocaleString("en-US")}</b> a month before fees
           </p>
           <h3 className="mt-5 text-base">Last events from Paddle</h3>
           <Table label="Billing events" rows={m.recent.map((e) => [when(e.receivedAt), e.type, e.outcome])} />
-        </Sheet>
-        <Sheet>
+        </section>
+        <section className="border-t-[3px] border-ink pt-5">
           <h2 className="text-lg">Email</h2>
+          {s.oldest && Date.now() - s.oldest.getTime() > 600_000 && <Notice kind="warning" className="mt-3">The oldest waiting mail is from {when(s.oldest)}. Is the scheduled job running?</Notice>}
           <p className="mt-2">{s.mail.map((x) => `${x.n} ${x.status}`).join(", ") || "Nothing sent yet."}</p>
           <h3 className="mt-5 text-base">Not sent</h3>
           <Table label="Emails that were not sent" rows={s.problems.map((e) => [when(e.createdAt), e.template, e.error ?? e.status])} />
-        </Sheet>
+        </section>
       </div>
     </>
   );

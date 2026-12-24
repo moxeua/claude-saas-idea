@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { after } from "next/server";
 import { CountView, phaseLead } from "@/components/ballot/count-view";
 import { pathOf, PhaseRibbon } from "@/components/ballot/frame";
 import { countPage } from "@/server/services/countpage";
+import { practiceSeen } from "@/server/services/practice";
 import { phaseNow } from "@/server/services/public";
 import { pageAt, shownAt } from "@/server/visit";
 
@@ -18,6 +20,7 @@ export default async function CountPage({ params }: P) {
   const phase = phaseNow(b.ballot);
   const c = await countPage(b);
   const done = ["settle", "counted", "winners"].includes(phase);
+  if (b.ballot.practiceOf && (phase === "counted" || phase === "winners")) after(() => practiceSeen(b.ballot.workspaceId, b.ballot.id));
   return (
     <div className="mx-auto max-w-5xl px-4 pt-8 sm:px-6 sm:pt-12">
       {b.ballot.kind === "ballot" && <PhaseRibbon phase={phase} nominations={b.ballot.rules.nominations} />}

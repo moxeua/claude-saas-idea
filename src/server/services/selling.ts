@@ -163,6 +163,7 @@ export interface ShopRow {
   views: number;
   clicks: number;
   bought: number;
+  currency: string;
 }
 export async function listShops(workspaceId: string, ballotId?: string): Promise<ShopRow[]> {
   return withWorkspace(workspaceId, async (tx) => {
@@ -171,11 +172,11 @@ export async function listShops(workspaceId: string, ballotId?: string): Promise
     const ids = rows.map((r) => r.s.id);
     const own = await tx.select({ shopId: nominees.shopId, id: nominees.id, category: categories.name }).from(nominees).innerJoin(categories, eq(categories.id, nominees.categoryId)).where(inArray(nominees.shopId, ids));
     const seen = own.length ? await tx.select({ id: counts.nomineeId, kind: counts.kind, n: sql<number>`sum(${counts.n})::int` }).from(counts).where(inArray(counts.nomineeId, own.map((x) => x.id))).groupBy(counts.nomineeId, counts.kind) : [];
-    const spent = await tx.select({ shopId: orders.shopId, cents: sql<number>`sum(${orders.priceCents})::int` }).from(orders).where(and(inArray(orders.shopId, ids), eq(orders.status, "paid"))).groupBy(orders.shopId);
+    const spent = await tx.select({ shopId: orders.shopId, cents: sql<number>`sum(${orders.priceCents})::int`, currency: sql<string>`max(${orders.currency})` }).from(orders).where(and(inArray(orders.shopId, ids), eq(orders.status, "paid"))).groupBy(orders.shopId);
     return rows.map(({ s, ballot }) => {
       const mine = own.filter((o) => o.shopId === s.id);
       const sum = (kind: string) => seen.filter((x) => x.kind === kind && mine.some((m) => m.id === x.id)).reduce((t, x) => t + x.n, 0);
-      return { id: s.id, name: s.name, contact: s.contact, email: s.email, ballotId: s.ballotId, ballot, createdAt: s.createdAt, state: s.refusedAt ? "refused" : s.acceptedAt ? "accepted" : s.confirmedAt ? "waiting" : "unconfirmed", categories: mine.map((m) => m.category), views: sum("nominee_viewed"), clicks: sum("link_clicked"), bought: spent.find((x) => x.shopId === s.id)?.cents ?? 0 } satisfies ShopRow;
+      return { id: s.id, name: s.name, contact: s.contact, email: s.email, ballotId: s.ballotId, ballot, createdAt: s.createdAt, state: s.refusedAt ? "refused" : s.acceptedAt ? "accepted" : s.confirmedAt ? "waiting" : "unconfirmed", categories: mine.map((m) => m.category), views: sum("nominee_viewed"), clicks: sum("link_clicked"), bought: spent.find((x) => x.shopId === s.id)?.cents ?? 0, currency: spent.find((x) => x.shopId === s.id)?.currency ?? "USD" } satisfies ShopRow;
     });
   });
 }
@@ -276,7 +277,7 @@ export async function placeOrder(token: string, input: { offerId: string; nomine
 
 export async function listOrders(workspaceId: string, ballotId?: string) {
   const now = new Date();
-  const rows = await withWorkspace(workspaceId, (tx) => tx.select({ o: orders, offer: offers.name, shop: shops.name, email: shops.email, category: categories.name, entry: nominees.name, ballot: ballots.title }).from(orders).innerJoin(offers, eq(offers.id, orders.offerId)).innerJoin(shops, eq(shops.id, orders.shopId)).innerJoin(ballots, eq(ballots.id, orders.ballotId)).leftJoin(categories, eq(categories.id, orders.categoryId)).leftJoin(nominees, eq(nominees.id, orders.nomineeId)).where(ballotId ? eq(orders.ballotId, ballotId) : undefined).orderBy(desc(orders.createdAt)).limit(2_000));
+  const rows = await withWorkspace(workspaceId, (tx) => tx.select({ o: orders, offer: offers.name, shop: shops.name, email: shops.email, category: categories.name, entry: nominees.name, ballot: ballots.title, zone: publications.timezone }).from(orders).innerJoin(offers, eq(offers.id, orders.offerId)).innerJoin(shops, eq(shops.id, orders.shopId)).innerJoin(ballots, eq(ballots.id, orders.ballotId)).innerJoin(publications, eq(publications.id, ballots.publicationId)).leftJoin(categories, eq(categories.id, orders.categoryId)).leftJoin(nominees, eq(nominees.id, orders.nomineeId)).where(ballotId ? eq(orders.ballotId, ballotId) : undefined).orderBy(desc(orders.createdAt)).limit(2_000));
   return rows.map(({ o, ...r }) => ({ ...r, id: o.id, kind: o.kind, status: o.status, ranOut: o.status === "reserved" && o.reservedUntil <= now, priceCents: o.priceCents, currency: o.currency, createdAt: o.createdAt, reservedUntil: o.reservedUntil, paidAt: o.paidAt, paidBy: o.paidBy }));
 }
 

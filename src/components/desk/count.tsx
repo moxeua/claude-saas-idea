@@ -1,0 +1,96 @@
+"use client";
+import { useState } from "react";
+import { decideHeldAction, finishAction, lookAction, publishWinnersAction, savePaperAction, settleRiseAction } from "@/app/app/desk-actions";
+import { KEEP_REASONS } from "@/lib/ballot";
+import { many } from "@/lib/words";
+import { ActionButton, ConfirmButton, CopyField, useAction } from "../forms";
+import { Button, Notice, Spinner } from "../ui";
+
+export interface RiseLine { id: string; category: string; place: number; when: string; votes: number; usual: number; asked: boolean; outcome: "left" | "aside" | null; look: { asked: number; yes: number; othersAsked: number; othersYes: number; says: "same" | "fewer" | "too_early" } | null }
+const PLACE = ["", "first", "second", "third"];
+const SAYS = {
+  too_early: "Too few answers to say anything yet. Most people answer within two days.",
+  same: "They answered as often as everybody else. That is what real readers do.",
+  fewer: "They answered far less often than everybody else. That is what bought mailboxes do.",
+} as const;
+
+export function Rises({ id, rows, open, practice }: { id: string; rows: RiseLine[]; open: boolean; practice: boolean }) {
+  return (
+    <ul className="border-t border-line">
+      {rows.map((r) => {
+        const most = Math.max(r.votes, r.usual, 1);
+        return (
+          <li key={r.id} className="grid gap-x-10 gap-y-4 border-b border-line py-5 md:grid-cols-2">
+            <div>
+              <h3 className="text-lg">{r.category}</h3>
+              <p className="text-sm text-muted">Decides the {PLACE[r.place]} place. {r.when}</p>
+              <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 text-sm">
+                <dt>In this rise</dt><dd className="flex items-center gap-2"><span className="h-3.5 rounded-r-[4px] bg-blue" style={{ width: `${(r.votes / most) * 70}%` }} aria-hidden="true" /><b className="tabular-nums">{r.votes}</b></dd>
+                <dt>Usual for that time</dt><dd className="flex items-center gap-2"><span className="h-3.5 rounded-r-[4px] bg-edge" style={{ width: `${Math.max(1, (r.usual / most) * 70)}%` }} aria-hidden="true" /><b className="tabular-nums">{Math.round(r.usual)}</b></dd>
+              </dl>
+            </div>
+            <div className="grid content-start gap-3">
+              {r.look ? (
+                <>
+                  <p><b>{SAYS[r.look.says]}</b></p>
+                  <p className="text-sm text-muted">{r.look.yes} of {r.look.asked} in the rise said &ldquo;Yes, that was me&rdquo;, and {r.look.othersYes} of {r.look.othersAsked} other voters in the category.{practice && " In a practice run these answers are invented too, with rates we guessed."}</p>
+                </>
+              ) : <p className="text-sm">A mail from a shop to its customers looks the same as bought votes. Ask before you decide: {many(r.votes, "voter")} from the rise and as many others get one mail with the question &ldquo;Did you vote?&rdquo;.</p>}
+              {r.outcome ? <p className="font-semibold">{r.outcome === "left" ? "You left it as it is." : "You set aside those who did not confirm."}</p> : open && (
+                <div className="flex flex-wrap gap-2">
+                  {!r.asked && <ActionButton size="sm" action={() => lookAction(id, r.id)} busy="Sending">Ask for a second look</ActionButton>}
+                  {r.asked && <ConfirmButton size="sm" look="plain" title="Set aside those who did not confirm?" text="Everybody in this rise who did not answer “Yes, that was me” is set aside. Real readers who missed the mail are among them. The public record says how many." confirm="Set them aside" action={() => settleRiseAction(id, r.id, "aside")}>Set aside who did not confirm</ConfirmButton>}
+                  <ActionButton size="sm" look={r.asked ? "plain" : "quiet"} action={() => settleRiseAction(id, r.id, "left")}>Leave it</ActionButton>
+                </div>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export function KeepHeld({ id, n }: { id: string; n: number }) {
+  const [reason, setReason] = useState("");
+  const { pending, error, run } = useAction();
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <select className="field min-h-9 w-auto py-1 text-sm" aria-label="Reason to count the held voters" value={reason} onChange={(e) => setReason(e.target.value)}><option value="">Count all {n} because</option>{Object.entries(KEEP_REASONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+      <Button size="sm" look="plain" disabled={pending || !reason} onClick={() => run(() => decideHeldAction(id, "keep", reason))}>{pending && <Spinner />}Count them</Button>
+      {error && <span role="alert" className="text-sm font-semibold text-red-ink">{error}</span>}
+    </div>
+  );
+}
+
+export function Paper({ id, groups, open }: { id: string; groups: { name: string; names: { id: string; name: string; votes: number }[] }[]; open: boolean }) {
+  const [votes, setVotes] = useState<Record<string, number>>(() => Object.fromEntries(groups.flatMap((g) => g.names.map((n) => [n.id, n.votes]))));
+  const [saved, setSaved] = useState(false);
+  const { pending, error, run } = useAction();
+  return (
+    <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); run(() => savePaperAction(id, votes), () => setSaved(true)); }}>
+      <div className="gap-x-10 md:columns-2">
+        {groups.map((g, i) => (
+          <details key={i} className="break-inside-avoid border-b border-line py-2">
+            <summary className="flex cursor-pointer justify-between gap-4 font-semibold"><span>{g.name}</span><span className="tabular-nums">{g.names.reduce((s, n) => s + (votes[n.id] || 0), 0) || ""}</span></summary>
+            <ul className="mt-2">{g.names.map((n) => <li key={n.id} className="flex items-center justify-between gap-4 py-1"><label htmlFor={n.id}>{n.name}</label><input id={n.id} type="number" min={0} className="field min-h-9 w-28 py-1 text-right" value={votes[n.id] || ""} disabled={!open} onChange={(e) => { setVotes({ ...votes, [n.id]: Math.max(0, Math.round(Number(e.target.value))) }); setSaved(false); }} /></li>)}</ul>
+          </details>
+        ))}
+      </div>
+      {error && <Notice kind="problem" live>{error}</Notice>}
+      {open && <div className="flex items-center gap-4"><Button type="submit" look="plain" disabled={pending}>{pending && <Spinner />}Save paper votes</Button>{saved && <span role="status" className="font-semibold">Saved.</span>}</div>}
+    </form>
+  );
+}
+
+export function FinishButton({ id, held, rises }: { id: string; held: number; rises: number }) {
+  return (
+    <ConfirmButton size="lg" look="primary" title="Finish the count?" confirm="Finish and lock the count" action={() => finishAction(id)} text={<><p>From then on no voter, name or number can change, and the standings appear for you.</p>{(held > 0 || rises > 0) && <p className="mt-2 font-semibold">{[held > 0 && `${many(held, "held voter")} will not be counted`, rises > 0 && `${many(rises, "rise")} stay undecided`].filter(Boolean).join(", and ")}. The count page says so.</p>}</>}>
+      Finish the count
+    </ConfirmButton>
+  );
+}
+export function PublishWinners({ id, practice }: { id: string; practice: boolean }) {
+  return <ConfirmButton size="lg" look="primary" title="Publish the winners?" text={practice ? "Only you and your colleagues see it. No mail goes out." : "Everybody can see them, and every winner with a page gets a mail with a badge and a poster. This cannot be taken back."} confirm="Publish the winners" action={() => publishWinnersAction(id)}>Publish the winners</ConfirmButton>;
+}
+export const ShareWinners = ({ url }: { url: string }) => <CopyField label="Link to the winners" value={url} />;

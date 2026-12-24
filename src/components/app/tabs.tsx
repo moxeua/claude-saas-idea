@@ -3,54 +3,59 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cx } from "../ui";
 
-const TABS = [
-  { href: "/app", label: "Campaigns", also: ["/app/campaigns", "/app/files", "/app/deliveries"] },
-  { href: "/app/refusals", label: "Refusals", also: [] },
-  { href: "/app/clients", label: "Clients", also: [] },
-  { href: "/app/lists", label: "Lists", also: [] },
-  { href: "/app/settings", label: "Settings", also: [] },
-];
-
-/** Index tabs on top of the desk. On phones, Settings is in the menu next to them. */
-export function Tabs({ openRefusals }: { openRefusals: number }) {
+/** Shops and orders are all that somebody with the role "seller" sees. */
+export function MainNav({ seller, waiting }: { seller: boolean; waiting: number }) {
   const path = usePathname();
+  const tabs = [
+    ...(seller ? [] : [{ href: "/app", label: "Ballots", on: path === "/app" || /^\/app\/(ballots|polls|start)/.test(path) }]),
+    { href: "/app/shops", label: "Shops", on: path.startsWith("/app/shops"), n: waiting },
+    { href: "/app/settings", label: "Settings", on: path.startsWith("/app/settings") },
+  ];
   return (
-    <nav aria-label="Main" className="-mb-px flex gap-1 overflow-x-auto pt-1 [scrollbar-width:none]">
-      {TABS.map((t) => {
-        const on = t.href === "/app" ? path === "/app" || t.also.some((a) => path.startsWith(a)) : path.startsWith(t.href);
-        return (
-          <Link key={t.href} href={t.href} aria-current={on ? "page" : undefined} className={cx("min-h-11 items-center gap-2 border border-b-0 px-3 text-sm font-semibold whitespace-nowrap sm:px-5 sm:text-base", t.href === "/app/settings" && !on ? "hidden sm:inline-flex" : "inline-flex", on ? "border-line bg-field" : "border-transparent text-muted hover:bg-field hover:text-ink")}>
-            {t.label}
-            {t.href === "/app/refusals" && openRefusals > 0 && (
-              <span className="rounded-full bg-red-wash px-2 text-xs font-bold text-red-ink tabular-nums" aria-label={`${openRefusals} not answered`}>
-                {openRefusals}
-              </span>
-            )}
-          </Link>
-        );
-      })}
-    </nav>
-  );
-}
-
-const SETTINGS = [
-  ["/app/settings", "Workspace"],
-  ["/app/settings/people", "People"],
-  ["/app/settings/billing", "Plan and usage"],
-  ["/app/settings/refer", "Refer a team"],
-  ["/app/settings/api", "API"],
-  ["/app/settings/data", "Data and history"],
-  ["/app/settings/account", "Your account"],
-] as const;
-export function SettingsNav() {
-  const path = usePathname();
-  return (
-    <nav aria-label="Settings" className="-mx-1 flex gap-1 overflow-x-auto lg:mx-0 lg:grid lg:content-start lg:overflow-visible">
-      {SETTINGS.map(([href, label]) => (
-        <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className={cx("inline-flex min-h-11 items-center rounded px-3 whitespace-nowrap", path === href ? "bg-paper font-semibold" : "text-muted hover:text-ink")}>
-          {label}
+    <nav aria-label="Main" className="order-3 -mx-1 flex w-full gap-1 sm:order-none sm:mx-0 sm:w-auto">
+      {tabs.map((t) => (
+        <Link key={t.href} href={t.href} aria-current={t.on ? "page" : undefined} className={cx("inline-flex min-h-11 items-center gap-2 border-b-3 px-3 font-semibold", t.on ? "border-gold" : "border-transparent text-field-deep hover:text-paper")}>
+          {t.label}
+          {Boolean(t.n) && <span className="rounded-full bg-gold px-2 text-xs font-bold text-ink tabular-nums" aria-label={`${t.n} waiting`}>{t.n}</span>}
         </Link>
       ))}
     </nav>
   );
 }
+
+function Row({ label, tabs, path }: { label: string; tabs: { href: string; label: string; n?: number }[]; path: string }) {
+  return (
+    <nav aria-label={label} className="flex gap-x-1 overflow-x-auto border-b border-line [scrollbar-width:thin]">
+      {tabs.map((t) => (
+        <Link key={t.href} href={t.href} aria-current={path === t.href ? "page" : undefined} className={cx("-mb-px inline-flex min-h-11 items-center gap-2 border-b-3 px-3 whitespace-nowrap", path === t.href ? "border-blue font-semibold" : "border-transparent text-muted hover:border-line hover:text-ink")}>
+          {t.label}
+          {Boolean(t.n) && <span className="rounded-full bg-gold px-2 text-xs font-bold tabular-nums" aria-label={`${t.n} waiting`}>{t.n}</span>}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+export function BallotNav({ id, poll, seller, practice, names, voters }: { id: string; poll: boolean; seller: boolean; practice: boolean; names: number; voters: number }) {
+  const at = (p: string) => `/app/ballots/${id}${p}`;
+  const tabs = seller
+    ? [{ href: at("/selling"), label: "Selling" }]
+    : [
+        { href: at(""), label: "Overview" },
+        ...(poll || practice ? [] : [{ href: at("/categories"), label: "Categories" }]),
+        ...(poll || practice ? [] : [{ href: at("/names"), label: "Names", n: names }, { href: at("/rules"), label: "Rules and dates" }]),
+        { href: at("/voters"), label: "Voters", n: voters },
+        ...(poll ? [] : [{ href: at("/count"), label: "Count and winners" }]),
+        ...(poll || practice ? [] : [{ href: at("/selling"), label: "Selling" }]),
+        ...(practice ? [] : [{ href: at("/share"), label: "Share" }]),
+      ];
+  return <Row label="Ballot" tabs={tabs} path={usePathname()} />;
+}
+
+const SETTINGS = [
+  ["/app/settings", "Papers"],
+  ["/app/settings/people", "People"],
+  ["/app/settings/billing", "Plan and payment"],
+  ["/app/settings/data", "Data"],
+  ["/app/settings/account", "You"],
+] as const;
+export const SettingsNav = () => <Row label="Settings" tabs={SETTINGS.map(([href, label]) => ({ href, label }))} path={usePathname()} />;

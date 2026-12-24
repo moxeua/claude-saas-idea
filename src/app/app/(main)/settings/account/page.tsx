@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
 import { DeleteAccount } from "@/components/app/delete-account";
 import { ActionForm, Submit } from "@/components/forms";
-import { Field, PageTitle, Sheet } from "@/components/ui";
+import { Field } from "@/components/ui";
 import { requireContext } from "@/server/session";
 import { changePasswordAction, saveProfileAction } from "../../../actions";
 
-export const metadata: Metadata = { title: "Your account" };
+export const metadata: Metadata = { title: "You" };
 
 export default async function AccountPage() {
   const { user } = await requireContext();
   return (
     <>
-      <PageTitle lead={user.email}>Your account</PageTitle>
-      <Sheet>
+      <p className="text-muted">Signed in as {user.email}</p>
+      <section className="border-t-[3px] border-ink pt-5">
         <ActionForm action={saveProfileAction} done="Saved.">
           <Field id="name" label="Your name">
             <input id="name" name="name" className="field max-w-md" defaultValue={user.name} required maxLength={80} autoComplete="name" />
@@ -23,8 +23,8 @@ export default async function AccountPage() {
           </label>
           <Submit className="w-fit">Save</Submit>
         </ActionForm>
-      </Sheet>
-      <Sheet>
+      </section>
+      <section className="border-t-[3px] border-ink pt-5">
         <h2 className="mb-4 text-lg">Change your password</h2>
         <ActionForm clear action={changePasswordAction} done="Your password is changed. Other devices were signed out.">
           <Field id="current" label="Current password">
@@ -35,12 +35,12 @@ export default async function AccountPage() {
           </Field>
           <Submit className="w-fit">Change password</Submit>
         </ActionForm>
-      </Sheet>
-      <Sheet>
-        <h2 className="text-lg">Delete your account</h2>
-        <p className="mt-1 mb-4 max-w-prose text-muted">If you are the only owner of a workspace, delete the workspace first or make someone else an owner.</p>
+      </section>
+      <section className="border-t-[3px] border-ink pt-5">
+        <h2 className="text-lg">Delete your sign-in</h2>
+        <p className="mt-1 mb-4 max-w-prose text-muted">If you are the only owner of an account with ballots, delete that account under Data first, or make somebody else an owner.</p>
         <DeleteAccount />
-      </Sheet>
+      </section>
     </>
   );
 }

@@ -11,7 +11,7 @@ export function PageSeen() {
       from = document.referrer ? new URL(document.referrer).hostname : "";
     } catch {}
     const source = new URLSearchParams(location.search).get("utm_source");
-    seen("page_viewed", { ...(from && from !== location.hostname ? { from: from.slice(0, 40) } : {}), ...(source ? { source: source.slice(0, 40) } : {}) });
+    seen("page_seen", { ...(from && from !== location.hostname ? { from: from.slice(0, 40) } : {}), ...(source ? { source: source.slice(0, 40) } : {}) });
   }, [path]);
   return null;
 }

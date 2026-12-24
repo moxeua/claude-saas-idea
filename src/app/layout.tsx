@@ -6,14 +6,14 @@ import "./globals.css";
 export function generateMetadata(): Metadata {
   return {
     metadataBase: new URL(env().APP_URL),
-    title: { default: "Fairest: check leads against the client's spec", template: "%s | Fairest" },
-    description: "Lead acceptance software for companies paid per B2B lead. Check a file against the client's campaign spec before delivery, and keep count of refusals, replacements and what you can bill.",
+    title: { default: "Fairest: best-of ballots readers can check", template: "%s | Fairest" },
+    description: "Run the yearly “best of our town” vote for your paper or magazine. Readers confirm by email, bought votes are held back, and a public page shows how every vote was counted.",
     applicationName: "Fairest",
-    openGraph: { type: "website", siteName: "Fairest", images: [{ url: "/og.png", width: 1200, height: 630, alt: "Fairest: check every lead against the client's spec before you deliver it" }] },
+    openGraph: { type: "website", siteName: "Fairest", images: [{ url: "/api/og", width: 1200, height: 630, alt: "Fairest: the best-of ballot that comes with the proof" }] },
     twitter: { card: "summary_large_image" },
   };
 }
-export const viewport: Viewport = { themeColor: "#e9ecea", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#ffffff", width: "device-width", initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Every script needs the nonce of its request, so no page can be made ahead of time.

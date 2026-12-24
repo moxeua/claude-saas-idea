@@ -106,7 +106,7 @@ export async function renameName(actor: Actor, ballot: Ballot, nomineeId: string
     const [me] = await tx.select().from(nominees).where(and(eq(nominees.id, id.parse(nomineeId)), eq(nominees.ballotId, ballot.id)));
     if (!me) throw new Problem("This name does not exist.", "not_found");
     const [other] = await tx.select({ id: nominees.id }).from(nominees).where(and(eq(nominees.categoryId, me.categoryId), eq(nominees.nameKey, nameKey(name)), inArray(nominees.status, ["proposed", "approved"]), sql`${nominees.id} <> ${me.id}`));
-    if (other) throw new Problem("Another name in this category is the same. Join the two instead.", "conflict");
+    if (other) throw new Problem("Another name in this category is the same. Merge the two instead.", "conflict");
     await tx.update(nominees).set({ name, nameKey: nameKey(name) }).where(eq(nominees.id, me.id));
   });
   forget(ballot.id);
@@ -119,9 +119,9 @@ export async function mergeNames(actor: Actor, ballot: Ballot, into: string, fro
   return withWorkspace(actor.workspaceId, async (tx) => {
     const rows = await tx.select().from(nominees).where(and(eq(nominees.ballotId, ballot.id), inArray(nominees.id, [id.parse(into), ...list]))).for("update");
     const target = rows.find((r) => r.id === into);
-    if (!target || target.status === "merged" || rows.some((r) => r.categoryId !== target.categoryId)) throw new Problem("Only names of the same category can be joined.");
+    if (!target || target.status === "merged" || rows.some((r) => r.categoryId !== target.categoryId)) throw new Problem("Only names of the same category can be merged.");
     const others = rows.filter((r) => r.id !== into).map((r) => r.id);
-    if (!others.length) throw new Problem("Choose two names to join.");
+    if (!others.length) throw new Problem("Choose two names to merge.");
     // One reader has one pick per category, so moving picks inside a category cannot collide.
     const moved = await tx.update(picks).set({ nomineeId: into }).where(inArray(picks.nomineeId, others)).returning({ v: picks.voterId });
     await tx.update(orders).set({ nomineeId: into }).where(inArray(orders.nomineeId, others));

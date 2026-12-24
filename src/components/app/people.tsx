@@ -2,7 +2,7 @@
 import { cancelInviteAction, changeRoleAction, leaveWorkspaceAction, removeMemberAction } from "@/app/app/actions";
 import { ActionButton, ConfirmButton, useAction } from "../forms";
 
-const ROLE = { owner: "Owner", admin: "Admin", member: "Member" } as const;
+const ROLE = { owner: "Owner", editor: "Editor", seller: "Seller" } as const;
 type Role = keyof typeof ROLE;
 
 export function PeopleTable({ members, invites, role, me }: { members: { id: string; name: string; email: string; role: Role }[]; invites: { id: string; email: string; role: Role; until: string }[]; role: Role; me: string }) {
@@ -36,7 +36,7 @@ export function PeopleTable({ members, invites, role, me }: { members: { id: str
               {i.until}, as {ROLE[i.role].toLowerCase()}
             </p>
           </div>
-          {role !== "member" && (
+          {role === "owner" && (
             <ActionButton look="quiet" size="sm" action={() => cancelInviteAction(i.id)}>
               Cancel invitation
             </ActionButton>
@@ -68,8 +68,8 @@ function RolePicker({ id, name, role }: { id: string; name: string; role: Role }
 export function LeaveWorkspace({ name }: { name: string }) {
   return (
     <div>
-      <ConfirmButton look="quiet" title={`Leave ${name}?`} text="You lose access at once. Someone has to invite you again to come back." confirm="Leave workspace" action={leaveWorkspaceAction}>
-        Leave this workspace
+      <ConfirmButton look="quiet" title={`Leave ${name}?`} text="You lose access at once. Someone has to invite you again to come back." confirm="Leave" action={leaveWorkspaceAction}>
+        Leave this account
       </ConfirmButton>
     </div>
   );

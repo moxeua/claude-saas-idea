@@ -12,9 +12,9 @@ export default async function SupportInboxPage() {
     <>
       <PageTitle lead="Answer from your own mailbox. Closed messages are deleted after a year.">Support</PageTitle>
       {rows.length ? (
-        <ul className="sheet divide-y divide-line">
+        <ul className="border-t-[3px] border-ink">
           {rows.map((m) => (
-            <li key={m.id} className="grid gap-2 p-5">
+            <li key={m.id} className="grid gap-2 border-b border-line py-4">
               <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                 <Tag tone={m.status === "open" ? "gold" : "grey"}>{m.status === "open" ? "Open" : "Closed"}</Tag>
                 <b>{m.topic}</b>

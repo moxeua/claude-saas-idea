@@ -22,7 +22,7 @@ export function VerifyBanner({ email }: { email: string }) {
         )
       }
     >
-      We sent a link to {email}. You can check files now. Sending deliveries to clients and inviting colleagues work once the address is confirmed.
+      We sent a link to {email}. You can set everything up now. Making a ballot public and inviting colleagues work once the address is confirmed.
     </Notice>
   );
 }

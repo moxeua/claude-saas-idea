@@ -79,9 +79,19 @@ function parts(lines: Line[]): Part[] {
   return out;
 }
 
-/** Tries each look as "this is how categories are written here" and keeps the reading that makes the most sense. */
-export function readBallot(lines: Line[]): Imported {
+/**
+ * Tries each look as "this is how categories are written here" and keeps the reading that makes the most sense.
+ * With `example`, a category as it stands in the text, only lines that look like that one are categories.
+ */
+export function readBallot(lines: Line[], example = ""): Imported {
   const all = parts(lines);
+  const wanted = example.trim().toLowerCase();
+  const model = wanted ? (all.find((p) => tidy(p.text).toLowerCase() === tidy(wanted).toLowerCase()) ?? all.find((p) => p.text.toLowerCase().includes(wanted))) : undefined;
+  if (wanted && !model) return { categories: [], ignored: all.length };
+  if (model) {
+    const read = attempt(all, (p) => p === model || (p.style === model.style && !p.place));
+    return { categories: read.result, ignored: Math.max(0, all.length - read.used) };
+  }
   const styles = [...new Set(all.map((p) => p.style))];
   let best: { score: number; result: ImportedCategory[]; used: number } = { score: 0, result: [], used: 0 };
   const count = (s: string) => all.filter((p) => p.style === s).length;

@@ -12,7 +12,7 @@ const inside = (path: string) => (/^\/(app|invite)(\/[\w/-]*)?$/.test(path) ? pa
 export async function signUpAction(_: Result | null, d: FormData): Promise<Result> {
   const r = await attempt(async () => {
     await limit(`signup:${await clientIp()}`, 10, 3600);
-    const { userId, workspaceId } = await signUp({ name: text(d, "name"), email: text(d, "email"), password: text(d, "password"), workspace: text(d, "workspace"), referral: text(d, "referral") || undefined });
+    const { userId, workspaceId } = await signUp({ name: text(d, "name"), email: text(d, "email"), password: text(d, "password"), from: text(d, "from") || undefined });
     await startSession(userId, workspaceId);
   });
   if (!r.ok) return r;

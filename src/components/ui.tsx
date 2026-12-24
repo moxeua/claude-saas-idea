@@ -25,6 +25,11 @@ export function LinkButton({ look, size, className, ...rest }: ComponentProps<ty
   return <Link className={buttonClass({ look, size }, className)} {...rest} />;
 }
 
+/** A file, so the browser fetches it itself instead of the router. */
+export function DownloadLink({ look = "plain", size = "sm", className, ...rest }: ComponentProps<"a"> & Look) {
+  return <a className={buttonClass({ look, size }, className)} {...rest} />;
+}
+
 export function Spinner() {
   return (
     <svg className="spin size-4" viewBox="0 0 16 16" aria-hidden="true">

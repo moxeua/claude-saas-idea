@@ -21,3 +21,15 @@ export async function closeSupportAction(id: string, closed: boolean): Promise<R
     await admin.closeSupport(id, closed);
   }) as Promise<Result>;
 }
+export async function takeDownAction(id: string, down: boolean): Promise<Result> {
+  return attempt(async () => {
+    await requireAdmin();
+    await admin.takeDown(id, down === true);
+  }) as Promise<Result>;
+}
+export async function removeEntryAction(ballot: string, nominee: string, _: Result | null, d: FormData): Promise<Result> {
+  return attempt(async () => {
+    await requireAdmin();
+    await admin.removeEntryAsOwner(ballot, nominee, String(d.get("reason") ?? ""));
+  }) as Promise<Result>;
+}

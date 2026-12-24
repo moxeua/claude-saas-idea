@@ -11,7 +11,7 @@ export function ConfirmAddress({ token }: { token: string }) {
     return (
       <>
         <h1 className="text-2xl">Your address is confirmed</h1>
-        <p className="mt-2 mb-6 text-muted">You can now send deliveries to clients.</p>
+        <p className="mt-2 mb-6 text-muted">You can now make a ballot public and invite colleagues.</p>
         <LinkButton href="/app">Open Fairest</LinkButton>
       </>
     );

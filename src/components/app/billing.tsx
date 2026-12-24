@@ -4,8 +4,7 @@ import { useRef, useState } from "react";
 import { changePlanAction, checkoutAction, portalAction, previewPlanAction } from "@/app/app/actions";
 import { money, PLANS, type Interval, type PlanId } from "@/lib/plans";
 import { Dialog, useAction } from "../forms";
-import { PlanTable } from "../site/plan-table";
-import { PeriodSwitch } from "../site/pricing-plans";
+import { PeriodSwitch, PlanTable } from "../site/plan-table";
 import { Button, Notice, Spinner } from "../ui";
 
 interface PaddleSdk {
@@ -61,7 +60,7 @@ export function ManageSubscription({ cancelling }: { cancelling: boolean }) {
 
 type Preview = { plan: PlanId; interval: Interval; action: "charge" | "credit" | "none"; cents: number; currency: string; when: "now" | "next" };
 
-export function PlanChooser({ canBuy, subscribed, current, locked, nonce }: { canBuy: boolean; subscribed: boolean; current: { plan: PlanId; interval: Interval }; locked: string | null; nonce?: string }) {
+export function PlanChooser({ canBuy, subscribed, current, locked, nonce, suggested }: { suggested: PlanId;  canBuy: boolean; subscribed: boolean; current: { plan: PlanId; interval: Interval }; locked: string | null; nonce?: string }) {
   const [interval, setInterval] = useState<Interval>(current.interval);
   const [preview, setPreview] = useState<Preview | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -95,6 +94,7 @@ export function PlanChooser({ canBuy, subscribed, current, locked, nonce }: { ca
       {locked && canBuy && subscribed && <Notice kind="warning">{locked}</Notice>}
       {error && <Notice kind="problem" live>{error}</Notice>}
       <PlanTable
+        mark={suggested}
         yearly={interval === "year"}
         action={(p) => {
           const mine = p.id === current.plan && (p.id === "free" || interval === current.interval);
@@ -102,7 +102,7 @@ export function PlanChooser({ canBuy, subscribed, current, locked, nonce }: { ca
           if (p.id === "free") return subscribed ? <p className="text-sm text-muted">Cancel the subscription to go back to Free.</p> : null;
           if (!canBuy) return null;
           return (
-            <Button look={p.id === "team" ? "primary" : "plain"} className="w-full" disabled={pending || (subscribed && locked !== null)} onClick={() => (subscribed ? look(p.id) : buy(p.id))}>
+            <Button look={p.id === suggested ? "primary" : "plain"} className="w-full" disabled={pending || (subscribed && locked !== null)} onClick={() => (subscribed ? look(p.id) : buy(p.id))}>
               {pending && <Spinner />}
               {subscribed ? `Change to ${p.name}` : `Buy ${p.name}`}
             </Button>

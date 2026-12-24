@@ -9,7 +9,7 @@ export function DeleteAccount({ className }: { className?: string }) {
         <input id="password" name="password" type="password" className="field max-w-md" required autoComplete="current-password" />
       </Field>
       <Submit look="danger" className="w-fit" busy="Deleting">
-        Delete account
+        Delete my sign-in
       </Submit>
     </ActionForm>
   );

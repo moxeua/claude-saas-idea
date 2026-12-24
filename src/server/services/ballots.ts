@@ -78,7 +78,7 @@ export const listPublications = (workspaceId: string) => withWorkspace(workspace
 export interface TreeNominee { id?: string; name: string }
 export interface TreeCategory { id?: string; name: string; nominees: TreeNominee[] }
 export interface TreeGroup { id?: string; name: string; categories: TreeCategory[] }
-export interface SavedGroup extends TreeGroup { id: string; categories: (TreeCategory & { id: string; nominees: { id: string; name: string }[] })[] }
+export interface SavedGroup { id: string; name: string; categories: { id: string; name: string; nominees: { id: string; name: string }[] }[] }
 const treeSchema = z.array(z.object({
   id: z.uuid().optional(),
   name: z.string().trim().min(1, "Every group needs a name.").max(80),
