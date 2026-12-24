@@ -195,8 +195,8 @@ function attempt(all: Part[], isCategory: (p: Part) => boolean, most = 10, least
   all.forEach((p, i) => {
     if (marks[i]) {
       const next = all[i + 1];
-      // A category followed straight away by another category is a heading over a group of them.
-      if (next && marks[i + 1] && !(current && current.nominees.length === 0)) { head(p.text); return; }
+      // A category followed straight away by another category is a heading over a group of them. "Best Brewery" is not: there the name is missing.
+      if (next && marks[i + 1] && !(current && current.nominees.length === 0) && !/^(?:the )?best (?!of\b)/i.test(p.text)) { head(p.text); return; }
       over = null;
       const name = categoryName(p.text);
       const key = `${name.toLowerCase()}`;

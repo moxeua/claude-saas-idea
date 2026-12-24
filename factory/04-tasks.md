@@ -36,9 +36,9 @@ Written by `npm run criteria -- --write`.
 | AC12 | Typing "joes pizza" when "Joe's Pizza" is approved offers it. | `tests/server/names.test.ts:28`, `tests/unit/basics.test.ts:104` |
 | AC13 | A new name is never shown to another reader before staff approve it. | `tests/server/names.test.ts:28` |
 | AC14 | The link leads to the right category with nothing ticked in advance. | `tests/e2e/voter.mobile.spec.ts:52` |
-| AC15 | The QR code opens the nominee page. | `tests/e2e/count.spec.ts:59` |
+| AC15 | The QR code opens the nominee page. | `tests/e2e/count.spec.ts:100` |
 | AC16 | A winner's badge links to the winners page and says year and place; a non-winner cannot get one. | `tests/server/more.test.ts:38` |
-| AC17 | Nobody can edit a nominee before staff approve the claim. **Report or remove:** every nominee page has… | `tests/e2e/count.spec.ts:59`, `tests/server/selling.test.ts:42` |
+| AC17 | Nobody can edit a nominee before staff approve the claim. **Report or remove:** every nominee page has… | `tests/e2e/count.spec.ts:100`, `tests/server/selling.test.ts:42` |
 | AC18 | Not visible before staff publish. | `tests/server/count.test.ts:42` |
 | AC19 | For a three-day "once a day" ballot with known votes, both lines (voters, votes) add up and equal the… | `tests/server/voting.test.ts:60` |
 | AC20 | Every staff change appears within a minute with its listed reason; no free text and no person's name is on… | `tests/server/more.test.ts:64` |
@@ -48,49 +48,49 @@ Written by `npm run criteria -- --write`.
 | AC24 | A vote works inside the embed, and the same voter can vote there again the next day; if the browser blocks… | `tests/e2e/embed.spec.ts:6` |
 | AC25 | Every public page works without JavaScript for reading, has no serious accessibility faults (axe), and… | `tests/e2e/reading.spec.ts:10`, `tests/e2e/reading.spec.ts:20`, `tests/e2e/reading.spec.ts:38`, `tests/e2e/speed.mobile.spec.ts:5` |
 | AC26 | From sign-up to a draft to look at in three steps. | `tests/e2e/publisher.spec.ts:3` |
-| AC27 | Pasting each stored sample page (`tests/import`, invented pages in the shapes real ones have) yields the… | `tests/e2e/tools.spec.ts:61`, `tests/unit/files.test.ts:54`, `tests/unit/files.test.ts:57`, `tests/unit/files.test.ts:74` |
-| AC28 | Nothing is saved before the preview is accepted. | `tests/server/names.test.ts:124` |
+| AC27 | Pasting each stored sample page (`tests/import`, invented pages in the shapes real ones have) yields the… | `tests/e2e/tools.spec.ts:61`, `tests/e2e/tools.spec.ts:87`, `tests/unit/files.test.ts:54`, `tests/unit/files.test.ts:57`, `tests/unit/files.test.ts:74`, `tests/unit/files.test.ts:128`, `tests/unit/files.test.ts:138` |
+| AC28 | Nothing is saved before the preview is accepted. | `tests/e2e/tools.spec.ts:87`, `tests/server/names.test.ts:138` |
 | AC29 | Rules, places shown and money-line choices lock when voting opens. The server refuses an earlier closing… | `tests/server/count.test.ts:156` |
-| AC30 | Merging adds the nominations together and never loses one. | `tests/server/names.test.ts:42` |
-| AC31 | Removing a nominee after nominations opened needs a reason and is recorded. A spelling can be corrected… | `tests/server/names.test.ts:62` |
+| AC30 | Merging adds the nominations together and never loses one. A name that Fairest took off cannot come back… | `tests/server/names.test.ts:42`, `tests/server/names.test.ts:62` |
+| AC31 | Removing a nominee after nominations opened needs a reason and is recorded. A spelling can be corrected… | `tests/server/names.test.ts:76` |
 | AC32 | The totals follow, and after the count is finished the count page says how many places staff decisions… | `tests/server/count.test.ts:89` |
-| AC33 | A second look writes to both sides equally and once per voter. | `tests/server/count.test.ts:265` |
-| AC34 | Its result never moves a vote by itself. | `tests/server/count.test.ts:265`, `tests/server/count.test.ts:298` |
-| AC35 | One click fills a private copy with 1,200 invented voters within 30 seconds; it shows the false votes… | `tests/e2e/publisher.spec.ts:60`, `tests/server/count.test.ts:238` |
-| AC36 | A payment confirmed by a signed webhook turns the entry on; an unsigned one does nothing. | `tests/e2e/count.spec.ts:59`, `tests/server/selling.test.ts:55` |
+| AC33 | A second look writes to everybody who voted in the category, at most 5,000 of the others, once per voter. | `tests/server/count.test.ts:268` |
+| AC34 | Its result never moves a vote by itself. | `tests/server/count.test.ts:268`, `tests/server/count.test.ts:301` |
+| AC35 | One click fills a private copy with 1,200 invented voters within 30 seconds; it shows the false votes… | `tests/e2e/publisher.spec.ts:60`, `tests/server/count.test.ts:241` |
+| AC36 | A payment confirmed by a signed webhook turns the entry on; an unsigned one does nothing. | `tests/e2e/count.spec.ts:100`, `tests/server/selling.test.ts:55` |
 | AC37 | An offer | `tests/server/selling.test.ts:84` |
 | AC38 | A paid entry carries the word "Paid" on the ballot, its own page, the embed and the winners page. A shop… | `tests/server/selling.test.ts:55` |
-| AC39 | Export. | `tests/server/more.test.ts:149` |
+| AC39 | Export. | `tests/server/more.test.ts:151` |
 | AC40 | Shown apart on the count page, with the places they changed; without the rule set before opening they… | `tests/server/count.test.ts:125` |
 | AC41 | Cannot be published before the count is finished; over the plan limit it asks for the plan (never on County). | `tests/server/count.test.ts:42`, `tests/server/count.test.ts:55`, `tests/server/count.test.ts:68` |
 | AC42 | Winners equal the counted totals. | `tests/server/count.test.ts:29` |
-| AC43 | The mail list holds only people who ticked the box. | `tests/server/selling.test.ts:145` |
+| AC43 | The mail list holds only people who ticked the box; it opens when nominations have closed. | `tests/server/selling.test.ts:145` |
 | AC44 | Cells that start like a formula are made harmless. | `tests/server/selling.test.ts:141` |
-| AC45 | A poll takes votes with the same code, limits and verdicts as a ballot, and shows its result after closing. | `tests/server/names.test.ts:139` |
+| AC45 | A poll takes votes with the same code, limits and verdicts as a ballot, and shows its result after closing. | `tests/server/names.test.ts:153` |
 | AC46 | "Run it again" copies groups, categories, rules and last year's first places as suggestions, never votes. | `tests/server/count.test.ts:189` |
 | AC47 | Sign up, confirm address, sign in, forgotten password, sign out everywhere. | `tests/e2e/publisher.spec.ts:80`, `tests/server/accounts.test.ts:15`, `tests/server/accounts.test.ts:34` |
 | AC48 | Invite, roles (owner, editor, seller): a seller sees shops and orders, never voters. | `tests/e2e/publisher.spec.ts:80`, `tests/server/accounts.test.ts:49` |
-| AC49 | One publisher can never read another's data. | `tests/server/accounts.test.ts:99`, `tests/server/accounts.test.ts:116`, `tests/server/accounts.test.ts:123`, `tests/server/accounts.test.ts:127` |
+| AC49 | One publisher can never read another's data. | `tests/server/accounts.test.ts:99`, `tests/server/accounts.test.ts:117`, `tests/server/accounts.test.ts:124`, `tests/server/accounts.test.ts:128` |
 | AC50 | Upgrade, change, cancel through Paddle; plan follows the signed webhook. | `tests/server/billing.test.ts:71`, `tests/server/billing.test.ts:84`, `tests/server/billing.test.ts:91`, `tests/server/billing.test.ts:106`, `tests/server/billing.test.ts:118`, `tests/server/billing.test.ts:126` |
-| AC51 | Each limit in section 4 is refused by the server when passed, with a test per limit. | `tests/server/names.test.ts:106`, `tests/server/voting.test.ts:177` |
-| AC52 | Download everything; delete the account. | `tests/server/more.test.ts:149` |
+| AC51 | Each limit in section 4 is refused by the server when passed, with a test per limit. | `tests/server/names.test.ts:120`, `tests/server/voting.test.ts:177` |
+| AC52 | Download everything; delete the account. | `tests/server/more.test.ts:151` |
 | AC53 | Erase one voter by address: the address goes, the anonymous vote stays, and a keyed mark without the… | `tests/server/selling.test.ts:145` |
-| AC54 | The desk shows each step of section 7 with its count, publishers, ballots, waiting mail, failed jobs and… | `tests/e2e/desk.mobile.spec.ts:24`, `tests/server/more.test.ts:193`, `tests/server/more.test.ts:210`, `tests/server/more.test.ts:225`, `tests/server/more.test.ts:243` |
+| AC54 | The desk shows each step of section 7 with its count, publishers, ballots, waiting mail, failed jobs and… | `tests/e2e/desk.mobile.spec.ts:24`, `tests/server/more.test.ts:195`, `tests/server/more.test.ts:212`, `tests/server/more.test.ts:227`, `tests/server/more.test.ts:245` |
 | AC55 | Each tool gives its result without an account. | `tests/e2e/tools.spec.ts:5`, `tests/e2e/tools.spec.ts:22`, `tests/e2e/tools.spec.ts:30`, `tests/unit/basics.test.ts:154` |
 | AC56 | The file in tool 1 never leaves the browser. | `tests/e2e/tools.spec.ts:5` |
-| AC57 | Every mail in the "tips off" rows has a one-click unsubscribe that works. | `tests/server/more.test.ts:175` |
+| AC57 | Every mail in the "tips off" rows has a one-click unsubscribe that works. | `tests/server/more.test.ts:177` |
 | AC58 | A voter gets no mail except the code and one second look. | `tests/server/jobs.test.ts:115` |
-| AC59 | A report reaches the publisher and us; the publisher can take a nominee off, which is recorded without a… | `tests/server/names.test.ts:92` |
-| AC60 | Money lines that are switched off or missing are said to be so. | `tests/server/more.test.ts:82` |
+| AC59 | A report reaches the publisher and us; the publisher can take a nominee off, which is recorded without a… | `tests/server/names.test.ts:106` |
+| AC60 | Money lines that are switched off or missing are said to be so. | `tests/server/more.test.ts:84` |
 | AC61 | A category under 20 counted voters shows no numbers. | `tests/server/count.test.ts:77` |
-| AC62 | No screen, export or answer of the server tells staff what a voter picked, or who is ahead before the… | `tests/server/count.test.ts:203` |
+| AC62 | No screen, export or answer of the server tells staff what a voter picked, or who is ahead before the… | `tests/server/count.test.ts:206` |
 | AC63 | Over 40 invented ballots where a patient crowd of 60 wins a category, at least 36 show it; over 40 honest… | `tests/unit/checks.test.ts:69`, `tests/unit/checks.test.ts:85` |
 | AC64 | Deleting the account removes ballots, voters and records; public pages then say "Removed by the publisher"… | `tests/server/accounts.test.ts:75` |
 | AC65 | One test per row: it is sent at its moment, once, and not when the last column says so. | `tests/server/jobs.test.ts:28`, `tests/server/jobs.test.ts:55`, `tests/server/jobs.test.ts:84`, `tests/server/jobs.test.ts:95`, `tests/server/jobs.test.ts:115` |
 | AC66 | Twenty votes a second for five minutes, none lost, 95% under one second. Static public pages; checks run… | `scripts/load.ts:1` |
-| AC67 | After "finish the count" the server refuses any change to voters, nominees and paper votes. | `tests/server/more.test.ts:93` |
-| AC68 | Set-aside voters do not use up the limit: 5,000 false voters in a test leave it unchanged. | `tests/server/more.test.ts:161` |
-| AC69 | One press asks a sample of the voters of every first place, and as many voters of other names, "Did you… | `tests/server/count.test.ts:317`, `tests/server/count.test.ts:354`, `tests/server/count.test.ts:376` |
+| AC67 | After "finish the count" the server refuses any change to voters, nominees and paper votes. | `tests/server/more.test.ts:95` |
+| AC68 | Set-aside voters do not use up the limit: 5,000 false voters in a test leave it unchanged. | `tests/server/more.test.ts:163` |
+| AC69 | One press draws voters by lot until up to 150 of every first place are among them, with the same chance… | `tests/server/count.test.ts:320`, `tests/server/count.test.ts:358`, `tests/server/count.test.ts:382` |
 | AC70 | Every business stands once, with its categories, what it bought before, phone, state and note as the… | `tests/e2e/sales.spec.ts:11`, `tests/server/sales.test.ts:59`, `tests/server/sales.test.ts:78` |
 | AC71 | On sale only once winners are public, only for a name with a place, and never counted as "had bought… | `tests/server/sales.test.ts:94` |
 | AC72 | Before voting opens the desk asks "Is this the same business?" for names that look alike ("Joe's", "Joe's… | `tests/e2e/sales.spec.ts:37`, `tests/server/sales.test.ts:115` |

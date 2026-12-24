@@ -71,6 +71,15 @@ describe("last year's winners as text", () => {
     expect(readBallot(page).categories.map((c) => c.group)).toEqual(["", "", "", ""]);
     expect(readBallot([line("Food", "h1"), ...page.slice(1)]).categories[0]!.group).toBe("Food");
   });
+  it("AC27 takes a category without a name for what it is, and not for a heading over the next ones", () => {
+    const line = (text: string, style: string) => ({ text, style });
+    const one = (category: string, name?: string) => [line(`Best ${category}`, "h3"), ...(name ? [line(name, "p*")] : [])];
+    const page = [line("Food", "h2"), ...one("Bakery", "Flour Power"), ...one("Brewery"), ...one("Burger", "Patty's"), ...one("Cafe", "Cafe Uno"), line("Services", "h2"), ...one("Plumber", "Pipe Pros"), ...one("Roofer", "Top Roofs")];
+    const { categories, unread } = readPasted({ page, text: "" });
+    expect(categories.map((c) => [c.group, c.name, ...c.nominees])).toEqual([["Food", "Bakery", "Flour Power"], ["Food", "Burger", "Patty's"], ["Food", "Cafe", "Cafe Uno"], ["Services", "Plumber", "Pipe Pros"], ["Services", "Roofer", "Top Roofs"]]);
+    expect(unread.map((u) => u.text)).toContain("Brewery");
+  });
+
   it("AC27 reads rows from a spreadsheet, whichever way round they are, and bare category names", () => {
     const pasted = (text: string, example = "") => readPasted({ page: [], text }, example).categories.map((c) => [c.group, c.name, ...c.nominees]);
     expect(pasted("Bakery\tMill\tFox\nFlorist\tBloom\tPetal\nDentist\tDr. Hall\t")).toEqual([["", "Bakery", "Mill", "Fox"], ["", "Florist", "Bloom", "Petal"], ["", "Dentist", "Dr. Hall"]]);

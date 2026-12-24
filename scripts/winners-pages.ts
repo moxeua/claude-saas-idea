@@ -1,4 +1,4 @@
-/** Real winners pages found by searching the web on 2026-12-23. The reader was tuned on FIRST, then met SECOND (8 of 12 usable), was mended, then met THIRD (6 of 12), was mended, then met FOURTH. */
+/** Real winners pages found by searching the web on 2026-12-23. The reader was tuned on FIRST, then met SECOND (8 of 12 usable), was mended, then met THIRD (6 of 12), was mended, then met FOURTH (7 of 9), was mended, then met FIFTH. */
 export const FIRST = `https://www.newstribune.com/news/2026/apr/23/news-tribune-hands-out-readers-choice-awards-at/
 https://lakewood.advocatemag.com/best-of-2026-winners/
 https://www.bocogold.com/2026/2026-boulder-county-gold-winners/
@@ -55,5 +55,31 @@ https://www.stylemg.com/2026/10/01/586261/best-of-2026-and-the-winners-in-the-el
 https://www.eriereader.com/article/best-of-erie-winners-and-finalists-2025
 https://www.guelphtoday.com/directory/contest/reader-favourites-2025
 https://www.cochraneeagle.ca/directory/contest/2025-cochrane-eagle-readers-choice-awards`.split("\n");
+/** Found on 2026-12-24, one page of each publisher, chosen by their titles in the search results before any was opened. No publisher of the sets above. */
+export const FIFTH = `https://www.federalwaymirror.com/2026/04/03/best-of-federal-way-2026-winners/
+https://www.thesomervilletimes.com/?p=145791
+https://timesofsandiego.com/guides/best-of-la-mesa-2025/
+https://www.almanacnews.com/readers-choice/2026/07/31/readers-choice-2026/
+https://www.mariettatimes.com/news/2026/07/readers-choice-winners-announced-today/
+https://johnsoncountypost.com/2026-best-of-johnson-county-winners-and-finalists/
+https://bluewaterhealthyliving.com/news/national-news/wisconsin/see-the-2026-best-of-fond-du-lac-county-winners/
+https://www.wweek.com/promotions/2025/07/23/2025-best-of-portland-readers-poll-goods-and-services/
+https://outsfl.com/from-the-newsroom/outsfl-your-choice-awards-2025-winners-announced
+https://www.baltimoremagazine.com/promotions/best-of-baltimore-readers-poll-results-2026-food-drink/
+https://kansascitymag.com/meet-the-2026-best-of-kansas-city-winners/
+https://www.milwaukeemag.com/your-2026-best-of-milwaukee-readers-choice-winners/
+https://sandiegomagazine.com/everything-sd/living-design/the-best-of-san-diego-2026-readers-picks/
+https://tampamagazines.com/bost/
+https://www.daytondailynews.com/local/best-of-dayton-winners-2025-around-town-category/MPRORCRI5BCZZOAOB4B5AA7IOU
+https://corridorbusiness.com/?p=126081
+https://www.minnesotamonthly.com/general/2025-best-of-mn-readers-choice/
+https://clevelandmagazine.com/articles/best-of-cleveland-2025-reader-picks/
+https://www.chronogram.com/hudsonvalley-awards-page/
+https://www.stlmag.com/a-list/2026/
+https://www.goodtimes.sc/?p=110368
+https://www.kelownanow.com/columns/best_of_kelowna/news/Best_of_Kelowna/Celebrating_Excellence_Best_of_Kelowna_2025
+https://yourchoiceawards.com/?p=268808
+https://www.franklincountycitizen.com/newsletter/franklins-best-announced`.split("\n");
 export const TUNING = [...FIRST, ...SECOND, ...THIRD];
-export const UNSEEN = FOURTH;
+/** The reader was mended after FOURTH, so only FIFTH is a first meeting. */
+export const UNSEEN = [...FIFTH, ...FOURTH];

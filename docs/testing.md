@@ -21,7 +21,8 @@
 ```bash
 createdb fairest_load
 export DATABASE_URL=postgres://…@localhost/fairest_load DATA_KEY=$(openssl rand -base64 32)
-npm run build && FAIREST_LOCAL=1 CRON_SECRET=x LOCAL_MAIL_DIR=/tmp/mail npm start &
+# TRUSTED_PROXIES=1: each invented reader comes from an address of its own
+npm run build && FAIREST_LOCAL=1 TRUSTED_PROXIES=1 CRON_SECRET=x LOCAL_MAIL_DIR=/tmp/mail npm start &
 APP_URL=http://localhost:3000 npm run load -- 20 300
 ```
 
