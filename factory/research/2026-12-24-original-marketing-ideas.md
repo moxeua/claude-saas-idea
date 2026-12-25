@@ -10,6 +10,8 @@ Labels: **vendor** = the seller's own page, **third party** = someone else, **fo
 
 Nothing was built. All three candidates below need a sell-before-build test.
 
+**Outcome (2026-12-24):** the owner turned down all three candidates with one tap, "none, look again", and gave no reason. Do not offer them again. The next round is in `2026-12-25-round-4-verified-waves.md`.
+
 ## Candidates shown to the owner
 
 ### A. Milestone awards for customers ("a YouTube play button for any company")
